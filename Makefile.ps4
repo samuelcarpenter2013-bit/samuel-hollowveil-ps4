@@ -19,7 +19,7 @@ CFLAGS = --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -march=btver
          -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include -Icompat \
          -I$(QJS) -I$(PVG)/include -Isrc \
          -DCONFIG_VERSION=\"hvr\" -DPLUTOVG_BUILD_STATIC -D_GNU_SOURCE -w
-LIBS   = -lc -lkernel -lSceVideoOut -lScePad -lSceAudioOut -lSceUserService -lSceSysmodule
+LIBS   = -lc -lkernel -lSceVideoOut -lScePad -lSceAudioOut -lSceUserService -lSceSysmodule -lSceSystemService
 LDFLAGS = -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L$(TOOLCHAIN)/lib $(LIBS) $(TOOLCHAIN)/lib/crt1.o
 
 ASSETS = assets/game.js assets/shim.js assets/text_patches.txt $(wildcard assets/fonts/*)

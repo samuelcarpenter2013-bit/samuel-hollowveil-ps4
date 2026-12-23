@@ -9,6 +9,7 @@
 #include <orbis/Pad.h>
 #include <orbis/AudioOut.h>
 #include <orbis/UserService.h>
+#include <orbis/SystemService.h>
 #include "hvr.h"
 
 #define FB_W 1920
@@ -71,6 +72,17 @@ static void wait_flip(int64_t arg) {
         OrbisKernelEvent ev; int n;
         if(sceKernelWaitEqueue(flip_queue, &ev, 1, &n, 0) != 0) return;
     }
+}
+
+/* The system's launch splash (sce_sys/pic1.png) covers the app's video until the app
+   hides it. Without this the game runs underneath, unseen. Called after each of our flips;
+   only does anything the first time. */
+static void hide_system_splash(void) {
+    static int done;
+    if(done) return;
+    done = 1;
+    int rc = sceSystemServiceHideSplashScreen();
+    logf_("sceSystemServiceHideSplashScreen: %x", rc);
 }
 
 /* scale the game canvas to 1080p (integer scale when it divides evenly, letterboxed otherwise) */
@@ -196,6 +208,7 @@ void plat_splash(float progress, const char* msg, int error) {
     sceVideoOutSubmitFlip(video, fb_index, ORBIS_VIDEO_OUT_FLIP_VSYNC, flip_arg);
     wait_flip(flip_arg);
     fb_index = (fb_index + 1) % NUM_FB;
+    hide_system_splash();
 }
 
 /* ---------------- pads ---------------- */
