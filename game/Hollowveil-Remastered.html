@@ -820,13 +820,13 @@ function shotsUpdate(){for(const s of shots){if(s.dead)continue;
 function partsUpdate(){for(const q of parts){q.x+=q.vx;q.y+=q.vy;q.vy+=q.g||0;q.t--}parts=parts.filter(q=>q.t>0);if(parts.length>900)parts.splice(0,parts.length-900);for(const f of fxs)f.t--;fxs=fxs.filter(f=>f.t>0)}
 
 // ---------------- bosses ----------------
-const BK={warden:{spr:'warden',hp:85,hw:15,hh:27,name:'THE WARDEN',p2:.35},colossus:{spr:'colossus',hp:200,hw:22,hh:35,name:'THE CROWNFORGED',p2:.5},corvin:{spr:'corvin',hp:240,hw:9,hh:20,name:'REGENT CORVIN',p2:.5,fly:1}};
+const BK={warden:{spr:'warden',hp:64,hw:15,hh:27,name:'THE WARDEN',p2:.35},colossus:{spr:'colossus',hp:150,hw:22,hh:35,name:'THE CROWNFORGED',p2:.5},corvin:{spr:'corvin',hp:180,hw:9,hh:20,name:'REGENT CORVIN',p2:.5,fly:1}};
 function spawnBoss(id,x,feetY){const k=BK[id];boss={id,k,x,y:feetY-k.hh-.5,hw:k.hw,hh:k.hh,face:-1,hp:k.hp,max:k.hp,st:'idle',at:0,flash:0,phase:1,dead:false,intro:true,vx:0,vy:0,on:false,ghost:0,walk:0,ground:feetY,name:k.name};return boss}
 function bossPhaseCheck(){const b=boss;if(b.phase==1&&b.hp<=b.max*b.k.p2){b.phase=2;b.st='roar';b.at=0;addShake(24);sfx('roar');
  if(b.id=='corvin'){b.st='trans';talk(arena.p2talk,()=>{state='play';card(arena.p2card[0],arena.p2card[1]);b.st='idle';b.at=0})}else say(b.id=='warden'?'THE WARDEN RAGES':'THE MOLTEN CORE SPLITS OPEN',100)}}
 function bossDefeat(){const b=boss;b.dead=true;b.hp=0;b.st='dead';b.at=0;hitStop(30);addShake(30);sfx('bossDown');burst(b.x,b.y,'#ffffff',40,3,50,.02,true);for(const s of shots)if(!s.me)s.dead=true;for(const f of foes)if(f!==host)killFoe(f)}
 function bossTarget(){return foeTarget()||body()}
-function bossUpdate(b){b.at++;if(b.flash)b.flash--;const tg=bossTarget(),dx=tg.x-b.x,adx=Math.abs(dx),fast=b.phase==2?.72:1;
+function bossUpdate(b){b.at++;if(b.flash)b.flash--;const tg=bossTarget(),dx=tg.x-b.x,adx=Math.abs(dx),fast=b.phase==2?.92:1.25;
  if(!b.k.fly){b.vy=Math.min(b.vy+G,7);if(!moveY(b,b.vy))b.vy=0;b.on=grounded(b);if(b.on&&b.vy>0)b.vy=0}
  if(b.dead){if(b.id=='colossus'&&b.at%6==0&&b.at<90)burst(b.x+(rnd(b.at)-.5)*40,b.y+(rnd(b.at*3)-.5)*50,'#ff8a3a',10,2,30,.05,true);
   if(b.at==90){const a=arena;talk(a.outro||[],()=>{state='play';finishArena(a)})}return}
@@ -856,7 +856,7 @@ function colossusAI(b,tg,dx,adx,fast,hitT){const gy=b.y+b.hh;
  case 'sl':if(b.at>=30){b.st='rec';b.at=0}break;
  case 'spew':b.face=sgn(dx)||b.face;if(b.at%(b.phase==2?5:8)==0&&b.at<50){shots.push({k:'glob',x:b.x+b.face*12,y:b.y-b.hh+18,vx:clamp(dx/52+(rnd(b.at+tick)-.5)*1.6,-4.5,4.5),vy:-4.2-rnd(b.at*7)*1.5,g:.17,r:4,dmg:1,life:200,c:'#ff8a3a',parry:1});sfx('glob')}if(b.at>=56){b.st='rec';b.at=0}break;
  case 'chW':b.face=sgn(dx)||b.face;if(b.at>=30*fast){b.st='ch';b.at=0;sfx('charge')}break;
- case 'ch':hitT(b.x,b.y,b.hw*2+6,b.hh*2,2);if(b.at%10==0)slamFx(b.x-b.face*10,gy,false);if(!moveX(b,b.face*(b.phase==2?5:4.3))||b.at>110){b.st='stag';b.at=0;slamFx(b.x+b.face*20,gy,true);addShake(26);
+ case 'ch':hitT(b.x,b.y,b.hw*2+6,b.hh*2,1);if(b.at%10==0)slamFx(b.x-b.face*10,gy,false);if(!moveX(b,b.face*(b.phase==2?5:4.3))||b.at>110){b.st='stag';b.at=0;slamFx(b.x+b.face*20,gy,true);addShake(26);
    for(let i=0;i<(b.phase==2?8:5);i++){const x=arena.x0*T+24+rnd(tick+i*13)*((arena.x1-arena.x0)*T-40);shots.push({k:'rock',x,y:arena.top*T+8,vx:0,vy:2,g:.22,r:6,dmg:1,life:160,tele:30+i*8,c:'#8a7060'})}}break;
  case 'stag':if(b.at>=70){b.st='idle';b.at=0}break;
  case 'rec':if(b.at>=(b.phase==2?26:40)){b.st='idle';b.at=0}break}}
@@ -1451,7 +1451,7 @@ let wOff=0,wSpur=null,wCamY=0;
 const posS=s=>s>=WN.length-1?WN[WN.length-1]:bez(Math.floor(s),s-Math.floor(s));
 for(const st of STOPS)if(st.sp){const [ax,ay]=posS(st.s),[bx,by]=st.sp;for(let k=0;k<=1;k+=.04)PATHPTS.push([lerp(ax,bx,k),lerp(ay,by,k)])}
 const stopOpen=(st,top)=>st.i!=null?st.i<=top:bonusOpen(st.b,top);
-function stopHere(){const i=STOPS.findIndex(st=>CD&&CD.bonus?st.b===CH:st.i===CH);return i<0?0:i}
+function stopHere(){const i=STOPS.findIndex(st=>CD&&CD.bonus?st.b===CH:st.i===mainOf(CH));return i<0?0:i}
 function worldNode(i,top,C){const [x,y]=WN[i],known=i<=top,here=i==C&&!CD.bonus,done=i<top||i<C,sel=STOPS[wSel].i===i;
  R(x-6,y-1.5,12,4,'rgba(0,0,0,.5)');
  if(here){g.globalAlpha=.3+.2*Math.sin(tick/8);g.fillStyle='#7ff6ff';g.beginPath();g.ellipse(x,y,10,5,0,0,7);g.fill();g.globalAlpha=1}
@@ -1684,16 +1684,16 @@ const BONUS=[
  intro:[['raven','The foundry\'s old proving hall. They tested their iron here.'],['hero','Then let them test it on me.']],after:[]}];
 const BONUS0=CHAPTERS.length;CHAPTERS.push(...BONUS);
 const MAINN=BONUS0;
-function curMain(){return CD&&CD.bonus?(loadSave()?.ch||0):CH}
+function curMain(){return CD&&CD.bonus?mainOf(loadSave()?.ch||0):mainOf(CH)}
 function topNow(){return Math.max(curMain(),loadSave()?.top||0)}
 function bonusOpen(b,top=topNow()){return top>=CHAPTERS[b].req}
 function bonusExit(){if(!CX.bonus.includes(CH)){CX.bonus.push(CH);saveX()}gainQ.push(['BONUS CLEARED',CD.title,'']);sfx('select');state='trans';const s=loadSave();startChapter(s?s.ch:0,!!s)}
-{const _nc=nextChapter;nextChapter=function(){if(CD.bonus){bonusExit();return}if(CH>=MAINN-1)return;if(CH==4)grant('power','grave');_nc()}}
+{const _nc=nextChapter;nextChapter=function(){if(CD.bonus){bonusExit();return}if(!CD.act&&CH>=MAINN-1)return;if(CH==4)grant('power','grave');_nc()}}
 {const _sv=save;save=function(){if(CD&&CD.bonus){saveX();saveSeen();return}_sv();saveX()}}
 {const _bd=bossDefeat;bossDefeat=function(){const id=boss&&boss.id;_bd();CX.stats.bosses++;if(id=='warden')grant('power','ember');else if(id=='colossus'){grant('power','blood');grant('mask')}else if(id=='corvin')grant('power','crown');saveX()}}
 {const _kf=killFoe;killFoe=function(f){if(f!==host)CX.stats.kills++;_kf(f)}}
 {const _die=die;die=function(){CX.stats.deaths++;_die()}}
-{const _lc=loadChapter;loadChapter=function(i,keep){_lc(i,keep);setupChests();voids=[];stars=[];me.maxHp=5+CX.masks;me.hp=me.maxHp;if(CD.bonus)CS.shard=true}}
+{const _lc=loadChapter;loadChapter=function(i,keep){_lc(i,keep);setupChests();voids=[];stars=[];me.maxHp=5+CX.masks;me.hp=me.maxHp;if(CD.bonus||CD.act)CS.shard=true}}
 let TOTAL_CHESTS=0;for(const c of CHAPTERS){const m=buildMap(c);for(const r of m)for(const ch of r)if(ch=='H')TOTAL_CHESTS++}
 
 // ---- mod menu (touchpad / ` key) ----
@@ -1856,7 +1856,7 @@ const SIDES=[
  intro:[['raven','A library, drowned on purpose. Someone wanted these words gone.'],['hero','Then they are worth reading.']],after:[]}];
 const SIDE0=CHAPTERS.length;CHAPTERS.push(...SIDES);
 TOTAL_CHESTS=0;for(const c of CHAPTERS){const mm=buildMap(c);for(const r of mm)for(const ch of r)if(ch=='H')TOTAL_CHESTS++}
-const EXTRA_N=()=>CHAPTERS.length-BONUS0;
+const EXTRA_N=()=>CHAPTERS.filter((c,i)=>i>=BONUS0&&c.bonus).length;
 
 // ---------------- falling platforms, power gates, freezing water, and the watching Eye ----------------
 let FALLS=[],PGATE=new Map(),CRYS=[],ICE=new Map(),EYES=[],gateHintT=0;
@@ -2845,6 +2845,270 @@ function standUp(p){if(!p.crouch)return true;const t={x:p.x,y:p.y-4,hw:p.hw,hh:9
 // a body falls to the ground before it kneels
 {const _up=update;update=function(k){_up(k);if(deadT&&me&&!CUR.down&&!host){for(let i=0;i<4;i++){if(blocked(me,me.x,me.y+1)||oneWayBelow(me,me.y,me.y+1))break;me.y+=1}}}}
 
+// ===== story parts: four new levels woven between the main chapters =====
+// Each part is played straight after its chapter ("II·B" follows II) and leads on to the next chapter.
+// They are appended to CHAPTERS so every existing index (bonus areas, chests, saves) stays the same.
+const ACT_BASE=(w,m)=>{m.fill(0,0,w,3,'#');m.fill(0,0,2,26,'#');m.fill(w-2,0,2,26,'#');m.fill(0,22,w,4,'#')};
+// the closing arena every part shares: 102..128, gates on both sides
+const ACT_ARENA=(m)=>{for(let y=18;y<22;y++){m.set(102,y,'|');m.set(128,y,'|')}m.fill(107,18,4,1,'=');m.fill(119,18,4,1,'=');m.fill(113,15,4,1,'=');m.set(132,21,'>')};
+const ARENA_AT={x0:102,x1:128,top:3,bot:22,gates:[[102,18,4],[128,18,4]]};
+const ACTS=[
+{num:'II·B',title:'THE ROOKERY',sub:'Where the ravens of the stair keep their nests',theme:'stair',music:'stair',w:136,h:26,act:1,parent:1,
+ build(m){ACT_BASE(136,m);m.set(4,21,'S');m.set(9,21,'C');m.set(14,21,'r');
+  m.fill(20,22,9,1,'^');m.fill(22,19,3,1,'=');m.set(33,21,'d');
+  m.fill(36,20,2,2,'#');m.fill(38,18,6,4,'#');m.set(41,17,'b');
+  m.fill(46,22,16,1,'^');m.fill(48,19,2,1,'F');m.fill(53,18,2,1,'F');m.fill(58,19,2,1,'F');
+  m.set(66,21,'a');m.set(70,21,'r');m.set(72,21,'H');
+  m.fill(74,19,4,3,'#');m.fill(79,16,4,6,'#');m.fill(84,13,16,9,'#');m.set(87,12,'C');m.set(95,12,'a');
+  ACT_ARENA(m);for(const [x,y] of [[7,17],[30,15],[44,14],[68,17],[90,9],[115,11],[131,17]])m.set(x,y,'t')},
+ hints:[],
+ lore:['THE RAVENS OF THE STAIR WERE FED BY A GIRL WHO LIVED IN THE TOWER. THEY STILL BRING SHINY THINGS TO HER WINDOW.',
+  'CARVED INTO A BEAM: "SABLE." UNDER IT, IN THE SAME SMALL HAND: "THAT\'S WHAT I\'LL CALL MY BIRD."'],
+ arenas:[{...ARENA_AT,label:'THE FLOCK DOES NOT WANT YOU HERE',waves:[[['d',110,21],['d',122,21]],[['b',108,17],['b',121,17],['a',115,21]],[['w',111,16],['w',120,16],['e',116,21]]]}],
+ intro:[['raven','The rookery. The ravens of the stair nest up here. They were here before the tower was.'],['hero','They\'re watching you, Sable. Not me.'],['raven','They know me. That\'s all.']],
+ after:[['hero','Every raven on that roof bowed its head when you passed.'],['raven','Manners. Rare these days.'],['hero','...Who are you, Sable?'],['raven','Later, Vael. Listen. The bells are ringing.']]},
+
+{num:'III·B',title:'THE SUNKEN ARCHIVE',sub:'Your library, where the black water got in',theme:'library',music:'library',w:136,h:26,act:1,parent:2,
+ build(m){ACT_BASE(136,m);m.set(4,21,'S');m.set(8,21,'C');m.set(12,21,'r');
+  m.fill(18,22,5,1,'~');m.set(28,21,'e');
+  m.fill(32,19,3,3,'#');m.fill(36,16,3,6,'#');m.set(37,15,'a');m.fill(40,14,6,1,'=');m.set(43,11,'w');
+  m.fill(47,22,14,1,'~');m.fill(49,19,3,1,'=');m.fill(55,19,3,1,'=');
+  m.set(64,21,'b');m.set(66,21,'r');m.set(69,21,'H');
+  m.fill(72,3,20,9,'#');m.set(78,21,'d');m.set(86,21,'d');m.set(92,21,'C');m.fill(96,22,4,1,'~');
+  ACT_ARENA(m);for(const [x,y] of [[6,17],[26,16],[44,10],[62,16],[80,15],[94,16],[115,11]])m.set(x,y,'t')},
+ hints:[],
+ lore:['THE ARCHMAGE\'S LEDGER, LAST ENTRY: "THE BOY CAME AGAIN. I DID NOT OPEN THE DOOR. THE GIRL DIED AT DAWN." NOTHING IS WRITTEN AFTER IT.',
+  'A BOOK OF CHILDREN\'S RHYMES, SWOLLEN WITH WATER. IN THE MARGIN, IN A SMALL HAND: "W. AND C. READ THIS ONE TWICE."'],
+ arenas:[{...ARENA_AT,label:'THE DROWNED READERS RISE',waves:[[['w',110,16],['a',115,21]],[['e',108,21],['b',122,21],['d',116,21]],[['w',112,15],['w',120,15],['a',110,21],['a',124,21]]]}],
+ intro:[['hero','My library. The water got in.'],['raven','Corvin flooded it himself. He said the books had lied to him.'],['hero','They only told him the truth.'],['raven','That\'s usually what people mean by lying.']],
+ after:[['hero','I wrote that last entry with a steady hand. I was proud of how steady it was.'],['raven','You can be sorry now, you know. It still counts.']]},
+
+{num:'IV·B',title:'THE SLAG ROAD',sub:'Where the taken are marched by night',theme:'foundry',music:'foundry',w:136,h:26,act:1,parent:3,
+ build(m){ACT_BASE(136,m);m.set(4,21,'S');m.set(8,21,'C');m.set(12,21,'r');
+  m.fill(17,22,6,1,'~');m.set(28,21,'c');
+  m.fill(33,19,10,3,'#');m.set(40,18,'b');
+  m.fill(44,22,18,1,'~');m.fill(47,19,2,1,'F');m.fill(52,18,2,1,'F');m.fill(57,19,2,1,'F');
+  m.set(66,21,'e');m.set(69,21,'r');m.set(71,21,'H');
+  m.fill(74,19,4,3,'#');m.fill(79,16,4,6,'#');m.fill(84,13,16,9,'#');m.set(87,12,'C');m.set(95,12,'b');
+  ACT_ARENA(m);for(const [x,y] of [[6,17],[26,17],[38,15],[64,17],[90,9],[115,11],[131,17]])m.set(x,y,'t')},
+ hints:[],
+ lore:['THE CARTS RUN BOTH WAYS: SOULS TO THE CHOIR, SLAG BACK TO THE FOUNDRY. NOTHING ELSE EVER COMES BACK.',
+  'A ROADSIDE SHRINE, FRESHLY SWEPT. SOMEONE STILL TENDS IT. THE CANDLE IS FOR A CHILD.'],
+ arenas:[{...ARENA_AT,label:'THE ROAD\'S OVERSEERS BLOCK THE WAY',waves:[[['c',115,21]],[['e',108,21],['e',122,21],['b',121,17]],[['c',110,21],['d',120,21],['a',116,21]]]}],
+ intro:[['raven','The road from the foundry to the choir. They march the taken along it at night.'],['hero','Then we walk it the other way.']],
+ after:[['hero','Those carts were full of shoes, Sable. Small ones.'],['raven','I know. Keep walking. Please.']]},
+
+{num:'V·B',title:'THE CANDLE BRIDGE',sub:'One candle for every soul the Regent took',theme:'spire',music:'spire',w:136,h:26,act:1,parent:4,
+ build(m){ACT_BASE(136,m);m.set(4,21,'S');m.set(8,21,'C');m.set(13,21,'r');
+  m.fill(18,22,5,1,'~');m.set(26,21,'a');m.fill(30,22,5,1,'~');m.set(34,16,'w');
+  m.fill(40,19,4,1,'=');m.fill(46,16,4,1,'=');m.fill(52,13,4,1,'=');
+  m.fill(56,13,10,9,'#');m.set(59,12,'C');m.set(62,12,'r');m.set(64,12,'b');
+  m.fill(70,22,6,1,'~');m.set(80,21,'d');m.set(82,21,'H');m.fill(84,22,5,1,'~');m.set(92,21,'e');m.set(96,21,'a');
+  ACT_ARENA(m);for(const [x,y] of [[6,17],[24,16],[38,16],[50,10],[60,9],[78,17],[94,17],[115,11]])m.set(x,y,'t')},
+ hints:[],
+ lore:['EVERY CANDLE BEARS A NAME. THE FIRST ONE, AT THE FOOT OF THE BRIDGE, SAYS ONLY "WREN."',
+  'THE WAX HAS RUN FOR THREE HUNDRED YEARS AND NEVER PILED UP. SOMETHING ON THE OTHER SIDE IS DRINKING IT.'],
+ arenas:[{...ARENA_AT,label:'THE REGENT\'S LAST GUARD',waves:[[['a',108,21],['a',122,21],['w',115,15]],[['c',115,21],['b',108,21],['b',122,21]],[['d',110,21],['d',120,21],['e',115,21],['w',112,15]]]}],
+ intro:[['N','A bridge of a thousand candles, one for every soul the Regent took.'],['raven','He lit them himself. Every one. He thinks that makes it fair.'],['hero','It makes it worse.']],
+ after:[['raven','Vael. On the other side of that door... whatever you see, it isn\'t her.'],['hero','How do you know?'],['raven','...After. I promised. After.']]}];
+const ACT0=CHAPTERS.length;CHAPTERS.push(...ACTS);
+const ACT_AFTER={};ACTS.forEach((a,k)=>ACT_AFTER[a.parent]=ACT0+k);
+// which main chapter a level belongs to, and where the story goes after it
+function mainOf(i){const c=CHAPTERS[i];return c&&c.act?c.parent:i}
+function nextOf(i){const c=CHAPTERS[i];if(c&&c.act)return c.parent+1;return ACT_AFTER[i]!=null?ACT_AFTER[i]:i+1}
+TOTAL_CHESTS=0;for(const c of CHAPTERS){if(c.edit)continue;const m=buildMap(c);for(const r of m)for(const ch of r)if(ch=='H')TOTAL_CHESTS++}
+// a part has no crown shard, so its closing words play when its arena is won
+{const _f=finishArena;finishArena=function(a){_f(a);if(CD&&CD.act&&CD.after&&CD.after.length&&!a.boss)talk(CD.after,()=>{state='play';say('THE WAY ON IS OPEN',120)})}}
+
+// ===== mod menu, multiplayer edition =====
+// Every player has their own set of mods. Anyone can open the menu (touchpad / `), anyone can drive it,
+// and ◀ ▶ picks who the next toggle or action is for: one player, or everyone at once.
+const MODKEYS=Object.keys(MOD);
+const MODS=[0,1,2,3].map(()=>Object.fromEntries(MODKEYS.map(k=>[k,0])));
+const modWho=()=>CUR&&CUR.i<4?CUR.i:0;
+for(const k of MODKEYS)Object.defineProperty(MOD,k,{get(){return MODS[modWho()][k]},set(v){MODS[modWho()][k]=v?1:0},enumerable:true,configurable:true});
+let modTarget=-1,modOpener=0;
+MODITEMS.splice(MODITEMS.findIndex(m=>m[0]=='act:heal')+1,0,['act:revive','REVIVE EVERYONE','Bring every downed player back on their feet.']);
+const modPlayers=()=>PL.filter(P=>P.ent);
+const modTargets=()=>!MP()?[PL[0]]:modTarget<0?modPlayers():[PL[modTarget]].filter(Boolean);
+const modTName=()=>!MP()?'':modTarget<0?'EVERYONE':'P'+(modTarget+1);
+function modForT(fn){for(const P of modTargets())withP(P,fn)}
+// on, off, or some: how a toggle reads for the current target
+function modState(id){const T=modTargets().map(P=>MODS[P.i][id]);return T.every(Boolean)?1:T.some(Boolean)?.5:0}
+{const _oo=openMod;openMod=function(){_oo();modTarget=MP()?modOpener:-1}}
+{const _ma=modAct;modAct=function(id){const a=id.slice(4);
+ if(a=='revive'){let n=0;for(const P of PL)if(P.down&&P.ent){P.down=0;withP(P,()=>{me.hp=me.maxHp;me.inv=90;burst(me.x,me.y,PCOL[P.i],24,2.2,30,0,true)});n++}
+  modMsg=n?n+' BACK ON THEIR FEET':'NOBODY IS DOWN';modMsgT=90;return}
+ if(!MP())return _ma(id);
+ if(a=='heal'||a=='masks'||a=='reset'){modForT(()=>_ma(id));modMsg+='  ·  '+modTName();return}
+ if(a=='exit'){_ma(id);if(modMsg=='AT THE GATE'){const lx=me.x,ly=me.y;for(const P of PL.slice(1))if(P.ent)withP(P,()=>{if(host)release();me.x=lx;me.y=ly;me.vx=me.vy=0})}return}
+ _ma(id)}}
+modInput=function(k){modT++;if(modT>3&&(k.modP||k.backP||k.pauseP)){state='play';sfx('menu');return}
+ if(MP()&&(k.lP||k.rP||k.tabLP||k.tabRP)){const n=PL.length+1,d=k.rP||k.tabRP?1:-1;modTarget=((modTarget+1+d)%n+n)%n-1;sfx('menu')}
+ if(k.uP){modSel=(modSel+MODITEMS.length-1)%MODITEMS.length;sfx('menu')}if(k.dP){modSel=(modSel+1)%MODITEMS.length;sfx('menu')}
+ if(k.okP||k.jumpP||k.atkP){const [id,name]=MODITEMS[modSel];
+  if(id.startsWith('act:')){modAct(id);if(id!='act:reset')tagX('mods')}
+  else{const v=modState(id)==1?0:1;for(const P of modTargets())MODS[P.i][id]=v;modMsg=name+(v?'  ON':'  OFF')+(MP()?'  ·  '+modTName():'');modMsgT=60;if(v)tagX('mods')}
+  sfx('select')}};
+drawMod=function(){const mp=MP(),top=mp?14:0,W=212,H=156+top,X=(VW-W)/2,Y=(VH-H)/2;R(0,0,VW,VH,'rgba(2,1,6,.55)');
+ R(X,Y,W,H,'rgba(8,4,16,.94)');const hg=g.createLinearGradient(X,0,X+W,0);hg.addColorStop(0,'#ff2a8a');hg.addColorStop(1,'#2af6ff');g.fillStyle=hg;g.fillRect(X,Y,W,13);g.fillRect(X,Y+H-1,W,1);
+ txt('VEIL ENGINE  //  MOD MENU',X+6,Y+9,'#0a0410','left',5,FPIX,null);
+ if(modMsgT>0){modMsgT--;txt(modMsg,X+W-6,Y+9,'#ffffff','right',4,FPIX,'#0a0410')}else txt(MODKEYS.filter(k=>modState(k)).length+' ACTIVE',X+W-6,Y+9,'#0a0410','right',4,FPIX,null);
+ if(mp){// who the menu is talking to
+  const ty=Y+21,col=modTarget<0?'#ffffff':PCOL[modTarget];R(X+3,ty-7,W-6,11,'rgba(255,255,255,.05)');
+  txt('◀',X+10,ty+1,'#8a80a0','left',4.2);txt('▶',X+W-10,ty+1,'#8a80a0','right',4.2);
+  txt(modTarget<0?'FOR  EVERYONE':'FOR  PLAYER '+(modTarget+1)+'  ·  '+PL[modTarget].ch.name,X+W/2,ty+1,col,'center',4.6);
+  let px=X+W/2-(PL.length-1)*7;for(const P of PL){const on=modTarget<0||modTarget==P.i;g.globalAlpha=on?1:.3;R(px-2.5,ty+5,5,1.6,PCOL[P.i]);g.globalAlpha=1;px+=14}}
+ const vis=10,start=clamp(modSel-4,0,MODITEMS.length-vis);
+ for(let i=0;i<vis;i++){const j=start+i,[id,name]=MODITEMS[j],y=Y+20+top+i*11,on=j==modSel,act=id.startsWith('act:');
+  if(on){const sg=g.createLinearGradient(X,0,X+W,0);sg.addColorStop(0,'rgba(255,42,138,.35)');sg.addColorStop(1,'rgba(42,246,255,.05)');g.fillStyle=sg;g.fillRect(X+3,y-6,W-6,10);R(X+3,y-6,1.5,10,'#2af6ff')}
+  txt(name,X+10,y+1,on?'#ffffff':'#b8aed0','left',4.5);
+  if(act)txt('▶ RUN',X+W-10,y+1,on?'#2af6ff':'#5a6a80','right',4);
+  else{const v=modState(id);
+   if(mp){// one pip per player, lit when that player has this mod on
+    let px=X+W-48;for(const P of PL){R(px,y-3,3,3,MODS[P.i][id]?PCOL[P.i]:'#2a2438');px+=4}}
+   R(X+W-26,y-4,16,6,v?'#2af6ff':'#2a2438');R(v==1?X+W-18:v?X+W-22:X+W-26,y-4,8,6,v?'#ffffff':'#6a6080');if(!mp)txt(v?'ON':'OFF',X+W-30,y+1,v?'#2af6ff':'#6a6080','right',3.6)}}
+ if(start>0)txt('▲',X+W/2,Y+17+top,'#5a5070','center',3.5);if(start+vis<MODITEMS.length)txt('▼',X+W/2,Y+H-22,'#5a5070','center',3.5);
+ for(let y=Y+14;y<Y+H;y+=2){g.fillStyle='rgba(0,0,0,.12)';g.fillRect(X,y,W,.5)}
+ wrapTxt(MODITEMS[modSel][2],X+W/2,Y+H-14,W-20,5,'#d8cce8',3.8);
+ txt(padOn?(mp?'↑↓ CHOOSE   ◀▶ WHO   ✕ TOGGLE   TOUCHPAD CLOSE':'↑↓ CHOOSE   ✕ TOGGLE   TOUCHPAD CLOSE'):(mp?'↑↓ CHOOSE   ←→ WHO   ENTER TOGGLE   `  CLOSE':'↑↓ CHOOSE   ENTER TOGGLE   `  CLOSE'),VW/2,VH-3,'#8a80a0','center',3.8)};
+// any player can open the menu; while it is open, every player's controller drives it
+{const _ri=readInput;readInput=function(){const n=_ri();if(!MP()||state=='chars')return n;
+ if(state=='play'){if(n.modP)modOpener=0;else for(const P of PL.slice(1))if(P.in&&P.in.modP){n.modP=true;modOpener=P.i;break}}
+ if(state=='mod')for(const P of PL.slice(1))if(P.in)for(const k in P.in)if(P.in[k])n[k]=true;
+ return n}}
+// the always-on mods (mana, veil, jumps) for players two to four
+{const _up=update;update=function(k){if(MP())for(const P of PL.slice(1))if(P.ent&&!P.down)withP(P,()=>{if(MOD.mana)me.mana=99;if(MOD.veil){if(veil>0)veil=VEIL;cool=0}if(MOD.jumps){me.dj=true;me.airDash=true}});_up(k)}}
+
+// ===== level editor: paint a level on a grid, then play it =====
+// From the title menu: LEVEL EDITOR. Your work is kept between sessions, and there are three save slots.
+const ED_TILES=[
+ ['#','STONE'],['x','CRACKED STONE'],['=','BEAM  ·  JUMP UP THROUGH IT'],['F','FALLING PLATFORM'],['^','SPIKES'],['~','DEADLY LIQUID'],
+ ['S','START'],['>','GATE  ·  THE WAY OUT'],['C','CANDLE SHRINE'],['t','TORCH'],
+ ['a','SWORDSMAN'],['b','ARCHER'],['e','SHIELDBEARER'],['c','BRUTE'],['d','HOUND'],['w','WISP']];
+const ED_ONE=['S','>'];// only one of each
+const ED_KEY='hollowveil-edit',ED_SLOTS='hollowveil-levels';
+const ED_THEMES=()=>Object.keys(THEMES);
+let ED=null,EDV={cx:3,cy:3,tile:0,camX:0,camY:0,menu:false,msel:0,slot:0,msg:'',msgT:0,hold:0,lastDir:'',tKey:false};
+
+function edNew(w=80,h=24,theme='crypt'){const rows=[];for(let y=0;y<h;y++){let r='';for(let x=0;x<w;x++)r+=(x<2||x>=w-2||y<2||y>=h-4)?'#':'.';rows.push(r)}
+ const L={w,h,theme,rows};edSet(L,4,h-5,'S');edSet(L,w-5,h-5,'>');edSet(L,8,h-5,'C');return L}
+function edGet(L,x,y){return x>=0&&y>=0&&x<L.w&&y<L.h?L.rows[y][x]:'#'}
+function edSet(L,x,y,c){if(x<0||y<0||x>=L.w||y>=L.h)return;
+ if(ED_ONE.includes(c))for(let j=0;j<L.h;j++)if(L.rows[j].includes(c))L.rows[j]=L.rows[j].split(c).join('.');
+ const r=L.rows[y];L.rows[y]=r.slice(0,x)+c+r.slice(x+1)}
+function edResize(L,w,h){const rows=[];for(let y=0;y<h;y++){let r='';for(let x=0;x<w;x++)r+=x<L.w&&y<L.h?L.rows[y][x]:(y>=h-4?'#':'.');rows.push(r)}L.w=w;L.h=h;L.rows=rows}
+function edValid(L){return L&&L.w>=20&&L.h>=12&&Array.isArray(L.rows)&&L.rows.length==L.h&&L.rows.every(r=>typeof r=='string'&&r.length==L.w)}
+function edKeep(){try{localStorage.setItem(ED_KEY,JSON.stringify(ED))}catch(e){}}
+function edSlots(){try{const s=JSON.parse(localStorage.getItem(ED_SLOTS));if(Array.isArray(s))return s}catch(e){}return [null,null,null]}
+function edSay(s,t=120){EDV.msg=s;EDV.msgT=t}
+
+// the level as a playable chapter
+const EDIT_CH=CHAPTERS.length;
+CHAPTERS.push({num:'✎',title:'YOUR LEVEL',sub:'Made in the level editor',theme:'crypt',music:'crypt',w:80,h:24,edit:1,hints:[],lore:[],intro:[],after:[],arenas:[],
+ build(m){const L=ED||edNew();for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++){const c=L.rows[y][x];if(c!='.')m.set(x,y,c)}}});
+function edPlay(){const L=ED;let s=false;for(const r of L.rows)if(r.includes('S'))s=true;
+ if(!s){edSay('PLACE A START  (S)  FIRST');sfx('menu');return}
+ edKeep();const c=CHAPTERS[EDIT_CH];c.w=L.w;c.h=L.h;c.theme=THEMES[L.theme]?L.theme:'crypt';c.music=SONGS[c.theme]?c.theme:'crypt';
+ sfx('select');EDV.menu=false;fade(()=>{CS=newProgress();loadChapter(EDIT_CH);state='play';fadeIn();playSong(c.music);banner=['YOUR LEVEL',padOn?'OPTIONS  ·  BACK TO THE EDITOR':'ESC  ·  BACK TO THE EDITOR',''];bannerT=150})}
+function edBack(msg){fade(()=>{state='edit';fadeIn();playSong('title');if(msg)edSay(msg,160)})}
+function openEditor(){if(!ED){try{const s=JSON.parse(localStorage.getItem(ED_KEY));if(edValid(s))ED=s}catch(e){}}if(!ED)ED=edNew();
+ EDV.menu=false;fade(()=>{state='edit';fadeIn()})}
+
+// ---- input ----
+const ED_MENU=()=>[['TEST PLAY','play'],['THEME   ◀ '+ED.theme.toUpperCase()+' ▶','theme'],['WIDTH   ◀ '+ED.w+' ▶','w'],['HEIGHT   ◀ '+ED.h+' ▶','h'],
+ ['SLOT   ◀ '+(EDV.slot+1)+' ▶   '+(edSlots()[EDV.slot]?'SAVED LEVEL':'EMPTY'),'slot'],['SAVE TO SLOT','save'],['LOAD FROM SLOT','load'],['START A NEW LEVEL','new'],['BACK TO EDITING','back'],['EXIT TO TITLE','exit']];
+function edMenuInput(k){const items=ED_MENU(),it=items[EDV.msel][1];
+ if(k.backP||k.pauseP){EDV.menu=false;sfx('menu');return}
+ if(k.uP){EDV.msel=(EDV.msel+items.length-1)%items.length;sfx('menu')}if(k.dP){EDV.msel=(EDV.msel+1)%items.length;sfx('menu')}
+ const d=k.rP?1:k.lP?-1:0;
+ if(d){const step=k.dash?10:2;
+  if(it=='theme'){const T=ED_THEMES();ED.theme=T[(T.indexOf(ED.theme)+d+T.length)%T.length]}
+  else if(it=='w')edResize(ED,clamp(ED.w+d*step,30,240),ED.h);else if(it=='h')edResize(ED,ED.w,clamp(ED.h+d*step,14,60));
+  else if(it=='slot')EDV.slot=(EDV.slot+d+3)%3;else return;
+  EDV.cx=Math.min(EDV.cx,ED.w-1);EDV.cy=Math.min(EDV.cy,ED.h-1);edKeep();sfx('menu');return}
+ if(!(k.okP||k.jumpP))return;
+ if(it=='play')edPlay();
+ else if(it=='save'){const s=edSlots();s[EDV.slot]=JSON.parse(JSON.stringify(ED));try{localStorage.setItem(ED_SLOTS,JSON.stringify(s));edSay('SAVED TO SLOT '+(EDV.slot+1))}catch(e){edSay('COULD NOT SAVE')}sfx('select')}
+ else if(it=='load'){const s=edSlots()[EDV.slot];if(edValid(s)){ED=JSON.parse(JSON.stringify(s));edKeep();edSay('LOADED SLOT '+(EDV.slot+1));sfx('select');EDV.menu=false}else{edSay('SLOT '+(EDV.slot+1)+' IS EMPTY');sfx('menu')}}
+ else if(it=='new'){ED=edNew(80,24,ED.theme);EDV.cx=4;EDV.cy=ED.h-5;edKeep();edSay('A FRESH LEVEL');sfx('select');EDV.menu=false}
+ else if(it=='back'){EDV.menu=false;sfx('menu')}
+ else if(it=='exit'){edKeep();sfx('select');fade(()=>{state='title';sub='main';menuSel=0;fadeIn();playSong('title')})}}
+function editStep(k){if(EDV.msgT>0)EDV.msgT--;
+ const tk=!!keys['KeyT'],tP=tk&&!EDV.tKey;EDV.tKey=tk;
+ if(EDV.menu){edMenuInput(k);return}
+ if(k.pauseP||k.backP){EDV.menu=true;EDV.msel=0;sfx('menu');return}
+ if(tP||(padOn&&k.veilP)){edPlay();return}
+ // cursor: one step per press, then repeats while held; hold dash to move four at a time
+ const dir=(k.l?'l':'')+(k.r?'r':'')+(k.u?'u':'')+(k.d?'d':'');
+ if(dir!=EDV.lastDir){EDV.hold=0;EDV.lastDir=dir}else EDV.hold++;
+ if(dir&&(EDV.hold==0||EDV.hold>12&&EDV.hold%3==0)){const n=k.dash?4:1;
+  EDV.cx=clamp(EDV.cx+((k.r?1:0)-(k.l?1:0))*n,0,ED.w-1);EDV.cy=clamp(EDV.cy+((k.d?1:0)-(k.u?1:0))*n,0,ED.h-1)}
+ if(k.tabLP){EDV.tile=(EDV.tile+ED_TILES.length-1)%ED_TILES.length;sfx('menu')}
+ if(k.tabRP){EDV.tile=(EDV.tile+1)%ED_TILES.length;sfx('menu')}
+ const c=ED_TILES[EDV.tile][0],here=edGet(ED,EDV.cx,EDV.cy);
+ if(k.jump&&here!=c){edSet(ED,EDV.cx,EDV.cy,c);if(k.jumpP||tick%4==0)sfx('menu');if(tick%30==0)edKeep()}
+ if(k.atk&&here!='.'){edSet(ED,EDV.cx,EDV.cy,'.');if(tick%30==0)edKeep()}
+ if(k.jumpP||k.atkP)edKeep()}
+
+// ---- drawing ----
+const ED_CELL=8,ED_TOP=16,ED_BOT=12;
+const ED_FOE={a:'#ff9aa8',b:'#ffd27a',e:'#9fb4ff',c:'#ff7a50',d:'#c9a0ff',w:'#7ff6ff'};
+function edTile(c,X,Y,s,th){const liq={water:'#2a5a9a',lava:'#ff6a20',veil:'#2a0a3a'}[th.liquid]||'#2a5a9a';
+ if(c=='#'){R(X,Y,s,s,th.stone);R(X,Y,s,1,th.top)}
+ else if(c=='x'){R(X,Y,s,s,th.stone);g.strokeStyle='#0a0612';g.lineWidth=.6;g.beginPath();g.moveTo(X+1,Y+2);g.lineTo(X+4,Y+5);g.lineTo(X+3,Y+7);g.moveTo(X+4,Y+5);g.lineTo(X+7,Y+4);g.stroke()}
+ else if(c=='='){R(X,Y,s,2,th.top);R(X,Y+2,s,.8,'rgba(0,0,0,.5)')}
+ else if(c=='F'){R(X,Y,s,3,'#b07a40');R(X+1,Y+3,s-2,1,'#5a3a20')}
+ else if(c=='^'){g.fillStyle='#d8d0e8';g.beginPath();for(let i=0;i<2;i++){g.moveTo(X+i*4,Y+s);g.lineTo(X+i*4+2,Y+2);g.lineTo(X+i*4+4,Y+s)}g.fill()}
+ else if(c=='~'){R(X,Y+1,s,s-1,liq);R(X,Y+1,s,1,'rgba(255,255,255,.35)')}
+ else if(c=='S'){R(X+2,Y+1,4,7,'#7ff6ff');txt('S',X+4,Y+6.5,'#0a0612','center',4,FPIX,null)}
+ else if(c=='>'){R(X+1,Y,6,8,'#05030a');g.strokeStyle='#ffd27a';g.lineWidth=.8;g.strokeRect(X+1.4,Y+.4,5.2,7.6)}
+ else if(c=='C'){R(X+3,Y+3,2,5,'#efe6d8');R(X+3.4,Y+1,1.2,2,'#ffb040')}
+ else if(c=='t'){R(X+3.5,Y+3,1,5,'#6a5040');R(X+2.5,Y+1,3,2.5,'#ff9a30')}
+ else if(ED_FOE[c]){g.fillStyle=ED_FOE[c];g.beginPath();g.arc(X+s/2,Y+s/2,s/2-.5,0,7);g.fill();txt(c.toUpperCase(),X+s/2,Y+s/2+2,'#0a0612','center',4.2,FPIX,null)}}
+function drawEditor(){const L=ED,th=THEMES[L.theme]||THEMES.crypt,s=ED_CELL,vw=Math.floor(VW/s),vh=Math.floor((VH-ED_TOP-ED_BOT)/s);
+ // keep the cursor in view
+ EDV.camX=clamp(EDV.camX,EDV.cx-vw+4,EDV.cx-3);EDV.camX=clamp(EDV.camX,0,Math.max(0,L.w-vw));
+ EDV.camY=clamp(EDV.camY,EDV.cy-vh+3,EDV.cy-2);EDV.camY=clamp(EDV.camY,0,Math.max(0,L.h-vh));
+ const sky=g.createLinearGradient(0,0,0,VH);sky.addColorStop(0,th.sky[0]);sky.addColorStop(1,th.sky[2]);g.fillStyle=sky;g.fillRect(0,0,VW,VH);
+ for(let j=0;j<=vh;j++)for(let i=0;i<=vw;i++){const x=EDV.camX+i,y=EDV.camY+j;if(x>=L.w||y>=L.h)continue;const X=i*s,Y=ED_TOP+j*s;
+  R(X,Y,s,.3,'rgba(255,255,255,.05)');R(X,Y,.3,s,'rgba(255,255,255,.05)');const c=L.rows[y][x];if(c!='.')edTile(c,X,Y,s,th)}
+ // level edges
+ const ex=(L.w-EDV.camX)*s,ey=ED_TOP+(L.h-EDV.camY)*s;if(ex<VW)R(ex,ED_TOP,VW-ex,VH-ED_TOP,'rgba(0,0,0,.75)');if(ey<VH)R(0,ey,VW,VH-ey,'rgba(0,0,0,.75)');
+ // cursor, with the tile about to be placed
+ const CX_=(EDV.cx-EDV.camX)*s,CY_=ED_TOP+(EDV.cy-EDV.camY)*s,cur=ED_TILES[EDV.tile][0];
+ g.globalAlpha=.55;edTile(cur,CX_,CY_,s,th);g.globalAlpha=1;
+ const pulse=.6+.4*Math.sin(tick/5);g.strokeStyle=`rgba(255,247,234,${pulse})`;g.lineWidth=.8;g.strokeRect(CX_-.5,CY_-.5,s+1,s+1);
+ // palette bar
+ R(0,0,VW,ED_TOP,'rgba(6,3,10,.92)');R(0,ED_TOP-.6,VW,.6,'rgba(201,164,106,.5)');
+ const pw=11,p0=(VW-ED_TILES.length*pw)/2;
+ ED_TILES.forEach(([c],i)=>{const X=p0+i*pw+1.5,Y=4;if(i==EDV.tile){R(X-1.5,Y-1.5,s+3,s+3,'#ffd27a')}R(X,Y,s,s,'#120a1c');edTile(c,X,Y,s,th)});
+ txt(padOn?'L1':'Q',p0-6,10,'#8a80a0','right',3.6);txt(padOn?'R1':'E',p0+ED_TILES.length*pw+6,10,'#8a80a0','left',3.6);
+ // status and hints
+ R(0,VH-ED_BOT,VW,ED_BOT,'rgba(6,3,10,.92)');
+ txt(ED_TILES[EDV.tile][1],6,VH-ED_BOT+5,'#ffd27a','left',3.8);txt(EDV.cx+','+EDV.cy+'   '+L.w+'×'+L.h,VW-6,VH-ED_BOT+5,'#8a80a0','right',3.4);
+ txt(padOn?'✕ PLACE   □ ERASE   L1 R1 TILE   △ TEST   OPTIONS MENU   HOLD R2 MOVE FAST':'SPACE PLACE   X ERASE   Q E TILE   T TEST   ESC MENU   HOLD SHIFT MOVE FAST',VW/2,VH-2,'#9a90a8','center',3.3);
+ if(EDV.msgT>0){g.globalAlpha=Math.min(1,EDV.msgT/20);R(VW/2-80,ED_TOP+6,160,12,'rgba(6,3,10,.85)');txt(EDV.msg,VW/2,ED_TOP+14,'#fff7ea','center',4.4);g.globalAlpha=1}
+ if(EDV.menu){R(0,0,VW,VH,'rgba(4,2,8,.7)');const items=ED_MENU(),W=170,H=items.length*12+22,X=(VW-W)/2,Y=(VH-H)/2;
+  R(X,Y,W,H,'rgba(10,6,16,.96)');R(X,Y,W,.8,'#c9a46a');serif('LEVEL EDITOR',VW/2,Y+11,7,'#fff7ea');
+  items.forEach(([l],i)=>{const y=Y+24+i*12,on=i==EDV.msel;if(on){R(X+4,y-8,W-8,11,'rgba(192,40,74,.6)');R(X+4,y-8,1.5,11,'#ffd27a')}txt(l,X+12,y,on?'#ffffff':'#b8a8b0','left',4.4)});
+  txt(padOn?'↑↓ CHOOSE   ◀▶ CHANGE   ✕ OK   ○ BACK':'↑↓ CHOOSE   ←→ CHANGE   ENTER OK   ESC BACK',VW/2,VH-3,'#9a90a8','center',3.6)}}
+
+// ---- hooks into the game ----
+MENUDESC.edit='Paint your own level tile by tile, then play it';
+{const _mi=menuItems;menuItems=function(){const r=_mi();if(sub=='main'&&state=='title')r.splice(1,0,['LEVEL EDITOR','edit']);return r}}
+{const _mn=menuInput;menuInput=function(k){
+ if(state=='title'&&sub=='main'&&k.okP){const it=menuItems()[menuSel];if(it&&it[1]=='edit'){sfx('select');openEditor();return}}
+ _mn(k)}}
+{const _st=step;step=function(k){if(state=='edit'){_st({});editStep(k);return}
+ if(state=='play'&&CD&&CD.edit&&k.pauseP&&!deadT&&fadeTo==0){state='trans';sfx('menu');edBack('');return}_st(k)}}
+{const _rn=render;render=function(){if(state=='edit'){g.setTransform(SC,0,0,SC,0,0);g.imageSmoothingEnabled=false;drawEditor();if(fadeA>0)R(0,0,VW,VH,`rgba(0,0,0,${fadeA})`);return}_rn()}}
+{const _nc=nextChapter;nextChapter=function(){if(CD&&CD.edit){if(state!='trans'){state='trans';sfx('shard');edBack('LEVEL CLEARED!')}return}_nc()}}
+{const _sv=save;save=function(){if(CD&&CD.edit)return;_sv()}}
+{const _lc=loadChapter;loadChapter=function(i,keep){_lc(i,keep);if(CD.edit)CS.shard=true}}
+{const _pi=pauseInput;pauseInput=function(k){if(CD&&CD.edit&&PTABS[pTab]=='GAME'&&pSel==4&&(k.okP||k.jumpP)&&pT>3){sfx('select');state='trans';edBack('');return}_pi(k)}}
+{const _dp=drawPause;drawPause=function(){if(!(CD&&CD.edit))return _dp();const o=GAMEITEMS[4][0];GAMEITEMS[4][0]='BACK TO THE EDITOR';try{_dp()}finally{GAMEITEMS[4][0]=o}}}
+
 // ===== input, game flow, saving, main loop =====
 let state='title',sub='press',menuSel=0,fadeA=1,fadeTo=0,fadeCb=null,endT=0;
 const keys={};
@@ -2860,7 +3124,7 @@ function readInput(){const pads=navigator.getGamepads?navigator.getGamepads():[]
   ok:K('Enter')||K('Space')||K('KeyZ')||K('KeyX')||b(0),back:K('Escape')||K('Backspace')||b(1)};
  for(const k in n)n[k+'P']=n[k]&&!prev[k];prev=n;return n}
 // saving
-function save(){try{const s={ch:CH,shrine:CS.shrine,lit:[...CS.lit],cleared:[...CS.cleared],shard:CS.shard,top:Math.max(CH,loadSave()?.top||0)};localStorage.setItem('hollowveil-r',JSON.stringify(s))}catch(e){}saveSeen()}
+function save(){try{const s={ch:CH,shrine:CS.shrine,lit:[...CS.lit],cleared:[...CS.cleared],shard:CS.shard,top:Math.max(mainOf(CH),loadSave()?.top||0)};localStorage.setItem('hollowveil-r',JSON.stringify(s))}catch(e){}saveSeen()}
 function loadSave(){try{return JSON.parse(localStorage.getItem('hollowveil-r'))}catch(e){return null}}
 function fade(cb){fadeTo=1;fadeCb=cb}
 function fadeIn(){fadeTo=0}
@@ -2868,9 +3132,9 @@ function startChapter(i,fromSave){fade(()=>{if(fromSave){const s=loadSave();CS={
  me.mana=0;save();fadeIn();playSong(CD.music);songCalm=true;
  const go=()=>{state='play';banner=['CHAPTER '+CD.num,CD.title,CD.sub];bannerT=260};
  if(fromSave)go();else playCut(introCut(),()=>talk(CD.intro,go))})}
-function nextChapter(){if(CH+1>=CHAPTERS.length)return;sfx('select');const n=CH+1;fade(()=>{CS=newProgress();loadChapter(n);save();fadeIn();playSong(CD.music);playCut(introCut(),()=>talk(CD.intro,()=>{state='play';banner=['CHAPTER '+CD.num,CD.title,CD.sub];bannerT=260}))});state='trans'}
+function nextChapter(){const n=nextOf(CH);if(n>=CHAPTERS.length)return;sfx('select');fade(()=>{CS=newProgress();loadChapter(n);save();fadeIn();playSong(CD.music);playCut(introCut(),()=>talk(CD.intro,()=>{state='play';banner=['CHAPTER '+CD.num,CD.title,CD.sub];bannerT=260}))});state='trans'}
 function menuItems(){const s=loadSave();if(sub=='main')return [['PLAY','files'],['CONTROLS','ctrl'],['SETTINGS','set']];
- if(sub=='chap'){const top=s?s.top:0;return [...CHAPTERS.slice(0,top+1).map((c,i)=>[c.num+'  ·  '+c.title,'ch'+i]),['BACK','back']]}
+ if(sub=='chap'){const top=s?s.top:0,L=[];for(let i=0;i<=Math.min(top,MAINN-1);i++){L.push([CHAPTERS[i].num+'  ·  '+CHAPTERS[i].title,'ch'+i]);const a=ACT_AFTER[i];if(a!=null&&(top>i||s&&s.ch==a))L.push([CHAPTERS[a].num+'  ·  '+CHAPTERS[a].title,'ch'+a])}return [...L,['BACK','back']]}
  if(sub=='bonus'){const top=s?s.top:0;return [...CHAPTERS.slice(BONUS0).map((c,i)=>BONUS0+i).filter(i=>bonusOpen(i,top)).map(i=>[CHAPTERS[i].num+'  '+CHAPTERS[i].title,'b'+i]),['BACK','back']]}
  if(sub=='opt'||sub=='popt')return [['MUSIC   '+'◆'.repeat(OPT.music)+'◇'.repeat(10-OPT.music),'mus'],['SOUND   '+'◆'.repeat(OPT.sfx)+'◇'.repeat(10-OPT.sfx),'sfx'],['SCREEN SHAKE   '+(OPT.shake?'ON':'OFF'),'shk'],['BACK','back']];
  if(sub=='pause')return [['RESUME','res'],['MAP','map'],['RETURN TO LAST SHRINE','shr'],['CONTROLS','pctrl'],['OPTIONS','popt'],['QUIT TO TITLE','quit']];return []}
@@ -2903,7 +3167,7 @@ function step(k){tick++;
   if(boss&&!boss.intro&&!boss.dead)playSong(boss.id=='corvin'?'final':'boss');else if(boss&&boss.dead&&boss.id=='corvin')playSong('ending');else if(!boss)playSong(CD.music);
   if(boss&&boss.dead&&arena&&arena.final&&state=='play'&&boss.at>90){}}}
 // after the final outro
-const _finish=finishArena;finishArena=function(a){if(a.final){state='end';endT=0;playSong('ending');save();try{const s=loadSave();s.top=CHAPTERS.length-1;localStorage.setItem('hollowveil-r',JSON.stringify(s))}catch(e){}return}_finish(a)};
+const _finish=finishArena;finishArena=function(a){if(a.final){state='end';endT=0;playSong('ending');save();try{const s=loadSave();s.top=MAINN-1;localStorage.setItem('hollowveil-r',JSON.stringify(s))}catch(e){}return}_finish(a)};
 function render(){g.setTransform(SC,0,0,SC,0,0);g.imageSmoothingEnabled=false;
  if(state=='chars')drawCharSelect();
  else if(state=='map')drawMapScreen();
