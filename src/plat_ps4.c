@@ -22,6 +22,10 @@ static void* fb[NUM_FB];
 static int fb_index;
 static int64_t flip_arg;
 static FILE* logf;
+static int pad_live;          /* controllers currently reporting, for the on-screen readout */
+static char dbg_line[96];     /* readout line, refreshed once a second */
+static void fb_rect(uint32_t* dst, int x, int y, int w, int h, uint32_t c);
+static void fb_text(uint32_t* dst, int x, int y, int s, const char* t, uint32_t c);
 
 /* ---------------- logging ---------------- */
 void plat_log(const char* s) {
@@ -93,6 +97,21 @@ void plat_present(const uint32_t* argb, int w, int h, int stride) {
             const uint32_t* src = (const uint32_t*)((const uint8_t*)argb + ((y * fy) >> 16) * stride);
             uint32_t* d = dst + (size_t)y * FB_W;
             for(int x = 0, u = 0; x < outw; x++, u += fx) d[x] = src[u >> 16] | 0xff000000u;
+        }
+    }
+    /* temporary diagnostics, top-left: controllers seen and frame rate */
+    {
+        static double last_t; static int frames_n;
+        double now = sceKernelGetProcessTime() / 1000.0;
+        frames_n++;
+        if(last_t == 0) last_t = now;
+        if(now - last_t >= 1000) {
+            snprintf(dbg_line, sizeof dbg_line, "DEBUG  CONTROLLERS %d  FPS %d", pad_live, (int)(frames_n * 1000 / (now - last_t)));
+            frames_n = 0; last_t = now;
+        }
+        if(dbg_line[0]) {
+            fb_rect(dst, 8, 8, 600, 30, 0xff101010u);
+            fb_text(dst, 16, 16, 3, dbg_line, pad_live ? 0xff9fe6a0u : 0xffff8080u);
         }
     }
     flip_arg++;
@@ -204,6 +223,7 @@ static void pads_refresh(void) {
         for(int i = 0; i < HVR_PADS; i++) if(slots[i].handle <= 0) {
             int h = scePadOpen(u, 0, 0, NULL);
             if(h > 0) { slots[i].user = u; slots[i].handle = h; logf_("pad opened for user %d in slot %d", u, i); }
+            else logf_("scePadOpen failed for user %d: %x", u, h);
             break;
         }
     }
@@ -244,6 +264,8 @@ void plat_poll_pads(HvrPad pads[HVR_PADS]) {
         p->axes[0] = stick_axis(d.leftStick.x); p->axes[1] = stick_axis(d.leftStick.y);
         p->axes[2] = stick_axis(d.rightStick.x); p->axes[3] = stick_axis(d.rightStick.y);
     }
+    pad_live = 0;
+    for(int i = 0; i < HVR_PADS; i++) if(pads[i].connected) pad_live++;
 }
 
 /* ---------------- audio ---------------- */
