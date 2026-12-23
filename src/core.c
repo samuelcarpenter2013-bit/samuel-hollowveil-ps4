@@ -7,6 +7,7 @@
 #include "hvr.h"
 
 volatile int hvr_quit_requested;
+double hvr_game_ms;
 static HvrCtx* main_ctx;
 static JSValue main_ctx_val;
 static float pad_buf[HVR_PADS * HVR_PAD_STRIDE];
@@ -254,6 +255,7 @@ int hvr_run(const HvrConfig* cfg) {
         JSContext* jc;
         while(JS_ExecutePendingJob(rt, &jc) > 0) { }
         frame_ms_acc[0] = plat_real_ms() - fr;
+        hvr_game_ms = frame_ms_acc[0];
         plat_audio_frame();
         if(main_ctx) {
             int w, h, stride;
