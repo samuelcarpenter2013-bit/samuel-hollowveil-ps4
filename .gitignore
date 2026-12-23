@@ -1,0 +1,12 @@
+build/
+hvr-linux
+eboot.bin
+pkg.gp4
+*.pkg
+sce_sys/param.sfo
+sce_sys/about/
+sce_module/
+assets/game.js
+assets/shim.js
+*.wav
+hvr-save.json

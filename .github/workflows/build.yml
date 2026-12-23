@@ -1,0 +1,56 @@
+name: Build PS4 package
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-engine:
+    name: Engine test (PC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the engine for Linux
+        run: make -j2
+      - name: Smoke test (boots, starts a game with a controller, plays)
+        run: |
+          ./hvr-linux --assets assets --test tests/smoke.js --frames 1300 --save /tmp/save.json 2>&1 | tee smoke.log
+          grep -q "SMOKE PASS" smoke.log
+          if grep -q "JS exception" smoke.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-screenshot
+          path: smoke.png
+
+  ps4:
+    name: PS4 package
+    runs-on: ubuntu-latest
+    # The OpenOrbis packaging tools need the libraries of Ubuntu 20.04 (libssl1.1, libicu66).
+    container: ubuntu:20.04
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      OO_PS4_TOOLCHAIN: /opt/OpenOrbis/PS4Toolchain
+      OO_VERSION: v0.5.2
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git make python3 clang-12 lld-12 libicu66 libssl1.1
+      - uses: actions/checkout@v4
+      - name: Download the OpenOrbis toolchain
+        run: |
+          mkdir -p /opt
+          curl -sSL "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/${OO_VERSION}/${OO_VERSION}.tar.gz" | tar -xz -C /opt
+          ls "$OO_PS4_TOOLCHAIN/bin/linux"
+      - name: Build eboot.bin and the .pkg
+        run: make -f Makefile.ps4 CC=clang-12 LD=ld.lld-12 -j2
+      - name: Check the package
+        run: |
+          ls -la *.pkg eboot.bin
+          test -s IV0000-HLWV00001_00-HOLLOWVEILREMAST.pkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hollowveil-Remastered-PS4
+          path: IV0000-HLWV00001_00-HOLLOWVEILREMAST.pkg

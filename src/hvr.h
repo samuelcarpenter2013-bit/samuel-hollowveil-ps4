@@ -1,0 +1,50 @@
+#ifndef HVR_H
+#define HVR_H
+#include <stdint.h>
+#include "quickjs.h"
+
+/* ---- platform layer (plat_linux.c / plat_ps4.c) ---- */
+#define HVR_PADS 4
+#define HVR_PAD_STRIDE 23 /* connected, 18 buttons (standard mapping), 4 axes */
+
+typedef struct {
+    int connected;
+    float buttons[18];
+    float axes[4];
+} HvrPad;
+
+int  plat_init(int game_w, int game_h);
+void plat_present(const uint32_t* argb, int w, int h, int stride); /* blocks until vsync on console */
+void plat_poll_pads(HvrPad pads[HVR_PADS]);
+double plat_time_ms(void);
+double plat_real_ms(void);        /* wall clock, for measurements */
+void plat_audio_start(int rate);   /* starts pulling hvr_audio_render() */
+void plat_audio_frame(void);       /* headless builds render audio here, once per frame */
+const char* plat_asset_dir(void);
+const char* plat_save_path(void);
+int  plat_should_quit(void);
+void plat_log(const char* s);
+
+/* ---- runtime ---- */
+typedef struct HvrCtx HvrCtx;
+void hvr_canvas_init(JSContext* ctx, JSValue native);
+int  hvr_canvas_load_fonts(const char* dir);
+HvrCtx* hvr_ctx_get(JSContext* ctx, JSValueConst v);
+uint32_t* hvr_ctx_pixels(HvrCtx* c, int* w, int* h, int* stride);
+int  hvr_ctx_write_png(HvrCtx* c, const char* path);
+
+void hvr_audio_init(JSContext* ctx, JSValue native, int sample_rate);
+void hvr_audio_render(float* out, int frames);
+int  hvr_audio_node_count(void);
+
+typedef struct {
+    int scale;            /* game pixels -> canvas pixels (browser build uses 4) */
+    const char* test_js;  /* optional script run after the game (headless tests) */
+    int max_frames;       /* 0 = run until quit */
+    int quiet;
+} HvrConfig;
+
+int hvr_run(const HvrConfig* cfg);
+extern volatile int hvr_quit_requested;
+
+#endif

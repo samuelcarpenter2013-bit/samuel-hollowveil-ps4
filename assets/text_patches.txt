@@ -1,0 +1,15 @@
+# Console build: keyboard prompts -> PlayStation buttons (default bindings).
+# Format: original<TAB>replacement. Applied to game.js when it loads.
+'←  →   OR   A  D        MOVE'	'LEFT STICK   OR   ←  →        MOVE'
+'SPACE        JUMP'	'✕        JUMP'
+'SHIFT        DASH  —  EVEN IN THE AIR'	'R2        DASH  —  EVEN IN THE AIR'
+'X   STRIKE   ·   PRESS THREE TIMES FOR A COMBO'	'□   STRIKE   ·   PRESS THREE TIMES FOR A COMBO'
+'F   ARCANE BOLT     ·     HOLD R   MEND A WOUND'	'R1   ARCANE BOLT     ·     HOLD L1   MEND A WOUND'
+'E   WEAR THE VEIL  —  NO ONE CAN SEE YOU'	'△   WEAR THE VEIL  —  NO ONE CAN SEE YOU'
+'WHILE VEILED,  Q  BESIDE A WISP TO POSSESS IT'	'WHILE VEILED,  ○  BESIDE A WISP TO POSSESS IT'
+'WISPS CAN FLY.   Q AGAIN TO LEAVE THE BODY'	'WISPS CAN FLY.   ○ AGAIN TO LEAVE THE BODY'
+'AS THE BRUTE, X SLAMS'	'AS THE BRUTE, □ SLAMS'
+LEAVE YOUR HOST (Q)	LEAVE YOUR HOST (○)
+VEIL (E), THEN POSSESS (Q)	VEIL (△), THEN POSSESS (○)
+'VEIL  ·  E'	'VEIL  ·  △'
+'PRESS SPACE'	'PRESS ✕'
