@@ -93,14 +93,17 @@ void plat_present(const uint32_t* argb, int w, int h, int stride) {
     if(s >= 1 && w * s == FB_W && h * s == FB_H) { outw = FB_W; outh = FB_H; }
     else { outw = FB_W; outh = FB_H; s = 0; }
     if(s > 0) {
+        /* The framebuffer is write-combining memory: writing is fast, reading it back is
+           extremely slow. Build each scaled row in ordinary memory, then only write. */
+        static uint32_t row[FB_W];
         for(int y = 0; y < h; y++) {
             const uint32_t* src = (const uint32_t*)((const uint8_t*)argb + y * stride);
-            uint32_t* d = dst + (size_t)y * s * FB_W;
             for(int x = 0; x < w; x++) {
                 uint32_t p = src[x] | 0xff000000u;
-                for(int k = 0; k < s; k++) d[x * s + k] = p;
+                for(int k = 0; k < s; k++) row[x * s + k] = p;
             }
-            for(int k = 1; k < s; k++) memcpy(d + (size_t)k * FB_W, d, FB_W * 4);
+            uint32_t* d = dst + (size_t)y * s * FB_W;
+            for(int k = 0; k < s; k++) memcpy(d + (size_t)k * FB_W, row, FB_W * 4);
         }
     } else {
         /* generic nearest-neighbour stretch */
@@ -118,11 +121,11 @@ void plat_present(const uint32_t* argb, int w, int h, int stride) {
         frames_n++;
         if(last_t == 0) last_t = now;
         if(now - last_t >= 1000) {
-            snprintf(dbg_line, sizeof dbg_line, "DEBUG  CONTROLLERS %d  FPS %d", pad_live, (int)(frames_n * 1000 / (now - last_t)));
+            snprintf(dbg_line, sizeof dbg_line, "DEBUG  PADS %d  FPS %d  GAME %d MS", pad_live, (int)(frames_n * 1000 / (now - last_t)), (int)hvr_game_ms);
             frames_n = 0; last_t = now;
         }
         if(dbg_line[0]) {
-            fb_rect(dst, 8, 8, 600, 30, 0xff101010u);
+            fb_rect(dst, 8, 8, 760, 30, 0xff101010u);
             fb_text(dst, 16, 16, 3, dbg_line, pad_live ? 0xff9fe6a0u : 0xffff8080u);
         }
     }

@@ -47,5 +47,6 @@ typedef struct {
 
 int hvr_run(const HvrConfig* cfg);
 extern volatile int hvr_quit_requested;
+extern double hvr_game_ms; /* time the game's script took last frame */
 
 #endif
