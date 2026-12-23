@@ -24,6 +24,7 @@ const char* plat_asset_dir(void);
 const char* plat_save_path(void);
 int  plat_should_quit(void);
 void plat_log(const char* s);
+void plat_splash(float progress, const char* msg, int error); /* loading screen; no-op on the PC test build */
 
 /* ---- runtime ---- */
 typedef struct HvrCtx HvrCtx;

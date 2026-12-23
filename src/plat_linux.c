@@ -78,6 +78,7 @@ const char* plat_asset_dir(void) { return assets; }
 const char* plat_save_path(void) { return save_path; }
 int plat_should_quit(void) { return 0; }
 void plat_log(const char* s) { fprintf(stderr, "%s\n", s); }
+void plat_splash(float progress, const char* msg, int error) { (void)progress; (void)error; if(msg) fprintf(stderr, "[boot] %s\n", msg); }
 
 int main(int argc, char** argv) {
     HvrConfig cfg = { .scale = 2 };

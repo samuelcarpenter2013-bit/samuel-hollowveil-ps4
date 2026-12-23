@@ -147,10 +147,20 @@ static char* patch_game(const char* src, size_t len, int scale, size_t* outlen) 
     return out;
 }
 
+/* a boot step failed: log it and leave the reason on the screen */
+static int boot_fail(const char* what, int code) {
+    char b[200];
+    snprintf(b, sizeof b, "boot failed (%d): %s", code, what);
+    plat_log(b);
+    plat_splash(1.0f, what, 1);
+    return code;
+}
+
 int hvr_run(const HvrConfig* cfg) {
     const int VW = 320, VH = 180;
     int W = VW * cfg->scale, H = VH * cfg->scale;
-    if(!plat_init(W, H)) return 1;
+    if(!plat_init(W, H)) { plat_log("boot failed (1): video init"); return 1; }
+    plat_splash(0.05f, "STARTING", 0);
 
     JSRuntime* rt = JS_NewRuntime();
     JS_SetMaxStackSize(rt, 4 * 1024 * 1024);
@@ -162,9 +172,11 @@ int hvr_run(const HvrConfig* cfg) {
 
     char fontdir[512];
     snprintf(fontdir, sizeof fontdir, "%s/fonts", plat_asset_dir());
-    if(!hvr_canvas_load_fonts(fontdir)) return 2;
+    plat_splash(0.10f, "LOADING FONTS", 0);
+    if(!hvr_canvas_load_fonts(fontdir)) return boot_fail("FONTS NOT FOUND - SEE LOG.TXT", 2);
     hvr_canvas_init(ctx, N);
     hvr_audio_init(ctx, N, 48000);
+    plat_splash(0.25f, "STARTING ENGINE", 0);
 
     JS_SetPropertyStr(ctx, N, "width", JS_NewInt32(ctx, W));
     JS_SetPropertyStr(ctx, N, "height", JS_NewInt32(ctx, H));
@@ -188,21 +200,25 @@ int hvr_run(const HvrConfig* cfg) {
     char path[600];
     size_t len;
     snprintf(path, sizeof path, "%s/shim.js", plat_asset_dir());
+    plat_splash(0.35f, "STARTING SCRIPT ENGINE", 0);
     char* shim = read_file(path, &len);
-    if(!shim) { plat_log("hvr: shim.js missing"); return 3; }
-    if(!eval_file(ctx, "shim.js", shim, len)) return 4;
+    if(!shim) return boot_fail("SHIM FILE MISSING - SEE LOG.TXT", 3);
+    if(!eval_file(ctx, "shim.js", shim, len)) return boot_fail("SCRIPT ERROR IN SHIM - SEE LOG.TXT", 4);
     free(shim);
 
+    plat_splash(0.45f, "READING GAME", 0);
     snprintf(path, sizeof path, "%s/game.js", plat_asset_dir());
     char* game = read_file(path, &len);
-    if(!game) { plat_log("hvr: game.js missing"); return 5; }
+    if(!game) return boot_fail("GAME FILE MISSING - SEE LOG.TXT", 5);
     size_t plen;
     char* pg = patch_game(game, len, cfg->scale, &plen);
     free(game);
     pg = apply_text_patches(pg, &plen);
+    plat_splash(0.55f, "LOADING GAME", 0);
     double t0 = plat_real_ms();
-    if(!eval_file(ctx, "game.js", pg, plen)) return 6;
+    if(!eval_file(ctx, "game.js", pg, plen)) return boot_fail("GAME FAILED TO LOAD - SEE LOG.TXT", 6);
     free(pg);
+    plat_splash(0.90f, "STARTING", 0);
     {
         char b[128]; snprintf(b, sizeof b, "hvr: game loaded in %.0f ms", plat_real_ms() - t0);
         if(!cfg->quiet) plat_log(b);
