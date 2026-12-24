@@ -16,11 +16,11 @@ function classicExit(){state='title';sub='main';menuSel=0;fadeA=1;fadeTo=0;songN
  const p=[...(navigator.getGamepads?.()||[])].filter(x=>x),opt=p.some(q=>q.buttons[9]?.pressed)||keys.Escape;
  CLhold=opt?CLhold+1:0;if(CLhold>=90)classicExit()}}
 {const _rn=render;render=function(){if(state!='classic'){_rn();return}
- const cb=CLraf;CLraf=null;if(cb){try{cb(CLclock)}catch(e){console.error(e)}}
+ const cb=CLraf;CLraf=null;if(cb){try{cb(CLclock)}catch(e){console.error(e,e.stack);if(!CLraf)CLraf=cb}}
  g.setTransform(SC,0,0,SC,0,0);g.imageSmoothingEnabled=false;R(0,0,VW,VH,'#000');
  // 5:3 picture centred in our 16:9 screen
  const h=VH,w=h*320/192;g.drawImage(CL.cvs,(VW-w)/2,0,w,h);
- const hint=CLhold>0?'KEEP HOLDING TO RETURN TO HOLLOWVEIL':CLin<360?(padOn?'HOLD OPTIONS TO RETURN TO HOLLOWVEIL':'HOLD ESC TO RETURN TO HOLLOWVEIL'):'';
+ const hint=CLhold>0?'KEEP HOLDING TO CHANGE VERSION':CLin<360?(padOn?'HOLD OPTIONS TO CHANGE VERSION':'HOLD ESC TO CHANGE VERSION'):'';
  if(hint){g.globalAlpha=CLhold>0?1:Math.min(1,(360-CLin)/60);R(VW-138,VH-11,136,9,'rgba(0,0,0,.6)');txt(hint,VW-70,VH-4.5,'#d8c8c0','center',3.4);
   if(CLhold>0)R(VW-138,VH-2.5,136*CLhold/90,1,'#ffd27a');g.globalAlpha=1}
  if(fadeA>0)R(0,0,VW,VH,`rgba(0,0,0,${fadeA})`)}}

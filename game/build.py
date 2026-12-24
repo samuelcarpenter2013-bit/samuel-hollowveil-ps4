@@ -3,7 +3,7 @@
 #   HollowVeil-PS4.html  console build, without the level editor
 import os
 D=os.path.dirname(os.path.abspath(__file__))
-order=['slots','util','art','art_boss','audio','data','game','game2','game3','render','ui','map','worldmap','extras','regions','puzzles','pause','title','anim','chars','binds','coop','files','cut','split','types','story2','modmp','party','specials','gfx','beyond','titlebg','classic','editor','main','diag']
+order=['slots','util','art','art_boss','audio','data','game','game2','game3','render','ui','map','worldmap','extras','regions','puzzles','pause','title','anim','chars','binds','coop','files','cut','split','types','story2','modmp','party','specials','gfx','gfx2','beyond','titlebg','arcade','wilds','classic','versions','editor','main','diag']
 def classic_boot():
     # the original game (before the remaster), wrapped so it runs inside this one: its own canvas, loop and keys
     h=open(f'{D}/classic/Hollowveil-original.html').read()
@@ -16,8 +16,23 @@ def classic_boot():
     return ('function CLASSIC_BOOT(document,requestAnimationFrame,AudioContext,CLS){let onkeydown,onkeyup,onpointerdown,onblur;\n'
             +src+'\n;return {kd:e=>onkeydown&&onkeydown(e),ku:e=>onkeyup&&onkeyup(e),dbg:()=>({state,line,typed,L,t})}}\n'
             +"const CLASSIC_LOGO='"+open(f'{D}/classic/old_logo.b64').read()+"';\n")
+def remaster_boot():
+    # the Remastered game as it first shipped (v1.3, before the expansion), wrapped like Classic: it draws on the real
+    # canvas, runs its own loop (stepped from ours), shares our sound through its own volume bus, keeps its own saves
+    h=open(f'{D}/remastered/Hollowveil-Remastered-1.3.html').read()
+    src=h[h.index('<script>')+8:h.rindex('</script>')]
+    assert src.count('SC=6,')==1;src=src.replace('SC=6,','SC=__HSC,')
+    # v1.3 had two functions named groundBelow; the special attacks' one replaced the one the Crownforged's falling
+    # rocks use, and the error stopped the game mid-fight. Give the special attacks' one its own name.
+    i=src.index('function groundBelow(x,y){');sp_start=src.rindex('// ===== special attacks',0,i)
+    seg_end=src.index('\n// =====',i)
+    seg=src[sp_start:seg_end].replace('groundBelow(','spGround(')
+    src=src[:sp_start]+seg+src[seg_end:]
+    assert src.count('function spGround(x,y){')==1 and src.count('function groundBelow(x){')==1
+    return ('function REMASTER_BOOT(document,window,addEventListener,requestAnimationFrame,localStorage,Storage,__HSC){\n'
+            +src+'\n;return {}}\n')
 def page(order):
-    js='\n'.join((classic_boot() if n=='classic' else '')+open(f'{D}/src/{n}.js').read() for n in order)
+    js='\n'.join((classic_boot() if n=='classic' else '')+(remaster_boot() if n=='versions' else '')+open(f'{D}/src/{n}.js').read() for n in order)
     return f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HollowVeil</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Silkscreen&display=swap" rel="stylesheet">
@@ -26,7 +41,7 @@ canvas{{width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;image-ren
 <body><canvas id="c" width="1920" height="1080"></canvas><script>
 {js}
 </script></body></html>'''
-# the console build: no level editor, no Classic, and it keeps the Remastered name
-ps4=[n for n in order if n not in ('editor','classic')];ps4.insert(ps4.index('main'),'remastered')
+# the console build is the whole collection too (the level editor is back, with controller controls)
+ps4=list(order)
 for name,o in [('HollowVeil.html',order),('HollowVeil-PS4.html',ps4)]:
     html=page(o);open(f'{D}/{name}','w').write(html);print(name,len(html))

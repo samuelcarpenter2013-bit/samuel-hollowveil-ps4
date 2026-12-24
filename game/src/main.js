@@ -69,7 +69,10 @@ function render(){g.setTransform(SC,0,0,SC,0,0);g.imageSmoothingEnabled=false;
   if(state=='pause')drawPause();if(state=='mod')drawMod();if(state=='cut')drawCut()}
  if(fadeA>0){R(0,0,VW,VH,`rgba(0,0,0,${fadeA})`)}}
 let last=performance.now(),acc=0;
-function loop(ts){acc+=Math.min(100,ts-last);last=ts;let n=0;while(acc>=1000/60&&n<4){step(readInput());musicTick();acc-=1000/60;n++}if(n==4)acc=0;render();requestAnimationFrame(loop)}
+// the next frame is always booked first, so an error in one frame is logged and the game carries on instead of stopping
+let loopErrs=0;function loopErr(e){if(++loopErrs<=20)console.error(e,e&&e.stack)}
+function loop(ts){requestAnimationFrame(loop);acc+=Math.min(100,ts-last);last=ts;let n=0;
+ while(acc>=1000/60&&n<4){try{step(readInput());musicTick()}catch(e){loopErr(e)}acc-=1000/60;n++}if(n==4)acc=0;try{render()}catch(e){loopErr(e)}}
 function boot(){fadeA=1;fadeTo=0;requestAnimationFrame(loop);const tryPlay=()=>{audioInit();playSong(state=='title'?'title':CD?CD.music:'title')};addEventListener('keydown',tryPlay,{once:true});addEventListener('pointerdown',tryPlay,{once:true})}
 // FPS counter (Settings > FPS COUNTER): average over half a second of real frames
 let fpsLast=0,fpsN=0,fpsT=0,fpsShow=0;

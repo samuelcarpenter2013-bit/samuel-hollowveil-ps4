@@ -3,7 +3,8 @@
 const ED_TILES=[
  ['#','STONE'],['x','CRACKED STONE'],['=','BEAM  ·  JUMP UP THROUGH IT'],['F','FALLING PLATFORM'],['^','SPIKES'],['~','DEADLY LIQUID'],
  ['S','START'],['>','GATE  ·  THE WAY OUT'],['C','CANDLE SHRINE'],['t','TORCH'],
- ['a','SWORDSMAN'],['b','ARCHER'],['e','SHIELDBEARER'],['c','BRUTE'],['d','HOUND'],['w','WISP']];
+ ['a','SWORDSMAN'],['b','ARCHER'],['e','SHIELDBEARER'],['c','BRUTE'],['d','HOUND'],['w','WISP'],
+ ['k','ASH KNIGHT'],['y','VEIL STALKER'],['n','BOMBARDIER'],['q','IRON SENTINEL'],['z','GRAVE HOUND']];
 const ED_ONE=['S','>'];// only one of each
 const ED_KEY='hollowveil-edit',ED_SLOTS='hollowveil-levels';
 const ED_THEMES=()=>Object.keys(THEMES);
@@ -11,6 +12,9 @@ let ED=null,EDV={cx:3,cy:3,tile:0,camX:0,camY:0,menu:false,msel:0,slot:0,msg:'',
 
 function edNew(w=80,h=24,theme='crypt'){const rows=[];for(let y=0;y<h;y++){let r='';for(let x=0;x<w;x++)r+=(x<2||x>=w-2||y<2||y>=h-4)?'#':'.';rows.push(r)}
  const L={w,h,theme,rows};edSet(L,4,h-5,'S');edSet(L,w-5,h-5,'>');edSet(L,8,h-5,'C');return L}
+// a level made by the Infinite Arcade generator, to start from and change
+function edGenerate(diff,theme){const seed=(Date.now()^Math.floor(Math.random()*1e9))>>>0,seg=[0,3,6,10][diff],g=buildMap({w:ARC_W,h:ARC_H,build:m=>arcLay(m,seed,seg)});
+ return {w:ARC_W,h:ARC_H,theme,rows:g.map(r=>r.join(''))}}
 function edGet(L,x,y){return x>=0&&y>=0&&x<L.w&&y<L.h?L.rows[y][x]:'#'}
 function edSet(L,x,y,c){if(x<0||y<0||x>=L.w||y>=L.h)return;
  if(ED_ONE.includes(c))for(let j=0;j<L.h;j++)if(L.rows[j].includes(c))L.rows[j]=L.rows[j].split(c).join('.');
@@ -35,7 +39,7 @@ function openEditor(){if(!ED){try{const s=JSON.parse(localStorage.getItem(ED_KEY
 
 // ---- input ----
 const ED_MENU=()=>[['TEST PLAY','play'],['THEME   ◀ '+ED.theme.toUpperCase()+' ▶','theme'],['WIDTH   ◀ '+ED.w+' ▶','w'],['HEIGHT   ◀ '+ED.h+' ▶','h'],
- ['SLOT   ◀ '+(EDV.slot+1)+' ▶   '+(edSlots()[EDV.slot]?'SAVED LEVEL':'EMPTY'),'slot'],['SAVE TO SLOT','save'],['LOAD FROM SLOT','load'],['START A NEW LEVEL','new'],['BACK TO EDITING','back'],['EXIT TO TITLE','exit']];
+ ['SLOT   ◀ '+(EDV.slot+1)+' ▶   '+(edSlots()[EDV.slot]?'SAVED LEVEL':'EMPTY'),'slot'],['SAVE TO SLOT','save'],['LOAD FROM SLOT','load'],['START A NEW LEVEL','new'],['GENERATE A LEVEL   ◀ '+['GENTLE','FAIR','HARD','CRUEL'][EDV.gd||0]+' ▶','gen'],['BACK TO EDITING','back'],['EXIT TO TITLE','exit']];
 function edMenuInput(k){const items=ED_MENU(),it=items[EDV.msel][1];
  if(k.backP||k.pauseP){EDV.menu=false;sfx('menu');return}
  if(k.uP){EDV.msel=(EDV.msel+items.length-1)%items.length;sfx('menu')}if(k.dP){EDV.msel=(EDV.msel+1)%items.length;sfx('menu')}
@@ -43,18 +47,21 @@ function edMenuInput(k){const items=ED_MENU(),it=items[EDV.msel][1];
  if(d){const step=k.dash?10:2;
   if(it=='theme'){const T=ED_THEMES();ED.theme=T[(T.indexOf(ED.theme)+d+T.length)%T.length]}
   else if(it=='w')edResize(ED,clamp(ED.w+d*step,30,240),ED.h);else if(it=='h')edResize(ED,ED.w,clamp(ED.h+d*step,14,60));
-  else if(it=='slot')EDV.slot=(EDV.slot+d+3)%3;else return;
+  else if(it=='slot')EDV.slot=(EDV.slot+d+3)%3;else if(it=='gen'){EDV.gd=((EDV.gd||0)+d+4)%4;sfx('menu');return}else return;
   EDV.cx=Math.min(EDV.cx,ED.w-1);EDV.cy=Math.min(EDV.cy,ED.h-1);edKeep();sfx('menu');return}
  if(!(k.okP||k.jumpP))return;
  if(it=='play')edPlay();
  else if(it=='save'){const s=edSlots();s[EDV.slot]=JSON.parse(JSON.stringify(ED));try{localStorage.setItem(ED_SLOTS,JSON.stringify(s));edSay('SAVED TO SLOT '+(EDV.slot+1))}catch(e){edSay('COULD NOT SAVE')}sfx('select')}
  else if(it=='load'){const s=edSlots()[EDV.slot];if(edValid(s)){ED=JSON.parse(JSON.stringify(s));edKeep();edSay('LOADED SLOT '+(EDV.slot+1));sfx('select');EDV.menu=false}else{edSay('SLOT '+(EDV.slot+1)+' IS EMPTY');sfx('menu')}}
+ else if(it=='gen'){ED=edGenerate(EDV.gd||0,ED.theme);EDV.cx=12;EDV.cy=4;EDV.camX=0;edKeep();edSay('A NEW LAND, MADE FOR YOU  ·  CHANGE ANYTHING');sfx('select');EDV.menu=false}
  else if(it=='new'){ED=edNew(80,24,ED.theme);EDV.cx=4;EDV.cy=ED.h-5;edKeep();edSay('A FRESH LEVEL');sfx('select');EDV.menu=false}
  else if(it=='back'){EDV.menu=false;sfx('menu')}
  else if(it=='exit'){edKeep();sfx('select');fade(()=>{state='title';sub='main';menuSel=0;fadeIn();playSong('title')})}}
 function editStep(k){if(EDV.msgT>0)EDV.msgT--;
  const tk=!!keys['KeyT'],tP=tk&&!EDV.tKey;EDV.tKey=tk;
- if(EDV.menu){edMenuInput(k);return}
+ if(EDV.menu){edMenuInput(k);if(!EDV.menu)EDV.wait=true;return}
+ // after the menu closes, the button that closed it paints nothing until it is let go
+ if(EDV.wait){if(k.jump||k.atk||k.ok||k.jumpP||k.okP)return;EDV.wait=false}
  if(k.pauseP||k.backP){EDV.menu=true;EDV.msel=0;sfx('menu');return}
  if(tP||(padOn&&k.veilP)){edPlay();return}
  // cursor: one step per press, then repeats while held; hold dash to move four at a time
