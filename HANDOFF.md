@@ -23,7 +23,10 @@ Branch `wip-editor-and-story`. `main` is unchanged and still has the last PS4 fi
 - Nothing on this branch has been run on a PS4. The splash-screen fix on `main` (commit `e0994f9`) is also still unconfirmed on hardware.
 
 ## Expansion (Dec 2026)
-- `game/src/opening.js`: anime opening (168 bpm theme, ~23 s). Plays once on first boot, skippable, replay from EXTRAS → WATCH THE OPENING.
+- `game/src/opening.js`: cinematic title intro (~9 s): letters slam in with synth hits, flash/boom, shine, REMASTERED with a chime. Plays on first boot, skippable, replay from EXTRAS → WATCH THE INTRO.
+- `game/src/titlebg.js`: title background is a panning panorama built from every region's own sky/far/mid layers (one land per frame, pre-built during the intro), plus ridge, mist, birds, lightning, embers. Lands beyond the door join once unlocked.
+- `src/workers.c`: the caller waits on rows left (and sleeps after a short spin), never on the helper threads, so an unscheduled helper can't hang a frame (suspected cause of the PS4 freeze on STARTING).
+- `sce_sys/icon0.png`: text-only wordmark.
 - `game/src/beyond.js`:
   - Five new foes (map letters k y n q z): Ash Knight, Veil Stalker, Bombardier, Iron Sentinel, Grave Hound. Built on existing bodies via `VARS`, tinted with `spr(...,'#rrggbb')`.
   - Three new guardians: `bell`, `shepherd`, `doorkeeper`. `BK[id].ai` picks the base AI, `tint`, `p2msg`, `song`.

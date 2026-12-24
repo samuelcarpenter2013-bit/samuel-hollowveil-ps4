@@ -3,7 +3,7 @@
 #   Hollowveil-Remastered-PS4.html  console build, without the level editor
 import os
 D=os.path.dirname(os.path.abspath(__file__))
-order=['slots','util','art','art_boss','audio','data','game','game2','game3','render','ui','map','worldmap','extras','regions','puzzles','pause','title','anim','chars','binds','coop','files','cut','split','types','story2','modmp','party','specials','gfx','opening','beyond','editor','main']
+order=['slots','util','art','art_boss','audio','data','game','game2','game3','render','ui','map','worldmap','extras','regions','puzzles','pause','title','anim','chars','binds','coop','files','cut','split','types','story2','modmp','party','specials','gfx','opening','beyond','titlebg','editor','main']
 def page(order):
     js='\n'.join(open(f'{D}/src/{n}.js').read() for n in order)
     return f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hollowveil Remastered</title>

@@ -164,9 +164,9 @@ function endMode(win){if(!MODE||MODE.done)return;MODE.done=true;let line;
 
 // ---------------- the EXTRAS menu ----------------
 SUBHEAD.extras='EXTRAS';
-Object.assign(MENUDESC,{extras:'The opening, Boss Rush, Endless Survival, and what lies beyond the door',op:'Watch the opening again',rush:'Every guardian back to back. Your best time is kept.',
+Object.assign(MENUDESC,{extras:'The intro, Boss Rush, Endless Survival, and what lies beyond the door',op:'Watch the title intro again',rush:'Every guardian back to back. Your best time is kept.',
  surv:'Endless waves in one arena. Your best is kept.',beyond:'Three more chapters, after the end',locked:'Finish the story to open this'});
-{const _mi=menuItems;menuItems=function(){if(sub=='extras'){const L=[['WATCH THE OPENING','op'],['BOSS RUSH'+(bestOf('rush')?'   ·   BEST '+bestOf('rush')+'S':''),'rush'],['ENDLESS SURVIVAL'+(bestOf('surv')?'   ·   BEST '+bestOf('surv'):''),'surv'],
+{const _mi=menuItems;menuItems=function(){if(sub=='extras'){const L=[['WATCH THE INTRO','op'],['BOSS RUSH'+(bestOf('rush')?'   ·   BEST '+bestOf('rush')+'S':''),'rush'],['ENDLESS SURVIVAL'+(bestOf('surv')?'   ·   BEST '+bestOf('surv'):''),'surv'],
   beyondOpen()?['BEYOND THE DOOR','beyond']:['? ? ?','locked'],['BACK','back']];return L}
  const r=_mi();if(sub=='main'&&state=='title')r.splice(r.findIndex(q=>q[1]=='files')+1,0,['EXTRAS','extras']);
  if(sub=='chap'&&beyondOpen()){const at=r.length-1;r.splice(at,0,...POST.map((c,k)=>[c.num+'  ·  '+c.title,'ch'+(POST0+k)]))}return r}}

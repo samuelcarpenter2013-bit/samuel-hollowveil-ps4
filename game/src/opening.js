@@ -1,86 +1,80 @@
-// ===== the opening: an anime-style title sequence =====
-// Sixteen bars of its own theme ("Wake, Old Flame"), cut to the beat: cold open, the raven, Vael's eye,
-// the four heroes on split-colour cards, a run through the night, the guardians, the forms, the clash,
-// and the title drop. Plays at boot on the console and after the first button elsewhere (browsers need a
-// press before they make sound). Any button skips it; EXTRAS > WATCH THE OPENING plays it again.
-SONGS.op={bpm:168,chords:[CHD(40,'m'),CHD(48,'M'),CHD(43,'M'),CHD(50,'M'),CHD(40,'m'),CHD(48,'M'),CHD(43,'M'),CHD(47,'M'),
-  CHD(48,'M'),CHD(50,'M'),CHD(47,'m'),CHD(40,'m'),CHD(48,'M'),CHD(50,'M'),CHD(43,'M'),CHD(47,'M')],mel:'lead',mel2:'organ',
- melody:'e5 - g5 - b5 - a5 g5 | e5 - - - c5 d5 e5 g5 | d5 - b4 - d5 - g5 - | f#5 - - - d5 e5 f#5 a5 | g5 - f#5 - e5 - b5 - | c6 - b5 a5 g5 - e5 - | d5 - g5 - b5 - d6 - | d#6 - - - b5 - - - | e6 - - d6 c6 - b5 - | a5 - b5 - c6 - d6 - | b5 - - a5 g5 - f#5 - | e5 - g5 - b5 - e6 - | e6 - d6 - c6 - g5 - | a5 - b5 - c6 - d6 - | d6 - - - b5 - g5 - | b5 - - - - - - -',
- arp:'pluck',arpPat:[0,1,2,1],arpEvery:1,pad:1,bassPat:[0,2,4,6,8,10,12,14],drums:{k:'x...x.x.x...x.x.',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.',a:'x...............'}};
-{const s=SONGS.op;s.notes=[];s.melody.split('|').forEach((bar,bi)=>{const toks=bar.trim().split(/\s+/);toks.forEach((tok,i)=>{if(tok=='.'||tok=='-')return;let len=1;for(let j=i+1;j<toks.length&&toks[j]=='-';j++)len++;s.notes.push([bi*16+i*2,nn(tok),len*2])})});s.len=16*16}
-const OPF=60*60/168;// frames per beat
+// ===== the intro: a cinematic title card =====
+// About nine seconds. A low swell out of the dark, a line of light, then H-O-L-L-O-W-V-E-I-L slams down one
+// letter at a time (each with a struck-metal hit that climbs in pitch), a white flash and a boom, a shine across
+// the word, and REMASTERED drawing itself in underneath with a chime. Plays at boot on the console and after the
+// first button elsewhere (browsers need a press before they make sound). Any button skips it;
+// EXTRAS > WATCH THE INTRO plays it again.
+const IWORD='HOLLOWVEIL',ISUB='REMASTERED';
+const IT={line:60,first:150,step:16,boom:150+16*10+16,sub:0,end:560};IT.sub=IT.boom+40;
 let OP=null,OPSEEN=false;
-function opStart(then){OP={t:0,then,flash:0};state='op';fadeA=0;fadeTo=0;songName='';playSong('op')}
+// ---- sound ----
+function iSfx(kind,i=0){if(!AC||AC.state!='running')return;
+ if(kind=='swell'){sweep('sawtooth',36,72,3.4,.09,0,320);sweep('sine',55,110,3.4,.12);noise(3.4,.05,'lowpass',150,1400,0,1,.6)}
+ else if(kind=='line'){noise(1.3,.07,'bandpass',300,7000,0,5,.5);sweep('sine',300,1800,1.3,.035)}
+ else if(kind=='hit'){const f=mtof(38+i*1.6);sweep('sine',f*2,f*.5,.35,.3);noise(.18,.22,'lowpass',2500,200);
+  sweep('triangle',mtof(76+[0,3,7,10,12,15,19,22,24,27][i%10]),mtof(76+[0,3,7,10,12,15,19,22,24,27][i%10]),.9,.05);noise(.6,.05,'highpass',6000,9000,0,1,.7)}
+ else if(kind=='boom'){sweep('sine',95,28,2.6,.4);sweep('sawtooth',60,30,2,.12,0,500);noise(3,.28,'lowpass',2600,60,0,1,.9);
+  [0,7,12,19,24].forEach((x,k)=>sweep('sine',mtof(52+x),mtof(52+x),4,.05,.05*k))}
+ else if(kind=='chime'){[0,4,7,11,14,19].forEach((x,k)=>sweep('sine',mtof(79+x),mtof(79+x),1.8,.055,k*.07));noise(1.6,.05,'highpass',7000,10000,0,1,.8)}
+ else if(kind=='shine'){noise(.7,.06,'bandpass',2000,9000,0,8,.5)}}
+// ---- flow ----
+function opStart(then){OP={t:0,then,sh:0,flash:0,parts:[],xs:null};state='op';fadeA=0;fadeTo=0;
+ if(AC&&songGain)songGain.gain.setTargetAtTime(0,AC.currentTime,.3);songName=''}
 function opEnd(){if(!OP)return;const f=OP.then;OP=null;OPSEEN=true;fade(()=>{fadeIn();f&&f()})}
-function opStep(k){const O=OP;if(!O){state='title';return}O.t++;if(O.flash>0)O.flash--;
- if(O.t>20&&Object.keys(k).some(x=>x.endsWith('P')&&k[x])){sfx('select');opEnd();return}
- const beat=O.t/OPF;if(Math.floor(beat)!=Math.floor((O.t-1)/OPF)){const b=Math.floor(beat);if(b%4==0&&b>=8)O.flash=b==32||b==48?14:5}
- if(beat>=64.5)opEnd()}
-// ---- drawing helpers ----
-function speedLines(cx,cy,col,n,seed,inward){g.save();g.strokeStyle=col;for(let i=0;i<n;i++){const a=rnd(i*7.3+seed)*6.283,r0=60+rnd(i*3.1+seed)*80,l=30+rnd(i*5.7+seed)*90,s=(OP.t*7+i*29)%240;
-  g.globalAlpha=.25+rnd(i)*.35;g.lineWidth=.4+rnd(i*9)*1.2;const r=inward?r0+240-s:r0+s;g.beginPath();g.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);g.lineTo(cx+Math.cos(a)*(r+l),cy+Math.sin(a)*(r+l));g.stroke()}g.restore()}
-function hLines(col,dir,speed){g.save();g.fillStyle=col;for(let i=0;i<26;i++){const y=rnd(i*3.3)*VH,w=40+rnd(i*7)*140,x=((rnd(i*5.1)*VW*2-OP.t*speed*(1+rnd(i)))%(VW+w*2)+VW+w*2)%(VW+w*2)-w;g.globalAlpha=.15+rnd(i*2)*.35;g.fillRect(dir>0?VW-x:x,y,w,.6+rnd(i*4)*1.4)}g.restore()}
-function bigSpr(name,pose,i,x,fy,face,sc,o={}){drawSpr(name,pose,i,x,fy,face,{sx:sc,sy:sc,...o})}
-function slab(x0,col,ang=.32){g.fillStyle=col;g.beginPath();g.moveTo(x0,0);g.lineTo(x0+VW,0);g.lineTo(x0+VW-VH*ang,VH);g.lineTo(x0-VH*ang,VH);g.fill()}
-function credit(a,b,k){g.globalAlpha=Math.min(1,k*4)*Math.min(1,(1-k)*4);txt(a,14,VH-20,'#ffffff','left',3.6,FPIX,'#000');serif(b,14,VH-11,7,'#fff7ea','left');g.globalAlpha=1}
-function opBg(c0,c1){const gr=g.createLinearGradient(0,0,0,VH);gr.addColorStop(0,c0);gr.addColorStop(1,c1);g.fillStyle=gr;g.fillRect(0,0,VW,VH)}
-const OPBOSS=()=>[['warden','THE WARDEN','#ffd27a'],['colossus','THE CROWNFORGED','#ff8a3a'],['corvin','REGENT CORVIN','#ff4a5e'],...(typeof NEWBOSSES!='undefined'?NEWBOSSES:[])];
-function drawOpening(){const O=OP;if(!O)return;const b=O.t/OPF,bar=b/4,t=O.t;g.save();
- R(0,0,VW,VH,'#000');
- if(bar<2){// cold open: two lines, a bell's flash
-  const k=bar/2;g.globalAlpha=Math.min(1,b/2);serif('Three hundred years in the dark.',VW/2,VH/2-8,10,'#e9ddc8','center',true);g.globalAlpha=Math.max(0,Math.min(1,(b-4)/2));serif('Tonight, the last chain breaks.',VW/2,VH/2+10,10,'#ffb3c0','center',true);g.globalAlpha=1;
-  if(b>7.3){R(0,0,VW,VH,`rgba(255,240,230,${(b-7.3)/.7})`)}}
- else if(bar<4){// the raven across a burning sky
-  const k=(bar-2)/2;opBg('#2a0614','#a8343e');const m=ART.bgstair?ART.bgstair[0]:null;
-  g.fillStyle='#ffe0d0';g.beginPath();g.arc(240,70,30,0,7);g.fill();glow(240,70,90,'#ffb0a0',.5);hLines('#ffd0d8',-1,9);
-  for(let i=0;i<6;i++){const x=((i*70-t*1.5)%(VW+80)+VW+80)%(VW+80)-40;g.fillStyle='#16040a';g.fillRect(x,110-i*6,18+i*3,VH)}
-  const rx=VW+60-k*(VW+160),ry=96+Math.sin(t/9)*10;bigSpr('raven','fly',(t>>2)%4,rx,ry,-1,4);
-  credit('A TALE OF','THE ARCHMAGE AND THE BOY WHO WAS TOLD NO',k)}
- else if(bar<5){// the eye opens
-  const k=bar-4;opBg('#05030c','#141836');speedLines(VW/2,VH/2,'#7ff6ff',36,4,true);
-  g.save();g.beginPath();g.rect(0,VH/2-34,VW,68);g.clip();bigSpr("hero","idle",0,VW/2+20,VH/2+185,1,9);g.restore();
-  R(0,VH/2-35,VW,1.2,'#7ff6ff');R(0,VH/2+34,VW,1.2,'#7ff6ff');const shut=Math.max(0,1-k*2.5)*34;R(0,VH/2-34,VW,shut,'#000');R(0,VH/2+34-shut,VW,shut,'#000');
-  if(k>.45)glow(VW/2+26,VH/2-6,40*(k-.4),'#7ff6ff',1)}
- else if(bar<8){// the heroes, one card each on the half-bar
-  const n=Math.min(3,Math.floor((bar-5)/.75)),k=((bar-5)%.75)/.75,C=CHARS[n],col=C.col;
-  slab(-60,mix(col,'#000000',.55));slab(VW*.45+(1-Math.min(1,k*5))*200,col);speedLines(VW*.3,VH/2,'#ffffff',20,n*9,false);
-  const sx=VW*.3-(1-Math.min(1,k*4))*120;bigSpr(skinSpr(C.id,0),'idle',(t>>3)%4,sx,VH-16,1,4.6);
-  const tx=VW*.62;g.save();g.translate((1-Math.min(1,k*4))*80,0);serif(C.name,tx,VH/2-4,26,'#ffffff','left');txt(C.title,tx+2,VH/2+10,'#0a0612','left',6,FPIX,null);g.restore();
-  R(0,0,VW,6,'#000');R(0,VH-6,VW,6,'#000')}
- else if(bar<10){// the chorus kicks in: a run through the night
-  const k=(bar-8)/2,TH0=THEMES.spire;opBg('#08020a','#5a0c22');
-  if(!ART.bgspire)bgLayers('spire');
-  const L=ART.bgspire;if(L){for(const [img,sp] of [[L[0],0],[L[1],2],[L[2],5]]){const off=((t*sp)%VW+VW)%VW;g.drawImage(img,-off,0,VW,VH);g.drawImage(img,VW-off,0,VW,VH)}}
-  hLines('#ffffff',1,14);const hx=VW*.42+Math.sin(t/20)*12;R(0,VH-34,VW,34,'#0a0612');
-  for(let i=0;i<4;i++){const C=CHARS[i];bigSpr(skinSpr(C.id,0),'run',(t>>2)%8,hx-i*34,VH-34,1,2.6,{a:i?.9:1})}
-  credit('MUSIC · STORY · ART','MADE WITH CLAUDE',k)}
- else if(bar<12){// the guardians slam in on the beat
-  const L=OPBOSS(),n=Math.min(L.length-1,Math.floor((b-40)/(8/L.length))),k=((b-40)%(8/L.length))/(8/L.length);
-  opBg('#000','#1a0206');speedLines(VW/2,VH*.6,'#ff3a4a',30,n*3,true);
-  for(let i=0;i<=n;i++){const [id,name,col]=L[i],x=VW*(i+1)/(L.length+1),S=SPRITES[id][0],sc=Math.min(2.2,140/S.n),last=i==n,dy=last?Math.max(0,1-k*6)*-120:0;
-   g.globalAlpha=last?1:.45;bigSpr(id,'idle',0,x,VH-30+dy,-1,sc,{mode:last?'':'sil'});g.globalAlpha=1;
-   if(last){glow(x,VH-30-S.n*sc*.35,30,col,.6+.4*Math.sin(t/3));serif(name,x,VH-12,9,'#ffffff');}}}
- else if(bar<13){// every form, in a ring
-  const k=bar-12;opBg('#05030c','#1a1036');speedLines(VW/2,VH/2,'#c9a0ff',40,12,false);
-  ALLFORMS.forEach((id,i)=>{const a=i/ALLFORMS.length*6.283+t/40,r=20+Math.min(1,k*3)*60;glow(VW/2+Math.cos(a)*r*1.5,VH/2+Math.sin(a)*r*.8,20,FORMS[id].col,.6);sigil(id,VW/2+Math.cos(a)*r*1.5,VH/2+Math.sin(a)*r*.8,1.5)});
-  serif('NINE FORMS',VW/2,VH/2+4,14,'#fff7ea')}
- else if(bar<14){// the clash
-  const k=bar-13,c=Math.min(1,k*3);slab(-VW*.5+c*40,'#0d2a3a',-.1);slab(VW*.5-c*40,'#3a0a14',-.1);
-  bigSpr('hero','atk3a',0,VW*.28+c*40,VH-24,1,4);bigSpr('corvin','dash',0,VW*.72-c*40,VH-14,-1,2.6);
-  if(k>.5){const w=(k-.5)*2;R(0,VH/2-1-w*6,VW,2+w*12,`rgba(255,255,255,${1-w})`);hLines('#ffffff',1,20)}}
- else{// the title drop
-  const k=Math.min(1,(bar-14)/2);drawTitleBG();R(0,0,VW,VH,`rgba(0,0,0,${.6-k*.3})`);speedLines(104,46,'#ffd27a',24,99,true);
-  g.globalAlpha=Math.min(1,k*3);drawLogo(46);g.globalAlpha=1;
-  const sw=((t*4)%(VW*2))-VW/2;g.save();g.globalCompositeOperation='lighter';const gr=g.createLinearGradient(sw-30,0,sw+30,0);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,240,220,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,20,210,50);g.restore()}
- if(O.flash)R(0,0,VW,VH,`rgba(255,255,255,${O.flash/16})`);
- if(O.t>20){g.globalAlpha=.55+.3*Math.sin(t/12);txt(padOn?'PRESS ANY BUTTON TO SKIP':'PRESS ANY KEY TO SKIP',VW-6,VH-3,'#ffffff','right',3.2,FPIX,'#000');g.globalAlpha=1}
- g.restore()}
-// ---- hooks: when it plays ----
+function opStep(k){const O=OP;if(!O){state='title';return}const t=++O.t;if(O.sh>0)O.sh*=.86;if(O.flash>0)O.flash--;
+ if(t>20&&Object.keys(k).some(x=>x.endsWith('P')&&k[x])){sfx('select');opEnd();return}
+ if(t>20&&t%3==0&&typeof panoBuild=='function')panoBuild();
+ if(t==2)iSfx('swell');if(t==IT.line)iSfx('line');
+ for(let i=0;i<IWORD.length;i++)if(t==IT.first+i*IT.step+12){iSfx('hit',i);O.sh=3+i*.35;const x=O.xs?O.xs[i]:160;
+  for(let n=0;n<14;n++){const a=rnd(i*31+n)*6.283,s=1+rnd(i*7+n*3)*2.6;O.parts.push({x,y:84,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,l:30+rnd(n+i)*20,c:n%3?'#ffd2b0':'#ff5a6e'})}}
+ if(t==IT.boom){iSfx('boom');O.sh=12;O.flash=26;for(let n=0;n<60;n++){const a=rnd(n*5.1)*6.283,s=1.5+rnd(n*2.3)*4;O.parts.push({x:160,y:80,vx:Math.cos(a)*s*1.6,vy:Math.sin(a)*s*.7,l:40+rnd(n)*40,c:n%4?'#ffe8d0':'#c9a0ff'})}}
+ if(t==IT.boom+24)iSfx('shine');if(t==IT.sub)iSfx('chime');
+ for(const p of O.parts){p.x+=p.vx;p.y+=p.vy;p.vx*=.95;p.vy=p.vy*.95+.04;p.l--}O.parts=O.parts.filter(p=>p.l>0);
+ if(t>=IT.end)opEnd()}
+// ---- drawing ----
+const iease=k=>1-Math.pow(1-Math.min(1,Math.max(0,k)),3);
+function iWordLayout(){g.font='600 30px '+FSERIF;const sp=5,ws=[...IWORD].map(c=>g.measureText(c).width),tot=ws.reduce((a,b)=>a+b,0)+sp*(IWORD.length-1);
+ let x=160-tot/2;return ws.map(w=>{const c=x+w/2;x+=w+sp;return c})}
+function drawOpening(){const O=OP;if(!O)return;const t=O.t;if(!O.xs)O.xs=iWordLayout();
+ g.save();if(O.sh>.2)g.translate((rnd(t*1.7)-.5)*O.sh,(rnd(t*2.3)-.5)*O.sh);
+ // the dark, warming from the middle once the word lands
+ R(-10,-10,VW+20,VH+20,'#030106');const warm=iease((t-IT.boom)/120);
+ glow(160,84,150+warm*40,'#3a0a2a',.5+warm*.4);glow(160,84,90,'#6a2a8a',.15+iease(t/150)*.2+warm*.25);
+ // the veil: slow rings turning behind the word
+ g.save();g.globalCompositeOperation='lighter';for(let i=0;i<5;i++){const r=40+i*22+Math.sin(t/40+i)*3,a=Math.min(.14,t/900)*(1-i*.15);g.strokeStyle=`rgba(180,120,255,${a})`;g.lineWidth=.6;g.beginPath();g.ellipse(160,84,r*1.6,r*.45,Math.sin(t/200+i)*.15,0,7);g.stroke()}g.restore();
+ // embers rising through it all
+ for(let i=0;i<40;i++){const sp=.25+rnd(i*3.7)*.5,y=VH+10-((t*sp+rnd(i)*240)%(VH+30)),x=rnd(i*9.1)*VW+Math.sin(t/50+i)*8,a=Math.min(1,t/120)*(.25+rnd(i*5)*.5);
+  g.fillStyle=i%5?`rgba(255,160,120,${a})`:`rgba(200,160,255,${a})`;g.fillRect(x,y,i%7?.6:1.1,i%7?.6:1.1)}
+ // the line of light the letters land on
+ if(t>=IT.line){const k=iease((t-IT.line)/70),w=k*130;g.save();g.globalCompositeOperation='lighter';R(160-w,89,w*2,.5,'#ffd8c8');glow(160,89.3,Math.max(1,w*.5),'#ff6a7a',.35);g.restore()}
+ // the letters, slamming down one by one
+ for(let i=0;i<IWORD.length;i++){const t0=IT.first+i*IT.step,k=(t-t0)/12;if(k<0)continue;const e=iease(k),sc=1+2.6*(1-e)*(1-e),a=Math.min(1,k*1.4),x=O.xs[i],y=84;
+  g.save();g.translate(x,y);g.scale(sc,sc);g.globalAlpha=a;g.font='600 30px '+FSERIF;g.textAlign='center';
+  const hot=Math.max(0,1-(t-t0-12)/30);if(k>=1&&hot>0){g.shadowColor='#ff3050';g.shadowBlur=14*hot+6}else if(k>=1){g.shadowColor='#ff3050';g.shadowBlur=6+warm*8}
+  g.fillStyle='#000';g.fillText(IWORD[i],.8,.8);g.fillStyle=k<1?'#ffe6dc':(hot>0?mix('#fff7ea','#ffffff',hot):'#fff7ea');g.fillText(IWORD[i],0,0);g.restore();
+  if(k>=1&&hot>0){g.save();g.globalCompositeOperation='lighter';glow(x,y-10,22*hot+4,'#ff6a7a',hot*.6);g.restore()}}
+ // a shine sliding across the finished word
+ const sk=(t-IT.boom-24)/40;if(sk>0&&sk<1){const sx=100+sk*130;g.save();g.beginPath();g.rect(sx,58,10,36);g.clip();g.globalCompositeOperation='lighter';g.globalAlpha=.8;
+  g.font='600 30px '+FSERIF;g.textAlign='center';g.fillStyle='#ffffff';for(let i=0;i<IWORD.length;i++)g.fillText(IWORD[i],O.xs[i],84);g.restore();
+  g.save();g.globalCompositeOperation='lighter';R(sx+2,58,2,36,'rgba(255,255,255,.35)');g.restore()}
+ // REMASTERED drawing itself in underneath, with flourishes reaching out
+ if(t>=IT.sub){const k=iease((t-IT.sub)/50),sp=14-k*10.5;g.save();g.globalAlpha=k;g.font='600 9px '+FSERIF;g.textAlign='center';
+  const ws=[...ISUB].map(c=>g.measureText(c).width),tot=ws.reduce((a,b)=>a+b,0)+sp*(ISUB.length-1);let x=160-tot/2;
+  for(let i=0;i<ISUB.length;i++){const c=x+ws[i]/2;x+=ws[i]+sp;const lk=iease((t-IT.sub-i*3)/18);g.globalAlpha=k*lk;g.fillStyle='#000';g.fillText(ISUB[i],c+.5,108+.5+(1-lk)*6);g.fillStyle='#e9b9a8';g.fillText(ISUB[i],c,108+(1-lk)*6)}
+  g.globalAlpha=k;flourish(160,98,40+k*72,'#e8dcc4');flourish(160,114,20+k*46,'#8a6a7a');g.restore()}
+ // sparks
+ g.save();g.globalCompositeOperation='lighter';for(const p of O.parts){g.globalAlpha=Math.min(1,p.l/20);g.fillStyle=p.c;g.fillRect(p.x,p.y,1,1)}g.restore();
+ g.restore();
+ // the flash, a ring of light, and letterbox bars that open as it begins
+ if(O.flash>0){R(0,0,VW,VH,`rgba(255,250,245,${O.flash/26*.85})`)}
+ const rk=(t-IT.boom)/40;if(rk>0&&rk<1){g.save();g.globalCompositeOperation='lighter';g.strokeStyle=`rgba(255,220,230,${1-rk})`;g.lineWidth=2*(1-rk)+.3;g.beginPath();g.ellipse(160,84,20+rk*220,6+rk*70,0,0,7);g.stroke();g.restore()}
+ const bars=18*(1-iease(t/90))+10;R(0,0,VW,bars,'#000');R(0,VH-bars,VW,bars,'#000');
+ if(t>40&&t<IT.end-30){g.globalAlpha=.45;txt(padOn?'PRESS ANY BUTTON TO SKIP':'PRESS ANY KEY TO SKIP',VW-8,VH-4,'#ffffff','right',3.2);g.globalAlpha=1}}
+// ---- hooks ----
 {const _st=step;step=function(k){if(state=='op'){_st({});opStep(k);return}_st(k)}}
-{const _rn=render;render=function(){if(state=='op'){g.setTransform(SC,0,0,SC,0,0);g.imageSmoothingEnabled=false;drawOpening();if(fadeA>0)R(0,0,VW,VH,`rgba(0,0,0,${fadeA})`);return}_rn()}}
+{const _rn=render;render=function(){if(state=='op'){g.setTransform(SC,0,0,SC,0,0);drawOpening();if(fadeA>0)R(0,0,VW,VH,`rgba(0,0,0,${fadeA})`);return}_rn()}}
 {const _mn=menuInput;menuInput=function(k){
- if(state=='title'&&sub=='press'&&!OPSEEN&&Object.keys(k).some(x=>x.endsWith('P')&&k[x])){OPSEEN=true;sfx('select');opStart(()=>{state='title';sub='main';menuSel=0;playSong('title')});return}
- if(state=='title'&&sub=='main'&&k.okP){const it=menuItems()[menuSel];if(it&&it[1]=='op'){sfx('select');opStart(()=>{state='title';sub='main';menuSel=0;songName='';playSong('title')});return}}
+ if(state=='title'&&sub=='press'&&!OPSEEN&&Object.keys(k).some(x=>x.endsWith('P')&&k[x])){OPSEEN=true;sfx('select');opStart(()=>{state='title';sub='main';menuSel=0;songName='';playSong('title')});return}
  _mn(k)}}
-// the console has sound from the start, so the opening plays straight away
+// the console has sound from the start, so the intro plays straight away
 {const _st=step;step=function(k){if(CONSOLE&&!OPSEEN&&state=='title'){OPSEEN=true;opStart(()=>{state='title';sub='main';menuSel=0;songName='';playSong('title')})}_st(k)}}
