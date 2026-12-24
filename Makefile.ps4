@@ -1,10 +1,10 @@
 # PS4 build (OpenOrbis toolchain). Needs: OO_PS4_TOOLCHAIN set, clang + ld.lld on PATH.
-# make -f Makefile.ps4            -> eboot.bin + pkg (IV0000-HLWV00001_00-HOLLOWVEILREMAST.pkg)
+# make -f Makefile.ps4            -> eboot.bin + pkg (IV0000-HLWV00002_00-HOLLOWVEIL000000.pkg)
 TOOLCHAIN  ?= $(OO_PS4_TOOLCHAIN)
-TITLE      := Hollowveil Remastered
+TITLE      := HollowVeil
 VERSION    := 1.00
-TITLE_ID   := HLWV00001
-CONTENT_ID := IV0000-HLWV00001_00-HOLLOWVEILREMAST
+TITLE_ID   := HLWV00002
+CONTENT_ID := IV0000-HLWV00002_00-HOLLOWVEIL000000
 CC         := clang
 LD         := ld.lld
 TOOLS      := $(TOOLCHAIN)/bin/linux
@@ -62,7 +62,7 @@ pkg.gp4: eboot.bin $(SCE) $(ASSETS)
 $(CONTENT_ID).pkg: pkg.gp4
 	$(TOOLS)/PkgTool.Core pkg_build $< .
 
-assets/game.js: game/Hollowveil-Remastered-PS4.html tools/extract_game.py
+assets/game.js: game/HollowVeil-PS4.html tools/extract_game.py
 	python3 tools/extract_game.py $< $@
 
 assets/shim.js: src/shim.js

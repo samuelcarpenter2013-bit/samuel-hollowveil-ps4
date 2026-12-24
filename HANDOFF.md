@@ -3,7 +3,7 @@
 Branch `wip-editor-and-story`. `main` is unchanged and still has the last PS4 fix (hide the system splash screen).
 
 ## Where things are
-- `game/src/*.js`: the game's source, one file per system. `game/build.py` joins them, in the order listed in that file, into `game/Hollowveil-Remastered.html`.
+- `game/src/*.js`: the game's source, one file per system. `game/build.py` joins them, in the order listed in that file, into `game/HollowVeil.html`.
 - `src/`: the PS4 engine (QuickJS + Canvas/Web Audio in C) and its platform layers. `Makefile` builds the PC test runner `hvr-linux`. `Makefile.ps4` builds the `.pkg`.
 - To rebuild after changing the game: `python3 game/build.py && make`, then `./hvr-linux --test tests/smoke.js --frames 1400` (must print `SMOKE PASS`). Delete `hvr-save.json` first for a clean start.
 
@@ -33,3 +33,8 @@ Branch `wip-editor-and-story`. `main` is unchanged and still has the last PS4 fi
   - Post-game arc "Beyond the Door", chapters VII–IX (`POST0`). Unlocked by the first ending (`CX.beyond`). Chapter IX ends with a second ending.
   - Modes: Boss Rush (`RUSH_CH`, best time) and Endless Survival (`SURV_CH`, best wave). Best scores are in localStorage `hollowveil-best`. Modes grant no unlocks.
   - EXTRAS title submenu.
+
+## HollowVeil (Dec 23, 2026)
+- Renamed to **HollowVeil**. The PS4 build is a NEW app (TITLE_ID HLWV00002, CONTENT_ID IV0000-HLWV00002_00-HOLLOWVEIL000000) so it installs beside the old "Hollowveil Remastered" (HLWV00001). Both use the same save folder /data/hollowveil.
+- Build outputs: game/HollowVeil.html (browser/Mac, with editor), game/HollowVeil-PS4.html. CI artifact: HollowVeil-PS4.
+- HollowVeil Classic: the original pre-remaster game (game/classic/Hollowveil-original.html) is wrapped by build.py into CLASSIC_BOOT(document, rAF, AudioContext, CLS). game/src/classic.js runs it (own canvas 320*CLS x 192*CLS, its clock = our 60 Hz steps, shared AudioContext, own save key 'hollowveil2'). Main-menu item HOLLOWVEIL CLASSIC shows the old logo card (game/classic/old_logo.b64, 144x144 RGBA). Hold OPTIONS / Esc 1.5 s to return.

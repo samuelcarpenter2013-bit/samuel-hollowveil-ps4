@@ -198,7 +198,7 @@ void plat_splash(float progress, const char* msg, int error) {
     const uint32_t accent = error ? 0xffff5555 : 0xffb9a4ff;
     for(size_t i = 0; i < (size_t)FB_W * FB_H; i++) dst[i] = bg;
 
-    const char* title = "HOLLOWVEIL REMASTERED";
+    const char* title = "HOLLOWVEIL";
     const int ts = 8;
     fb_text(dst, (FB_W - (int)strlen(title) * 6 * ts + ts) / 2, 380, ts, title, ink);
 
@@ -352,7 +352,7 @@ int main(void) {
     sceUserServiceInitialize(&up);
     sceKernelMkdir(SAVE_DIR, 0777);
     logf = fopen(SAVE_DIR "/log.txt", "w");
-    plat_log("Hollowveil Remastered for PS4 starting");
+    plat_log("HollowVeil for PS4 starting");
 
     /* QuickJS recurses deeply: give the game its own thread with a big stack */
     pthread_t t;
