@@ -106,23 +106,25 @@ let wheelOpen=false,wheelSel=0,wheelT=0;
 function wheelDir(k){if(k.u&&!k.d)return 0;if(k.d&&k.r)return 1;if(k.d&&k.l)return 3;if(k.d)return 2;if(k.r)return 1;if(k.l)return 3;return -1}
 function setForm(id){if(id==CX.form)return;if(!CX.powers.includes(id)){sfx('deny');say('THAT POWER SLEEPS  —  '+FORMS[id].how,160);return}
  CX.form=id;saveX();sfx('select');burst(me.x,me.y,FORMS[id].col,24,2,30,0,true);say(FORMS[id].name+'  ·  '+FORMS[id].sub,100)}
-function drawWheel(){const a=Math.min(1,wheelT/6),cx=VW/2,cy=VH/2-4,RX=100,RY=54;g.globalAlpha=a;
- const bg=g.createRadialGradient(cx,cy,10,cx,cy,190);bg.addColorStop(0,'rgba(10,4,16,.62)');bg.addColorStop(1,'rgba(4,2,8,.9)');g.fillStyle=bg;g.fillRect(0,0,VW,VH);
- // the ring: a wide oval so all four forms and their names fit on screen at a readable size
+// the form wheel opens around the character using it: same size for everyone, P1 included
+function drawWheel(){for(const P of MP()?PL:[CUR])if(P.ent)withP(P,()=>{if(wheelOpen)drawWheelAround(P)})}
+function drawWheelAround(P){const mp=MP(),b=host||me,a=Math.min(1,(wheelT||6)/6),RX=42,RY=30;
+ const cx=clamp((b.x-cam.x)*UVW/WVW,RX+18,VW-RX-18),cy=clamp((b.y-6-cam.y)*UVH/WVH,RY+20,VH-RY-(mp&&PL.length>2?44:24)),low=cy>VH/2-6;
+ g.globalAlpha=a;const bg=g.createRadialGradient(cx,cy,RY,cx,cy,RX+46);bg.addColorStop(0,'rgba(6,2,12,.62)');bg.addColorStop(1,'rgba(6,2,12,0)');g.fillStyle=bg;g.fillRect(cx-RX-50,cy-RX-50,RX*2+100,RX*2+100);
  const ring=(rx,ry)=>{g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,7);g.stroke()};
- g.strokeStyle='rgba(232,220,196,.22)';g.lineWidth=10;ring(RX,RY);g.strokeStyle='rgba(201,164,106,.55)';g.lineWidth=.6;ring(RX+6,RY+6);ring(RX-6,RY-6);
- const sa=WANG[wheelSel];g.strokeStyle=FORMS[wheelIds()[wheelSel]].col;g.lineWidth=10;g.beginPath();g.ellipse(cx,cy,RX,RY,0,sa-.42,sa+.42);g.stroke();
- wheelIds().forEach((id,i)=>{const x=cx+Math.cos(WANG[i])*RX,y=cy+Math.sin(WANG[i])*RY,on=i==wheelSel,has=CX.powers.includes(id),r=on?22:18,F=FORMS[id];
-  if(on)glow(x,y,44,has?F.col:'#6a6078',.75);
-  g.fillStyle='#0b0812';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle=has?F.col:'#4a4058';g.lineWidth=on?1.8:1;g.beginPath();g.arc(x,y,r,0,7);g.stroke();
-  if(has)sigil(id,x,y,on?2.1:1.7);else lockGlyph(x,y,on?2.1:1.7);
-  if(id==CX.form){R(x-6,y+r+2,12,1,'#e8c87a')}
-  // the name above the top icon, under the others
-  txt(has?F.name:'? ? ?',x,i==0?y-r-5:y+r+8,on?'#fff7ea':has?'#c8bcd8':'#5a5068','center',on?5.6:4.8)});
- const F=FORMS[wheelIds()[wheelSel]],has=CX.powers.includes(wheelIds()[wheelSel]);
- serif(has?F.name:'SEALED',cx,cy-8,12,'#fff7ea');txt(has?F.sub:'NOT YET AWAKENED',cx,cy+2,has?F.col:'#7a7088','center',4.6);
- wrapTxt(has?F.desc:F.how,cx,cy+11,118,6,'#d8cce0',4.1);
- serif('FORMS',14,14,9,'#e8dcc4','left');txt(padOn?'MOVE THE STICK  ·  RELEASE L2 TO CHOOSE':'ARROWS TO AIM  ·  RELEASE TAB TO CHOOSE  ·  OR PRESS 1-4',cx,VH-3,'#9a90a8','center',4);g.globalAlpha=1}
+ g.strokeStyle='rgba(232,220,196,.2)';g.lineWidth=6;ring(RX,RY);g.strokeStyle=mp?PCOL[P.i]:'rgba(201,164,106,.55)';g.lineWidth=.6;ring(RX+4,RY+4);
+ const ids=wheelIds(),sel=ids[wheelSel],sa=WANG[wheelSel];g.strokeStyle=FORMS[sel].col;g.lineWidth=6;g.beginPath();g.ellipse(cx,cy,RX,RY,0,sa-.42,sa+.42);g.stroke();
+ ids.forEach((id,i)=>{const x=cx+Math.cos(WANG[i])*RX,y=cy+Math.sin(WANG[i])*RY,on=i==wheelSel,has=CX.powers.includes(id),r=on?11:9,F=FORMS[id];
+  if(on)glow(x,y,24,has?F.col:'#6a6078',.7);
+  g.fillStyle='#0b0812';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle=has?F.col:'#4a4058';g.lineWidth=on?1.3:.8;g.beginPath();g.arc(x,y,r,0,7);g.stroke();
+  if(has)sigil(id,x,y,on?1.05:.85);else lockGlyph(x,y,on?1.05:.85);if(id==CX.form)R(x-4,y+r+1.5,8,.8,'#e8c87a');
+  txt(has?F.name:'? ? ?',x,i==0?y-r-3.5:y+r+6,on?'#fff7ea':has?'#c8bcd8':'#5a5068','center',on?4.4:3.8)});
+ // what you're about to pick, under the wheel
+ const F=FORMS[sel],has=CX.powers.includes(sel),ly=low?cy-RY-29:cy+RY+30,strong=typeof DEFS!='undefined'?DEFS.filter(d=>mult(ATYPE[sel],d)>1):[],info=has?(strong.length?'STRONG VS '+strong.join(' · '):F.sub):'NOT YET AWAKENED',w=Math.max(84,info.length*3.3+18);
+ R(cx-w/2,ly-8,w,15,'rgba(8,4,14,.85)');R(cx-w/2,ly-8,w,.6,has?F.col:'#5a5068');
+ serif(has?F.name:'SEALED',cx,ly-.5,7,'#fff7ea');txt(info,cx,ly+5.5,has?F.col:'#7a7088','center',3.4);
+ if(P===PL[0]&&!mp)txt(padOn?'STICK TO AIM  ·  RELEASE L2 TO CHOOSE':'ARROWS TO AIM  ·  RELEASE TAB  ·  OR 1-4',VW/2,VH-3,'#9a90a8','center',3.8);
+ g.globalAlpha=1}
 function wrapTxt(s,x,y,w,lh,c,sz,al='center'){g.font=sz+'px '+FPIX;const words=s.split(' ');let line='',yy=y;for(const wd of words){const t=line?line+' '+wd:wd;if(g.measureText(t).width>w&&line){txt(line,x,yy,c,al,sz);line=wd;yy+=lh}else line=t}if(line)txt(line,x,yy,c,al,sz);return yy}
 
 // ---- chests ----
@@ -231,7 +233,7 @@ function xStep(k){if(POSS){possStep();return null}CX.stats.time++;if(CX.stats.ti
  if(gainQ.length&&!cardT&&!bannerT){const [a,b,t]=gainQ.shift();card(a,b);if(t)say(t,240)}
  for(const n of [1,2,3,4])if(k['f'+n+'P'])setForm(wheelIds()[n-1]);
  if(k.wheel&&!deadT&&!host){if(!wheelOpen){wheelOpen=true;wheelT=0;wheelSel=Math.max(0,wheelIds().indexOf(CX.form));sfx('menu')}
-  const d=wheelDir(k);if(d>=0&&d!=wheelSel){wheelSel=d;sfx('menu')}wheelT++;return wheelT%4==0?{}:null}
+  const d=wheelDir(k);if(d>=0&&d!=wheelSel){wheelSel=d;sfx('menu')}wheelT++;if(MP())return {};return wheelT%4==0?{}:null}
  if(wheelOpen){wheelOpen=false;setForm(wheelIds()[wheelSel])}
  for(const c of chests)if(!c.open&&!host&&Math.abs(me.x-c.x)<16&&Math.abs(me.y+me.hh-c.y)<14&&(k.uP||k.atkP)){openChest(c);k=Object.assign({},k,{atkP:false,uP:false})}
  if(WAYPT&&WAYPT.ch==CH&&Math.hypot(me.x-WAYPT.x,me.y-WAYPT.y)<28){WAYPT=null;say('WAYPOINT REACHED',80);sfx('menu')}

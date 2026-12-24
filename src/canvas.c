@@ -1,5 +1,7 @@
 // Canvas 2D for Hollowveil on QuickJS + plutovg.
 // Implements the subset of CanvasRenderingContext2D the game uses.
+#include "pixels.h"
+#include "workers.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -182,6 +184,7 @@ typedef struct {
     float line_width, alpha, shadow_blur;
     RGBA shadow_color;
     int cap, join, op, align, smooth, clipped;
+    int cl, ct, cr, cb; /* rectangular clip, device pixels: cheap, unlike a shaped clip ('clipped') */
     int font; float font_size;
     JSValue font_val, op_val;
 } State;
@@ -194,6 +197,7 @@ typedef struct HvrCtx {
     int w, h;
     float cx, cy, sx, sy; int has_cur; /* current point & subpath start, device space */
     State st[MAXSTACK]; int sp;
+    float rx0, ry0, rx1, ry1; int rect_elems; /* set while the path is a single rectangle */
     JSValue canvas_el; /* weak back-reference, not owned */
 } HvrCtx;
 
@@ -205,7 +209,7 @@ static void state_defaults(JSContext* ctx, State* s) {
     s->fill.type = s->stroke.type = P_COLOR;
     s->fill.c = s->stroke.c = (RGBA){0, 0, 0, 1};
     s->fill.val = JS_DupValue(ctx, str_black); s->stroke.val = JS_DupValue(ctx, str_black);
-    s->line_width = 1; s->alpha = 1; s->smooth = 1;
+    s->line_width = 1; s->alpha = 1; s->smooth = 1; s->cr = s->cb = 1 << 20;
     s->op = PLUTOVG_OPERATOR_SRC_OVER; s->font = F_PIX; s->font_size = 10;
     s->font_val = JS_DupValue(ctx, str_font_default); s->op_val = JS_DupValue(ctx, str_source_over);
 }
@@ -488,7 +492,15 @@ static JSValue m_rect(JSContext* ctx, JSValueConst this_val, int argc, JSValueCo
     CTX(ctx, this_val);
     float x = F(ctx, argv[0]), y = F(ctx, argv[1]), w = F(ctx, argv[2]), h = F(ctx, argv[3]);
     if(!finite4(x, y, w, h)) return JS_UNDEFINED;
+    const plutovg_path_element_t* el; int empty = plutovg_path_get_elements(c->path, &el) == 0;
     add_rect(c, x, y, w, h);
+    c->rect_elems = 0;
+    const plutovg_matrix_t* m = &S(c)->m;
+    if(empty && m->b == 0 && m->c == 0) {
+        float x1, y1; dev(c, x, y, &c->rx0, &c->ry0); dev(c, x + w, y + h, &x1, &y1);
+        c->rx1 = fmaxf(c->rx0, x1); c->rx0 = fminf(c->rx0, x1); c->ry1 = fmaxf(c->ry0, y1); c->ry0 = fminf(c->ry0, y1);
+        c->rect_elems = plutovg_path_get_elements(c->path, &el);
+    }
     return JS_UNDEFINED;
 }
 
@@ -521,6 +533,55 @@ static inline int paint_visible(HvrCtx* c, Paint* p) {
 }
 
 /* Fast path: solid colour, axis-aligned, pixel-aligned rectangle, no clip. */
+/* limit a pixel box to the canvas and the rectangular clip */
+static inline void clip_box(HvrCtx* c, int* x0, int* y0, int* x1, int* y1) {
+    State* s = S(c); int l = s->cl > 0 ? s->cl : 0, t = s->ct > 0 ? s->ct : 0, r = s->cr < c->w ? s->cr : c->w, b = s->cb < c->h ? s->cb : c->h;
+    if(*x0 < l) *x0 = l; if(*y0 < t) *y0 = t; if(*x1 > r) *x1 = r; if(*y1 > b) *y1 = b;
+}
+typedef struct { uint32_t* px; int stride, x0, n, op; uint32_t col; } FillJob;
+static void fill_rows(void* arg, int ya, int yb) {
+    FillJob* j = arg;
+    for(int y = ya; y < yb; y++) {
+        uint32_t* d = j->px + (size_t)y * j->stride + j->x0;
+        if(j->op == PLUTOVG_OPERATOR_SRC_OVER) span_solid_over(d, j->col, j->n);
+        else if(j->op == PLUTOVG_OPERATOR_PLUS) span_solid_plus(d, j->col, j->n);
+        else if(j->op == PLUTOVG_OPERATOR_CLEAR) memset(d, 0, (size_t)j->n * 4);
+        else plutovg_hvr_composite_solid(j->op, d, j->n, j->col, 255);
+    }
+}
+/* rows worth sharing between cores: about 40k pixels */
+static inline int par_min(int n) { return 40000 / (n > 0 ? n : 1) + 1; }
+
+static uint32_t fill_color(State* s) {
+    RGBA k = s->fill.c; float a = k.a * s->alpha; if(a > 1) a = 1;
+    uint32_t A = (uint32_t)(a * 255.f + .5f);
+    return (A << 24) | ((uint32_t)(k.r * A + .5f) << 16) | ((uint32_t)(k.g * A + .5f) << 8) | (uint32_t)(k.b * A + .5f);
+}
+/* rectangle with fractional edges (particles, bars): exact edge coverage, no path rasterizer */
+static int rect_aa(HvrCtx* c, float x0, float y0, float x1, float y1, int op) {
+    State* s = S(c);
+    if(op != PLUTOVG_OPERATOR_SRC_OVER && op != PLUTOVG_OPERATOR_PLUS) return 0;
+    { int l = 0, t = 0, r = 1 << 20, b = 1 << 20; clip_box(c, &l, &t, &r, &b); if(x0 < l) x0 = l; if(y0 < t) y0 = t; if(x1 > r) x1 = r; if(y1 > b) y1 = b; }
+    if(x1 <= x0 || y1 <= y0) return 1;
+    uint32_t col = fill_color(s), *px = (uint32_t*)plutovg_surface_get_data(c->surf);
+    int stride = plutovg_surface_get_stride(c->surf) / 4;
+    int ix0 = (int)floorf(x0), ix1 = (int)ceilf(x1), iy0 = (int)floorf(y0), iy1 = (int)ceilf(y1);
+    for(int y = iy0; y < iy1; y++) {
+        float cy = fminf(y1, y + 1.f) - fmaxf(y0, (float)y); uint32_t* d = px + (size_t)y * stride;
+        int a = ix0, b = ix1;
+        for(int side = 0; side < 2; side++) { /* the partly covered end columns */
+            int x = side ? b - 1 : a; if(a >= b) break;
+            float cx = fminf(x1, x + 1.f) - fmaxf(x0, (float)x);
+            if(cx > .998f) continue;
+            uint32_t p = px1_mul(col, (uint32_t)(cx * cy * 255.f + .5f));
+            d[x] = op == PLUTOVG_OPERATOR_PLUS ? px1_add(p, d[x]) : px1_add(p, px1_mul(d[x], 255 - (p >> 24)));
+            if(side) b--; else a++;
+        }
+        if(a < b) { uint32_t p = cy > .998f ? col : px1_mul(col, (uint32_t)(cy * 255.f + .5f));
+            if(op == PLUTOVG_OPERATOR_PLUS) span_solid_plus(d + a, p, b - a); else span_solid_over(d + a, p, b - a); }
+    }
+    return 1;
+}
 static int fast_rect(HvrCtx* c, float x, float y, float w, float h, int op_override) {
     State* s = S(c);
     plutovg_matrix_t* m = &s->m;
@@ -530,26 +591,15 @@ static int fast_rect(HvrCtx* c, float x, float y, float w, float h, int op_overr
     float x0 = m->a * x + m->e, y0 = m->d * y + m->f, x1 = m->a * (x + w) + m->e, y1 = m->d * (y + h) + m->f;
     if(x1 < x0) { float t = x0; x0 = x1; x1 = t; }
     if(y1 < y0) { float t = y0; y0 = y1; y1 = t; }
-    if(fabsf(x0 - roundf(x0)) > 1e-3f || fabsf(x1 - roundf(x1)) > 1e-3f || fabsf(y0 - roundf(y0)) > 1e-3f || fabsf(y1 - roundf(y1)) > 1e-3f) return 0;
+    if(fabsf(x0 - roundf(x0)) > 1e-3f || fabsf(x1 - roundf(x1)) > 1e-3f || fabsf(y0 - roundf(y0)) > 1e-3f || fabsf(y1 - roundf(y1)) > 1e-3f)
+        return rect_aa(c, x0, y0, x1, y1, op);
     int ix0 = (int)roundf(x0), ix1 = (int)roundf(x1), iy0 = (int)roundf(y0), iy1 = (int)roundf(y1);
-    if(ix0 < 0) ix0 = 0; if(iy0 < 0) iy0 = 0; if(ix1 > c->w) ix1 = c->w; if(iy1 > c->h) iy1 = c->h;
+    clip_box(c, &ix0, &iy0, &ix1, &iy1);
     if(ix1 <= ix0 || iy1 <= iy0) return 1;
     uint32_t* px = (uint32_t*)plutovg_surface_get_data(c->surf);
     int stride = plutovg_surface_get_stride(c->surf) / 4;
-    if(op == PLUTOVG_OPERATOR_CLEAR) {
-        for(int yy = iy0; yy < iy1; yy++) memset(px + yy * stride + ix0, 0, (ix1 - ix0) * 4);
-        return 1;
-    }
-    RGBA k = s->fill.c;
-    float a = k.a * s->alpha;
-    if(a > 1) a = 1;
-    uint32_t A = (uint32_t)(a * 255.f + .5f);
-    uint32_t col = (A << 24) | ((uint32_t)(k.r * A + .5f) << 16) | ((uint32_t)(k.g * A + .5f) << 8) | (uint32_t)(k.b * A + .5f);
-    if(op == PLUTOVG_OPERATOR_SRC_OVER && A == 255) {
-        for(int yy = iy0; yy < iy1; yy++) { uint32_t* r = px + yy * stride + ix0; for(int i = 0; i < ix1 - ix0; i++) r[i] = col; }
-        return 1;
-    }
-    for(int yy = iy0; yy < iy1; yy++) plutovg_hvr_composite_solid(op, px + yy * stride + ix0, ix1 - ix0, col, 255);
+    FillJob j = { px, stride, ix0, ix1 - ix0, op, op == PLUTOVG_OPERATOR_CLEAR ? 0 : fill_color(s) };
+    hvr_parallel_rows(iy0, iy1, par_min(j.n), fill_rows, &j);
     return 1;
 }
 
@@ -635,45 +685,44 @@ static JSValue m_clip(JSContext* ctx, JSValueConst this_val, int argc, JSValueCo
     CTX(ctx, this_val);
     plutovg_canvas_set_fill_rule(c->pc, PLUTOVG_FILL_RULE_NON_ZERO);
     plutovg_canvas_clip_path(c->pc, c->path);
-    S(c)->clipped = 1;
+    State* s = S(c); const plutovg_path_element_t* el;
+    if(c->rect_elems && plutovg_path_get_elements(c->path, &el) == c->rect_elems) {
+        int l = (int)roundf(c->rx0), t = (int)roundf(c->ry0), r = (int)roundf(c->rx1), b = (int)roundf(c->ry1);
+        if(l > s->cl) s->cl = l; if(t > s->ct) s->ct = t; if(r < s->cr) s->cr = r; if(b < s->cb) s->cb = b;
+    } else s->clipped = 1;
     return JS_UNDEFINED;
 }
 
 /* ---------------- images ---------------- */
-/* Fast row compositing for drawImage. Most layer pixels are fully opaque or fully
-   transparent: copy the opaque runs, skip the empty ones, blend only the edges. */
-static inline uint32_t px_mul(uint32_t x, uint32_t a) {
-    uint32_t rb = (x & 0xff00ff) * a; rb = (rb + ((rb >> 8) & 0xff00ff) + 0x800080) >> 8;
-    uint32_t ag = ((x >> 8) & 0xff00ff) * a; ag = (ag + ((ag >> 8) & 0xff00ff) + 0x800080) >> 8;
-    return (rb & 0xff00ff) | ((ag & 0xff00ff) << 8);
-}
-static void row_over(uint32_t* d, const uint32_t* s, int n, uint32_t ca) {
-    int i = 0;
-    if(ca >= 255) {
-        while(i < n) {
-            uint32_t a = s[i] >> 24;
-            if(a == 255) { int j = i + 1; while(j < n && (s[j] >> 24) == 255) j++; memcpy(d + i, s + i, (size_t)(j - i) * 4); i = j; }
-            else if(a == 0) { i++; while(i < n && s[i] == 0) i++; }
-            else { d[i] = s[i] + px_mul(d[i], 255 - a); i++; }
-        }
-    } else {
-        for(; i < n; i++) { uint32_t p = s[i]; if(!p) continue; p = px_mul(p, ca); d[i] = p + px_mul(d[i], 255 - (p >> 24)); }
-    }
-}
-static void row_plus(uint32_t* d, const uint32_t* s, int n, uint32_t ca) {
-    for(int i = 0; i < n; i++) {
-        uint32_t p = s[i]; if(!p) continue; if(ca < 255) p = px_mul(p, ca);
-        uint32_t q = d[i], rb = (q & 0xff00ff) + (p & 0xff00ff), ag = ((q >> 8) & 0xff00ff) + ((p >> 8) & 0xff00ff);
-        rb |= 0x1000100 - ((rb >> 8) & 0x10001); ag |= 0x1000100 - ((ag >> 8) & 0x10001);
-        d[i] = (rb & 0xff00ff) | ((ag & 0xff00ff) << 8);
-    }
-}
+/* Row compositing for drawImage: vector code for the operators the game uses all the time. */
 static void row_composite(int op, uint32_t* d, int n, const uint32_t* s, uint32_t ca) {
-    if(op == PLUTOVG_OPERATOR_SRC_OVER) row_over(d, s, n, ca);
-    else if(op == PLUTOVG_OPERATOR_PLUS) row_plus(d, s, n, ca);
+    if(op == PLUTOVG_OPERATOR_SRC_OVER) span_over(d, s, n, ca);
+    else if(op == PLUTOVG_OPERATOR_PLUS) span_plus(d, s, n, ca);
+    else if(op == PLUTOVG_OPERATOR_DST_OUT) span_dstout(d, s, n, ca);
     else plutovg_hvr_composite(op, d, n, s, ca);
 }
-
+/* nearest-neighbour image rows, any axis-aligned scale including flips; run on several cores when large */
+typedef struct {
+    uint32_t* dpx; const uint32_t* spx; int dstride, sstride, x0, y0, n, op, maxsx, maxsy;
+    uint32_t ca; int64_t fx0, fy0, stepx, stepy;
+} ImgJob;
+static void img_rows(void* arg, int ya, int yb) {
+    ImgJob* j = arg; uint32_t row[2048]; int built = -1, n = j->n;
+    for(int yy = ya; yy < yb; yy++) {
+        int sy = (int)((j->fy0 + (yy - j->y0) * j->stepy) >> 16); if(sy < 0) sy = 0; if(sy > j->maxsy) sy = j->maxsy;
+        const uint32_t* sr = j->spx + (size_t)sy * j->sstride; uint32_t* d = j->dpx + (size_t)yy * j->dstride + j->x0;
+        if(j->stepx == 65536) {
+            int sx = (int)(j->fx0 >> 16);
+            if(sx >= 0 && sx + n - 1 <= j->maxsx) { row_composite(j->op, d, n, sr + sx, j->ca); continue; }
+        }
+        if(sy != built) {
+            int64_t fx = j->fx0;
+            for(int i = 0; i < n; i++, fx += j->stepx) { int sx = (int)(fx >> 16); row[i] = sr[sx < 0 ? 0 : sx > j->maxsx ? j->maxsx : sx]; }
+            built = sy;
+        }
+        row_composite(j->op, d, n, row, j->ca);
+    }
+}
 static JSValue m_draw_image(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst* argv) {
     CTX(ctx, this_val);
     HvrCtx* src = hvr_ctx_get(ctx, argv[0]);
@@ -702,57 +751,39 @@ static JSValue m_draw_image(JSContext* ctx, JSValueConst this_val, int argc, JSV
     if(sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return JS_UNDEFINED;
 
     plutovg_matrix_t* m = &s->m;
-    /* fast path: axis-aligned, nearest, integer-aligned, no clip */
-    if(!s->clipped && m->b == 0 && m->c == 0 && m->a > 0 && m->d > 0 && (!s->smooth || (fabsf(dw * m->a - sw) < 1e-3f && fabsf(dh * m->d - sh) < 1e-3f))) {
-        float x0 = m->a * dx + m->e, y0 = m->d * dy + m->f, x1 = m->a * (dx + dw) + m->e, y1 = m->d * (dy + dh) + m->f;
-        if(fabsf(x0 - roundf(x0)) < 1e-3f && fabsf(y0 - roundf(y0)) < 1e-3f && fabsf(x1 - roundf(x1)) < 1e-3f && fabsf(y1 - roundf(y1)) < 1e-3f
-           && fabsf(sx - roundf(sx)) < 1e-3f && fabsf(sy - roundf(sy)) < 1e-3f) {
-            int ix0 = (int)roundf(x0), iy0 = (int)roundf(y0), ix1 = (int)roundf(x1), iy1 = (int)roundf(y1);
-            int W = ix1 - ix0, H = iy1 - iy0;
-            if(W <= 0 || H <= 0) return JS_UNDEFINED;
-            /* source step in 16.16 */
-            int64_t stepx = (int64_t)((double)sw / W * 65536.0), stepy = (int64_t)((double)sh / H * 65536.0);
-            int64_t fx0 = (int64_t)(sx * 65536.0) + stepx / 2, fy = (int64_t)(sy * 65536.0) + stepy / 2;
-            int cx0 = ix0 < 0 ? 0 : ix0, cx1 = ix1 > c->w ? c->w : ix1;
-            int cy0 = iy0 < 0 ? 0 : iy0, cy1 = iy1 > c->h ? c->h : iy1;
-            if(cx1 <= cx0 || cy1 <= cy0) return JS_UNDEFINED;
-            fx0 += (int64_t)(cx0 - ix0) * stepx; fy += (int64_t)(cy0 - iy0) * stepy;
-            uint32_t* dpx = (uint32_t*)plutovg_surface_get_data(c->surf);
-            int dstride = plutovg_surface_get_stride(c->surf) / 4;
-            const uint32_t* spx = (const uint32_t*)plutovg_surface_get_data(src->surf);
-            int sstride = plutovg_surface_get_stride(src->surf) / 4;
-            uint32_t ca = (uint32_t)(s->alpha * 255.f + .5f);
-            uint32_t row[2048];
-            int n = cx1 - cx0;
-            if(n > 2048) goto slow;
-            int maxsy = src->h - 1, maxsx = src->w - 1;
-            int built = -1;
-            for(int yy = cy0; yy < cy1; yy++, fy += stepy) {
-                int syy = (int)(fy >> 16); if(syy > maxsy) syy = maxsy;
-                if(stepx != 65536 && syy == built) { row_composite(s->op, dpx + yy * dstride + cx0, n, row, ca); continue; }
-                built = syy;
-                const uint32_t* sr = spx + syy * sstride;
-                int64_t fx = fx0;
-                if(stepx == 65536) {
-                    row_composite(s->op, dpx + yy * dstride + cx0, n, sr + (int)(fx >> 16), ca);
-                    continue;
-                } else {
-                    for(int i = 0; i < n; i++, fx += stepx) { int sxx = (int)(fx >> 16); row[i] = sr[sxx > maxsx ? maxsx : sxx]; }
-                }
-                row_composite(s->op, dpx + yy * dstride + cx0, n, row, ca);
+    /* fast path: axis-aligned, no clip, and either unsmoothed or an exact 1:1 copy */
+    if(!s->clipped && m->b == 0 && m->c == 0 && m->a != 0 && m->d != 0) {
+        double x0 = m->a * dx + m->e, y0 = m->d * dy + m->f, x1 = m->a * (dx + dw) + m->e, y1 = m->d * (dy + dh) + m->f;
+        int exact = fabs(fabs(x1 - x0) - sw) < 1e-3 && fabs(fabs(y1 - y0) - sh) < 1e-3 && fabs(x0 - round(x0)) < 1e-3 && fabs(y0 - round(y0)) < 1e-3
+            && fabsf(sx - roundf(sx)) < 1e-3f && fabsf(sy - roundf(sy)) < 1e-3f;
+        if(!s->smooth || exact) {
+            if(exact) { x0 = round(x0); y0 = round(y0); x1 = round(x1); y1 = round(y1); }
+            int ix0 = (int)ceil(fmin(x0, x1) - .5 + 1e-6), ix1 = (int)ceil(fmax(x0, x1) - .5 + 1e-6);
+            int iy0 = (int)ceil(fmin(y0, y1) - .5 + 1e-6), iy1 = (int)ceil(fmax(y0, y1) - .5 + 1e-6);
+            clip_box(c, &ix0, &iy0, &ix1, &iy1);
+            int n = ix1 - ix0;
+            if(n <= 0 || iy1 <= iy0) return JS_UNDEFINED;
+            if(n <= 2048) {
+                double kx = sw / (x1 - x0), ky = sh / (y1 - y0);
+                ImgJob j = { (uint32_t*)plutovg_surface_get_data(c->surf), (const uint32_t*)plutovg_surface_get_data(src->surf),
+                    plutovg_surface_get_stride(c->surf) / 4, plutovg_surface_get_stride(src->surf) / 4, ix0, iy0, n, s->op, src->w - 1, src->h - 1,
+                    (uint32_t)(s->alpha * 255.f + .5f) };
+                j.stepx = llround(kx * 65536.0); j.stepy = llround(ky * 65536.0);
+                j.fx0 = (int64_t)floor((sx + (ix0 + .5 - x0) * kx) * 65536.0); j.fy0 = (int64_t)floor((sy + (iy0 + .5 - y0) * ky) * 65536.0);
+                /* a canvas drawn onto itself must not be split */
+                if(src == c) img_rows(&j, iy0, iy1); else hvr_parallel_rows(iy0, iy1, par_min(n), img_rows, &j);
+                return JS_UNDEFINED;
             }
-            return JS_UNDEFINED;
         }
     }
-slow:;
     /* fast path: axis-aligned smooth scaling, no clip (the light map is drawn like this every frame) */
     if(!s->clipped && s->smooth && m->b == 0 && m->c == 0 && m->a > 0 && m->d > 0) {
         float X0 = m->a * dx + m->e, Y0 = m->d * dy + m->f, X1 = m->a * (dx + dw) + m->e, Y1 = m->d * (dy + dh) + m->f;
         int ix0 = (int)ceilf(X0 - .5f), iy0 = (int)ceilf(Y0 - .5f), ix1 = (int)ceilf(X1 - .5f), iy1 = (int)ceilf(Y1 - .5f);
-        if(ix0 < 0) ix0 = 0; if(iy0 < 0) iy0 = 0; if(ix1 > c->w) ix1 = c->w; if(iy1 > c->h) iy1 = c->h;
+        clip_box(c, &ix0, &iy0, &ix1, &iy1);
         int n = ix1 - ix0;
         if(n <= 0 || iy1 <= iy0) return JS_UNDEFINED;
-        if(n > 2048) goto slow;
+        if(n > 2048) return JS_UNDEFINED;
         double ux = sw / (X1 - X0), uy = sh / (Y1 - Y0);
         int lox = (int)floorf(sx), hix = (int)ceilf(sx + sw) - 1, loy = (int)floorf(sy), hiy = (int)ceilf(sy + sh) - 1;
         if(hix >= src->w) hix = src->w - 1; if(hiy >= src->h) hiy = src->h - 1;
@@ -1083,8 +1114,7 @@ static int fill_text_cached(HvrCtx* c, const char* s, size_t n, float x, float y
     uint32_t col = (A << 24) | ((uint32_t)(k.r * A + .5f) << 16) | ((uint32_t)(k.g * A + .5f) << 8) | (uint32_t)(k.b * A + .5f);
     uint32_t* px = (uint32_t*)plutovg_surface_get_data(c->surf);
     int stride = plutovg_surface_get_stride(c->surf) / 4;
-    int x0 = X < 0 ? -X : 0, y0 = Y < 0 ? -Y : 0, x1 = e->w, y1 = e->h;
-    if(X + x1 > c->w) x1 = c->w - X; if(Y + y1 > c->h) y1 = c->h - Y;
+    int x0 = X, y0 = Y, x1 = X + e->w, y1 = Y + e->h; clip_box(c, &x0, &y0, &x1, &y1); x0 -= X; x1 -= X; y0 -= Y; y1 -= Y;
     for(int yy = y0; yy < y1; yy++) {
         const uint8_t* mr = e->mask + yy * e->w; uint32_t* d = px + (Y + yy) * stride + X;
         for(int xx = x0; xx < x1; xx++) { uint32_t mv = mr[xx]; if(!mv) continue; uint32_t p = mv == 255 ? col : px_mul8(col, mv); d[xx] = p + px_mul8(d[xx], 255 - (p >> 24)); }
@@ -1121,8 +1151,7 @@ static int shadow_cached(HvrCtx* c, const char* s, size_t n, float x, float y) {
     uint32_t col = (A << 24) | ((uint32_t)(k.r * A + .5f) << 16) | ((uint32_t)(k.g * A + .5f) << 8) | (uint32_t)(k.b * A + .5f);
     uint32_t* px = (uint32_t*)plutovg_surface_get_data(c->surf);
     int stride = plutovg_surface_get_stride(c->surf) / 4;
-    int x0 = X < 0 ? -X : 0, y0 = Y < 0 ? -Y : 0, x1 = e->w, y1 = e->h;
-    if(X + x1 > c->w) x1 = c->w - X; if(Y + y1 > c->h) y1 = c->h - Y;
+    int x0 = X, y0 = Y, x1 = X + e->w, y1 = Y + e->h; clip_box(c, &x0, &y0, &x1, &y1); x0 -= X; x1 -= X; y0 -= Y; y1 -= Y;
     for(int yy = y0; yy < y1; yy++) {
         const uint8_t* mr = e->mask + yy * e->w; uint32_t* d = px + (Y + yy) * stride + X;
         for(int xx = x0; xx < x1; xx++) { uint32_t mv = mr[xx]; if(!mv) continue; uint32_t p = px_mul8(col, mv); d[xx] = p + px_mul8(d[xx], 255 - (p >> 24)); }

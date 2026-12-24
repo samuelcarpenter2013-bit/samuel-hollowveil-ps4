@@ -15,9 +15,9 @@ function mistLayer(){const k='mist'+CD.theme;if(ART[k])return ART[k];const th=TH
  return ART[k]=c}
 function moteDot(col){const k='mote'+col;if(ART[k])return ART[k];const [c,x]=cv(7,7),gr=x.createRadialGradient(3.5,3.5,0,3.5,3.5,3.5);gr.addColorStop(0,col+'ff');gr.addColorStop(.4,col+'88');gr.addColorStop(1,col+'00');x.fillStyle=gr;x.fillRect(0,0,7,7);return ART[k]=c}
 const MOTES=[];for(let i=0;i<46;i++)MOTES.push({x:rnd(i*13)*WVW,y:rnd(i*29)*WVH,vx:(rnd(i*5)-.5)*.25,vy:-.08-rnd(i*7)*.22,ph:rnd(i)*6.28,big:i%5==0});
-function drawHighFx(){const th=TH,cx=Math.round(cam.x),cy=Math.round(cam.y);
+function drawHighFx(){const th=TH,cx=wpx(cam.x),cy=wpx(cam.y);
  // light shafts, slowly breathing, drifting a little with the camera
- const sh=shaftLayer(),so=Math.round(((cx*.05)%WVW+WVW)%WVW);g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.26+.1*Math.sin(tick/110);g.drawImage(sh,-so,0);g.drawImage(sh,WVW-so,0);g.restore();
+ const sh=shaftLayer(),so=Math.round(((cx*.05)%WVW+WVW)%WVW);g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.26+.1*Math.sin(tick/110);g.drawImage(sh,-so,0,WVW,WVH);g.drawImage(sh,WVW-so,0,WVW,WVH);g.restore();
  // motes: embers in the foundry and spire, dust and specks elsewhere
  const hot=th.weather=='embers'||th.weather=='redash',col=hot?'#ffb347':(th.moon||'#e0e0ff');
  g.save();g.globalCompositeOperation='lighter';for(const m of MOTES){m.x+=m.vx+Math.sin(tick/60+m.ph)*.12;m.y+=m.vy*(hot?2:1);if(m.y<-6){m.y=WVH+4;m.x=rnd(tick+m.ph*99)*WVW}if(m.x<-6)m.x+=WVW+12;if(m.x>WVW+6)m.x-=WVW+12;

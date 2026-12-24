@@ -5,6 +5,8 @@
 #include <math.h>
 #include "quickjs.h"
 #include "hvr.h"
+#include "jsheap.h"
+#include "workers.h"
 
 volatile int hvr_quit_requested;
 double hvr_game_ms;
@@ -163,7 +165,8 @@ int hvr_run(const HvrConfig* cfg) {
     if(!plat_init(W, H)) { plat_log("boot failed (1): video init"); return 1; }
     plat_splash(0.05f, "STARTING", 0);
 
-    JSRuntime* rt = JS_NewRuntime();
+    hvr_workers_start(plat_worker_threads());
+    JSRuntime* rt = JS_NewRuntime2(&jh_funcs, NULL);
     JS_SetMaxStackSize(rt, 4 * 1024 * 1024);
     JS_SetGCThreshold(rt, 32 * 1024 * 1024);
     JSContext* ctx = JS_NewContext(rt);
@@ -270,8 +273,8 @@ int hvr_run(const HvrConfig* cfg) {
             if(t_last == 0) t_last = now;
             if(n >= 600) {
                 char b[160];
-                { JSMemoryUsage mu; JS_ComputeMemoryUsage(rt, &mu);
-                  snprintf(b, sizeof b, "perf: frame %d, %.0f s, game %.1f ms/frame, %.1f fps, audio nodes %d, js %.1f MB", frame_no, plat_real_ms() / 1000.0, sum_js / n, n * 1000.0 / (now - t_last), hvr_audio_node_count(), mu.memory_used_size / 1048576.0); }
+                {
+                  snprintf(b, sizeof b, "perf: frame %d, %.0f s, game %.1f ms/frame, %.1f fps, audio nodes %d, js %.1f MB", frame_no, plat_real_ms() / 1000.0, sum_js / n, n * 1000.0 / (now - t_last), hvr_audio_node_count(), jh_bytes / 1048576.0); }
                 if(!cfg->quiet) plat_log(b);
                 sum_js = 0; n = 0; t_last = now;
             }

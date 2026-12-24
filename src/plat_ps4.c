@@ -11,6 +11,8 @@
 #include <orbis/UserService.h>
 #include <orbis/SystemService.h>
 #include "hvr.h"
+#include "pixels.h"
+#include "workers.h"
 
 #define FB_W 1920
 #define FB_H 1080
@@ -87,6 +89,16 @@ static void hide_system_splash(void) {
     logf_("sceSystemServiceHideSplashScreen: %x", rc);
 }
 
+typedef struct { const uint32_t* argb; uint32_t* dst; int w, stride; } PresentJob;
+static void present_rows(void* arg, int ya, int yb) {
+    PresentJob* j = arg;
+    for(int y = ya; y < yb; y++) {
+        const uint32_t* src = (const uint32_t*)((const uint8_t*)j->argb + (size_t)y * j->stride);
+        span_double_stream(j->dst + (size_t)y * 2 * FB_W, src, j->w);
+        span_double_stream(j->dst + ((size_t)y * 2 + 1) * FB_W, src, j->w);
+    }
+    _mm_sfence();
+}
 /* scale the game canvas to 1080p (integer scale when it divides evenly, letterboxed otherwise) */
 void plat_present(const uint32_t* argb, int w, int h, int stride) {
     uint32_t* dst = (uint32_t*)fb[fb_index];
@@ -94,7 +106,12 @@ void plat_present(const uint32_t* argb, int w, int h, int stride) {
     int outw, outh;
     if(s >= 1 && w * s == FB_W && h * s == FB_H) { outw = FB_W; outh = FB_H; }
     else { outw = FB_W; outh = FB_H; s = 0; }
-    if(s > 0) {
+    if(s == 2) {
+        /* 960x540 doubled to 1080p. The framebuffer is write-combining memory (fast to write, very slow
+           to read back), so rows are streamed straight in, shared between cores. */
+        PresentJob j = { argb, dst, w, stride };
+        hvr_parallel_rows(0, h, 32, present_rows, &j);
+    } else if(s > 0) {
         /* The framebuffer is write-combining memory: writing is fast, reading it back is
            extremely slow. Build each scaled row in ordinary memory, then only write. */
         static uint32_t row[FB_W];
@@ -307,6 +324,7 @@ double plat_real_ms(void) { return sceKernelGetProcessTime() / 1000.0; }
 const char* plat_asset_dir(void) { return "/app0/assets"; }
 const char* plat_save_path(void) { return SAVE_DIR "/save.json"; }
 int plat_should_quit(void) { return 0; }
+int plat_worker_threads(void) { return 3; } /* the console gives games six cores: four draw, one plays audio, one spare */
 
 int plat_init(int game_w, int game_h) {
     if(!video_init()) return 0;

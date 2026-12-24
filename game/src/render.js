@@ -7,15 +7,16 @@ function serif(s,x,y,sz,c='#f3ead8',al='center',it=false){g.font=(it?'italic ':'
 function wrapLines(s,max,font){g.font=font;const out=[];let l='';for(const w of s.split(' ')){const t=l?l+' '+w:w;if(g.measureText(t).width>max&&l){out.push(l);l=w}else l=t}if(l)out.push(l);return out}
 // ---- the world is drawn at one pixel per art pixel into its own 480x270 canvas, then scaled up whole.
 // Text written in the world (hints, tags, alerts) is deferred and drawn afterwards at full screen resolution.
-const [WCV,WG]=cv(WVW,WVH);let WPASS=false,DEFER=[];
+// WS: screen pixels per world unit. The art is drawn at two pixels per unit, so at 2 every detail shows.
+const WS=2,WDIRECT=cvs.width==WVW*WS;// on the console the world goes straight onto the screen canvas; computers scale it up
+const [WCV,WG]=WDIRECT?[cvs,g]:cv(WVW*WS,WVH*WS);let WPASS=false,DEFER=[];const wpx=v=>Math.round(v*WS)/WS;
 {const _t=txt;txt=function(...a){if(WPASS){DEFER.push({f:_t,a,m:g.getTransform(),al:g.globalAlpha});return}_t(...a)}}
 {const _s=serif;serif=function(...a){if(WPASS){DEFER.push({f:_s,a,m:g.getTransform(),al:g.globalAlpha});return}_s(...a)}}
-function worldPass(fn){const M=g;worldMode();g=WG;WG.setTransform(1,0,0,1,0,0);WG.globalAlpha=1;WG.globalCompositeOperation='source-over';WG.imageSmoothingEnabled=false;DEFER=[];WPASS=true;
- try{fn()}finally{WPASS=false;g=M;uiMode()}
- const K=cvs.width/WVW;g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.globalAlpha=1;g.globalCompositeOperation='source-over';g.drawImage(WCV,0,0,cvs.width,cvs.height);
+function worldPass(fn){const M=g;worldMode();g=WG;g.save();g.setTransform(WS,0,0,WS,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.imageSmoothingEnabled=false;DEFER=[];WPASS=true;
+ try{fn()}finally{WPASS=false;g.restore();g=M;uiMode()}
+ const K=cvs.width/(WVW*WS);g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.globalAlpha=1;g.globalCompositeOperation='source-over';if(!WDIRECT)g.drawImage(WCV,0,0,cvs.width,cvs.height);
  for(const d of DEFER){const m=d.m;g.setTransform(m.a*K,m.b*K,m.c*K,m.d*K,m.e*K,m.f*K);g.globalAlpha=d.al;d.f(...d.a)}
  g.restore();DEFER=[];g.setTransform(SC,0,0,SC,0,0)}
-
 const ART={};
 function lightSprite(){if(ART.light)return ART.light;const [c,x]=cv(64,64),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return ART.light=c}
 // light sprites pre-scaled to each radius, so lights are stamped 1:1 every frame instead of resampled
@@ -25,7 +26,8 @@ function glow(x,y,r,col,a=1){g.save();g.globalCompositeOperation='lighter';g.glo
 
 // ---------------- painted backgrounds (one set per theme, 2x resolution, tiles horizontally) ----------------
 function bgLayers(name){const k='bg'+name;if(ART[k])return ART[k];const th=THEMES[name];
- const mk=()=>{const [c,x]=cv(WVW,WVH);x.scale(WVW/320,WVH/180);return [c,x]};
+ for(const q in ART)if(/^(bg|shaft|mist)/.test(q))delete ART[q];// only the current theme's big layers stay in memory
+ const mk=()=>{const [c,x]=cv(WVW*WS,WVH*WS);x.scale(WVW*WS/320,WVH*WS/180);return [c,x]};
  const [sky,s]=mk(),[far,f]=mk(),[mid,m]=mk();
  const gr=s.createLinearGradient(0,0,0,180);gr.addColorStop(0,th.sky[0]);gr.addColorStop(.6,th.sky[1]);gr.addColorStop(1,th.sky[2]);s.fillStyle=gr;s.fillRect(0,0,320,180);
  for(let i=0;i<160;i++){s.fillStyle=i%7?'rgba(255,255,255,.35)':'rgba(255,255,255,.8)';s.fillRect(rnd(i)*320,rnd(i+300)*120,i%13?.5:1,i%13?.5:1)}
@@ -65,20 +67,24 @@ function bgLayers(name){const k='bg'+name;if(ART[k])return ART[k];const th=THEME
  return ART[k]=[sky,far,mid]}
 
 // ---------------- the stonework, baked once per chapter ----------------
-// stone blocks as native 16x16 pixel art: three staggered courses with crisp bevels, mortar, wear and moss
-function stoneTex(v){const k='st'+CD.theme+v;if(ART[k])return ART[k];const [c,x]=cv(16,16),th=TH,mort=mix(th.stone,'#05030c',.62);x.fillStyle=mort;x.fillRect(0,0,16,16);
- const P=(a,b,col)=>{x.fillStyle=col;x.fillRect(a,b,1,1)};
- const rows=[[0,4,[[0,9],[10,6]]],[5,5,[[0,4],[5,11]]],[11,5,[[0,11],[12,4]]]];
- let n=0;for(const [y,h,list] of rows)for(const [a,w] of list){const i=n++,m=mix(th.stone,i%2?'#05030c':'#ffffff',rnd(v*17+i)*.14),hi=mix(m,'#ffffff',.26),lo=mix(m,'#05030c',.38);
-  x.fillStyle=m;x.fillRect(a,y,w,h);x.fillStyle=hi;x.fillRect(a,y,w-1,1);x.fillRect(a,y+1,1,h-2);x.fillStyle=lo;x.fillRect(a+1,y+h-1,w-1,1);x.fillRect(a+w-1,y,1,h);
-  for(let q=0;q<3;q++)P(a+1+Math.floor(rnd(v*31+i*9+q)*(w-2)),y+1+Math.floor(rnd(v*13+i*5+q*3)*(h-2)),q%2?mix(m,'#05030c',.3):mix(m,'#ffffff',.14));
-  if(rnd(v*7+i)>.8&&w>5){for(let q=0;q<3;q++)P(a+2+q,y+1+q%h,lo)}
-  if(th.moss&&rnd(v*11+i)>.82)for(let q=0;q<2;q++)P(a+Math.floor(rnd(v+i+q)*w),y+h-1,th.moss)}
+// stone blocks as 32x32 pixel art: staggered courses, two-step bevels, grain, chips, cracks and moss in the mortar
+function stoneTex(v){const k='st'+CD.theme+v;if(ART[k])return ART[k];const [c,x]=cv(32,32),th=TH,mort=mix(th.stone,'#05030c',.66);x.fillStyle=mort;x.fillRect(0,0,32,32);
+ const P=(a,b,col,w=1,h=1)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};let n=0;const dk=(c,k)=>mix(c,'#05030c',k),lt=(c,k)=>mix(c,'#ffffff',k),Q=q=>rnd(v*37.1+q*3.7);
+ for(let q=0;q<26;q++)P(Math.floor(Q(q)*32),Math.floor(Q(q+90)*32),q%3?dk(mort,.25):lt(mort,.06));
+ const rows=[[0,10,[[0,18],[19,13]]],[11,10,[[0,8],[9,23]]],[22,10,[[0,23],[24,8]]]];
+ for(const [y,h,list] of rows)for(const [a,w] of list){const i=n++,r=q=>rnd(v*17+i*5.3+q),m=mix(th.stone,i%2?'#05030c':'#ffffff',r(0)*.13);
+  P(a,y,m,w,h);P(a+1,y+Math.floor(h*.6),dk(m,.07),w-2,h-Math.floor(h*.6)-1);// lower half in soft shade
+  P(a,y,lt(m,.3),w-1);P(a,y+1,lt(m,.17),1,h-2);P(a+1,y+1,lt(m,.1),w-3);P(a+1,y+h-1,dk(m,.46),w-1);P(a+w-1,y,dk(m,.38),1,h);P(a+2,y+h-2,dk(m,.18),w-3);
+  P(a,y,mort);P(a+w-1,y,mort);P(a,y+h-1,mort);P(a+w-1,y+h-1,mort);// worn corners
+  for(let q=0;q<w*.7;q++){const gx=a+2+Math.floor(r(q+3)*(w-4)),gy=y+2+Math.floor(r(q+41)*(h-4));P(gx,gy,q%3==0?lt(m,.12):dk(m,q%2?.12:.2))}
+  if(r(77)>.62){const gx=a+3+Math.floor(r(78)*Math.max(1,w-8)),gy=y+2+Math.floor(r(79)*(h-6));P(gx,gy,dk(m,.42),3,2);P(gx+1,gy+2,dk(m,.42),2);P(gx,gy+2,lt(m,.16));P(gx+3,gy+1,lt(m,.16))}// chip
+  if(r(81)>.74&&w>12){let gx=a+4+Math.floor(r(82)*(w-9)),gy=y;for(let q=0;q<h-2;q++){P(gx,gy+q,dk(m,.55));P(gx+1,gy+q,lt(m,.09));gx+=r(q+90)>.55?1:r(q+90)<.3?-1:0}}// crack
+  if(r(85)>.66)for(let q=0;q<5;q++)P(a+Math.floor(r(q+86)*w),y+h-1-(q%2),q%2?dk(th.moss,.25):th.moss,1+q%2)}
  return ART[k]=c}
 let STATIC=null;
 function drawTileOn(x,tx,ty){const c=tileAt(tx,ty),X=tx*T,Y=ty*T,th=TH,sol=c=='#'||c=='x';
  const up=solidT(tx,ty-1)||tileAt(tx,ty-1)=='|',dn=solidT(tx,ty+1),lf=solidT(tx-1,ty),rt=solidT(tx+1,ty);
- if(sol){x.drawImage(stoneTex((tx*7+ty*13)%6),X,Y,16,16);
+ if(sol){x.drawImage(stoneTex((tx*7+ty*13)%9),X,Y,16,16);
   if(!lf){x.fillStyle=mix(th.top,'#ffffff',.15)+'66';x.fillRect(X,Y,1,16)}if(!rt){x.fillStyle='#00000066';x.fillRect(X+14.5,Y,1.5,16)}
   if(!up){x.fillStyle=mix(th.top,th.stone,.35);x.fillRect(X,Y,16,3.5);x.fillStyle=mix(th.top,'#ffffff',.35);x.fillRect(X,Y,16,1);x.fillStyle='#0008';x.fillRect(X,Y+3.5,16,1);
    for(let i=0;i<6;i++){const h=.8+rnd(tx*9+i)*2.2;x.fillStyle=i%2?th.moss:mix(th.top,'#ffffff',.2);x.fillRect(X+i*2.7+.5,Y-h+.5,1,h)}
@@ -89,13 +95,13 @@ function drawTileOn(x,tx,ty){const c=tileAt(tx,ty),X=tx*T,Y=ty*T,th=TH,sol=c=='#
  if(c=='^'){x.fillStyle='#120c1a';x.fillRect(X,Y+13,16,3);for(let i=0;i<4;i++){const h=9+(i%2)*3;x.fillStyle='#e8ecff';x.beginPath();x.moveTo(X+i*4,Y+16);x.lineTo(X+i*4+2,Y+16-h);x.lineTo(X+i*4+2,Y+16);x.fill();x.fillStyle='#6a6f94';x.beginPath();x.moveTo(X+i*4+2,Y+16);x.lineTo(X+i*4+2,Y+16-h);x.lineTo(X+i*4+4,Y+16);x.fill()}}
  if(c=='='){const iron=CD.theme=='foundry'||CD.theme=='spire',w=iron?'#4a4250':'#5e3c24',wl=iron?'#7a7086':'#8a5a35';x.fillStyle='#0a0612';x.fillRect(X,Y,16,5);x.fillStyle=w;x.fillRect(X,Y+.5,16,4);x.fillStyle=wl;x.fillRect(X,Y+.5,16,1);x.fillStyle='#0006';x.fillRect(X+(tx%2?11:3),Y+1,1,3.5);
   if(tileAt(tx-1,ty)!='='||tileAt(tx+1,ty)!='='){x.fillStyle=w;const sx=tileAt(tx-1,ty)!='='?X+1:X+13;x.fillRect(sx,Y+4,2,5);x.fillRect(sx-1,Y+8,4,1.5)}}}
-function buildStatic(){const [c,x]=cv(MW*T,MH*T);
+function buildStatic(){const [c,x]=cv(MW*T*WS,MH*T*WS);x.scale(WS,WS);x.imageSmoothingEnabled=false;
  // hanging chains and cobwebs, behind the stone
  for(let ty=1;ty<MH;ty++)for(let tx=0;tx<MW;tx++){if(solidT(tx,ty-1)&&!solidT(tx,ty)&&tileAt(tx,ty)=='.'&&rnd(tx*31+ty*7)>.93){let len=0;while(len<6&&!solidT(tx,ty+len)&&tileAt(tx,ty+len)=='.')len++;len=Math.min(len-1,2+Math.floor(rnd(tx+ty)*4));
    x.strokeStyle='rgba(20,14,30,.9)';x.lineWidth=1;for(let i=0;i<len*4;i++){x.beginPath();x.ellipse(tx*T+8,ty*T+i*4+2,i%2?.6:1.4,2.2,0,0,7);x.stroke()}}
   if(solidT(tx,ty-1)&&solidT(tx-1,ty)&&!solidT(tx,ty)&&rnd(tx*5+ty*11)>.7){x.strokeStyle='rgba(200,200,230,.18)';x.lineWidth=.5;for(let k=1;k<4;k++){x.beginPath();x.moveTo(tx*T,ty*T+k*4);x.quadraticCurveTo(tx*T+k*2,ty*T+k*2,tx*T+k*4,ty*T);x.stroke()}for(let k=0;k<3;k++){x.beginPath();x.moveTo(tx*T,ty*T);x.lineTo(tx*T+12-k*4,ty*T+k*5);x.stroke()}}}
  for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++)drawTileOn(x,tx,ty);STATIC=c}
-function rebuildTile(tx,ty){const x=STATIC.getContext('2d');x.save();x.setTransform(1,0,0,1,0,0);for(let j=ty-1;j<=ty+1;j++)for(let i=tx-1;i<=tx+1;i++){x.clearRect(i*T,j*T-3,T,T+6)}for(let j=ty-2;j<=ty+2;j++)for(let i=tx-1;i<=tx+1;i++)if(j>=0&&j<MH&&i>=0&&i<MW)drawTileOn(x,i,j);x.restore()}
+function rebuildTile(tx,ty){const x=STATIC.getContext('2d');x.save();x.setTransform(WS,0,0,WS,0,0);for(let j=ty-1;j<=ty+1;j++)for(let i=tx-1;i<=tx+1;i++){x.clearRect(i*T,j*T-3,T,T+6)}for(let j=ty-2;j<=ty+2;j++)for(let i=tx-1;i<=tx+1;i++)if(j>=0&&j<MH&&i>=0&&i<MW)drawTileOn(x,i,j);x.restore()}
 
 // ---------------- dynamic world pieces ----------------
 function drawLiquids(cx,cy){const x0=Math.floor(cx/T),x1=x0+Math.ceil(VW/T)+1,y0=Math.floor(cy/T),y1=y0+Math.ceil(VH/T)+1,lq=TH.liquid;
@@ -126,7 +132,7 @@ function drawWorldObjects(){
 function drawHints(){if(!CD.hints)return;for(const [hx,hy,s] of CD.hints){const X=hx*T,Y=hy*T,d=Math.abs(me.x-X);const a=clamp(1-(d-60)/80,0,1)*.9;if(a<=0)continue;const t=s.replace(/ {3,}/g,'  ');g.font='8.5px '+FPIX;const w=g.measureText(t).width/2+6,cx=clamp(X,cam.x+w,cam.x+VW-w);g.globalAlpha=a;txt(t,cx,Y,'#f0ecff','center',8.5);g.globalAlpha=1}}
 
 // ---------------- actors ----------------
-function drawSpr(name,pose,i,x,fy,face,o={}){const [S]=SPRITES[name],img=spr(name,pose,i,o.mode||''),w=S.n/2;g.save();g.globalAlpha=o.a??1;{const q=WPASS?1:4;g.translate(Math.round(x*q)/q,Math.round(fy*q)/q)}if(o.rot)g.rotate(o.rot);g.scale(face*(o.sx||1),o.sy||1);g.drawImage(img,-S.foot[0]/2,-S.foot[1]/2,w,w);g.restore()}
+function drawSpr(name,pose,i,x,fy,face,o={}){const [S]=SPRITES[name],img=spr(name,pose,i,o.mode||''),w=S.n/2;g.save();g.globalAlpha=o.a??1;{const q=WPASS?WS:4;g.translate(Math.round(x*q)/q,Math.round(fy*q)/q)}if(o.rot)g.rotate(o.rot);g.scale(face*(o.sx||1),o.sy||1);g.drawImage(img,-S.foot[0]/2,-S.foot[1]/2,w,w);g.restore()}
 function heroPose(p){if(deadT)return ['hurt',0];if(p.heal)return ['heal',(tick>>3)&1];if(p.hurtT>8)return ['hurt',0];if(p.cast>6)return ['cast',0];
  if(p.atk){const M={h1:['atk1a','atk1b'],h2:['atk2a','atk2b'],h3:['atk3a','atk3b'],up:['upa','upb'],down:['dna','dnb']}[p.atkK];return [M[p.atk>p.atkHit?0:1],0]}
  if(p.dash)return ['dash',0];if(p.wall)return ['wall',0];if(!p.on)return [p.vy<-.4?'rise':'fall',0];if(Math.abs(p.vx)>.4)return ['run',(p.walk>>2)%8];return ['idle',(tick>>4)%4]}
@@ -204,22 +210,22 @@ function drawLighting(cx,cy){const th=TH,b=body();let amb=th.amb;if(CD.theme=='s
  if(boss)L(boss.x,boss.y,boss.id=='colossus'?90:60,.7);if(exitPos&&CS.shard)L(exitPos.x,exitPos.y,60,.8);
  if(TH.liquid=='lava'){const x0=Math.floor(cx/T),y0=Math.floor(cy/T);for(let ty=y0;ty<y0+Math.ceil(VH/T)+2;ty++)for(let tx=x0;tx<x0+Math.ceil(VW/T)+2;tx+=2)if(tileAt(tx,ty)=='~'&&tileAt(tx,ty-1)!='~')L(tx*T+8,ty*T,46,.6)}
  for(let ty=0;ty<MH;ty++)for(let tx=Math.floor(cx/T);tx<Math.floor(cx/T)+Math.ceil(VW/T)+1;tx++)if(map[ty]&&map[ty][tx]=='*')L(tx*T+8,ty*T+8,60,.9);
- lx.globalAlpha=1;g.drawImage(LC,0,0);
+ lx.globalAlpha=1;g.drawImage(LC,0,0,VW,VH);
  // coloured bloom
  for(const o of torches)glow(o.x-cx,o.y-cy,30,'#ff8a3a',.45);for(const s of shrines)if(s.lit)glow(s.x-cx,s.y-cy,30,'#ffd27a',.4)}
-function vignette(){let v=ART.vig;if(!v){let q;[v,q]=cv(VW,VH);const gr=q.createRadialGradient(VW/2,VH/2,VH*.4,VW/2,VH/2,VW*.62);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.7)');q.fillStyle=gr;q.fillRect(0,0,VW,VH);ART.vig=v}g.imageSmoothingEnabled=true;g.drawImage(v,0,0,VW,VH);g.imageSmoothingEnabled=false}
+function vignette(){let v=ART.vig;if(!v){let q;[v,q]=cv(VW,VH);const gr=q.createRadialGradient(VW/2,VH/2,VH*.4,VW/2,VH/2,VW*.62);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.7)');q.fillStyle=gr;q.fillRect(0,0,VW,VH);ART.vig=v}g.drawImage(v,0,0,VW,VH)}
 
 // ---------------- scene ----------------
 let flashW=0;
-function drawScene(){const cx=Math.round(cam.x),cy=Math.round(cam.y);g.save();
- let sx=0,sy=0;if(shake){shake--;sx=Math.round((rnd(tick)-.5)*shake*.35);sy=Math.round((rnd(tick+9)-.5)*shake*.35)}g.translate(sx,sy);
+function drawScene(){const cx=wpx(cam.x),cy=wpx(cam.y);g.save();
+ let sx=0,sy=0;if(shake){shake--;sx=wpx((rnd(tick)-.5)*shake*.35);sy=wpx((rnd(tick+9)-.5)*shake*.35)}g.translate(sx,sy);
  const [sky,far,mid]=bgLayers(CD.theme);g.drawImage(sky,0,0,VW,VH);
  const vspan=Math.max(1,MH*T-VH),vk=(cy-vspan)/vspan;
- for(const [img,sp,dy] of [[far,.14,26],[mid,.32,40]]){const off=Math.round(((cx*sp)%VW+VW)%VW),y=Math.round(clamp(-(cy-vspan)*sp*.2,0,dy));g.drawImage(img,-off,y,VW,VH);g.drawImage(img,VW-off,y,VW,VH)}
+ for(const [img,sp,dy] of [[far,.14,26],[mid,.32,40]]){const off=wpx(((cx*sp)%VW+VW)%VW),y=wpx(clamp(-(cy-vspan)*sp*.2,0,dy));g.drawImage(img,-off,y,VW,VH);g.drawImage(img,VW-off,y,VW,VH)}
  if(TH.storm&&tick%400<6&&tick%400!=2){g.fillStyle='rgba(255,200,220,.18)';g.fillRect(0,0,VW,VH)}
  if(CD.theme=='stair')for(let i=0;i<6;i++){const x=((i*70+tick*.4)%420)-50,y=40+Math.sin(tick/50+i)*14+i*8,w=Math.sin(tick/6+i)*2;g.strokeStyle='rgba(20,8,14,.8)';g.lineWidth=1;g.beginPath();g.moveTo(x-3,y-w);g.lineTo(x,y);g.lineTo(x+3,y-w);g.stroke()}
  g.save();g.translate(-cx,-cy);
- g.drawImage(STATIC,cx,cy,VW,VH,cx,cy,VW,VH);
+ g.drawImage(STATIC,cx*WS,cy*WS,VW*WS,VH*WS,cx,cy,VW,VH);
  drawGates();drawWorldObjects();drawHints();
  for(const f of foes)if(f!==host)drawFoe(f);if(boss)drawBoss(boss);if(host)drawFoe(host);
  drawFx();if(!host)drawHero();drawShots();drawLiquids(cx,cy);drawParts();

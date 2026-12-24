@@ -56,10 +56,20 @@ static void wav_header(FILE* f, long frames) {
     fseek(f, 0, SEEK_SET); fwrite(h, 1, 44, f);
 }
 
-void plat_audio_start(int rate) { audio_rate = rate; }
+/* --audio-thread: render audio on its own thread, as the console does, to shake out races */
+#include <pthread.h>
+static int audio_threaded; static volatile int audio_stop;
+static void* audio_loop(void* a) {
+    static float f[256 * 2];
+    while(!audio_stop) { hvr_audio_render(f, 256); struct timespec t = { 0, 300000 }; nanosleep(&t, NULL); }
+    return a;
+}
+static pthread_t audio_tid;
+void plat_audio_start(int rate) { audio_rate = rate; if(audio_threaded) { pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setstacksize(&at, (getenv("HVR_ASTACK") ? atoi(getenv("HVR_ASTACK")) : 256) * 1024); pthread_create(&audio_tid, &at, audio_loop, NULL); } }
 
 double audio_ms_total;
 void plat_audio_frame(void) {
+    if(audio_threaded) return;
     audio_due += audio_rate / 60.0;
     int n = (int)audio_due; audio_due -= n;
     static float buf[48000 * 2];
@@ -77,6 +87,7 @@ void plat_audio_frame(void) {
 const char* plat_asset_dir(void) { return assets; }
 const char* plat_save_path(void) { return save_path; }
 int plat_should_quit(void) { return 0; }
+int plat_worker_threads(void) { const char* e = getenv("HVR_WORKERS"); return e ? atoi(e) : 1; }
 void plat_log(const char* s) { fprintf(stderr, "%s\n", s); }
 void plat_splash(float progress, const char* msg, int error) { (void)progress; (void)error; if(msg) fprintf(stderr, "[boot] %s\n", msg); }
 
@@ -91,11 +102,13 @@ int main(int argc, char** argv) {
         else if(!strcmp(argv[i], "--save") && i + 1 < argc) snprintf(save_path, sizeof save_path, "%s", argv[++i]);
         else if(!strcmp(argv[i], "--wav") && i + 1 < argc) wavpath = argv[++i];
         else if(!strcmp(argv[i], "--realtime")) realtime = 1;
+        else if(!strcmp(argv[i], "--audio-thread")) audio_threaded = 1;
         else { fprintf(stderr, "usage: %s [--assets dir] [--test file.js] [--frames n] [--scale n] [--save file] [--wav out.wav]\n", argv[0]); return 1; }
     }
     if(wavpath) { wav = fopen(wavpath, "wb"); if(wav) { unsigned char z[44] = {0}; fwrite(z, 1, 44, wav); } }
     struct timespec a, b; clock_gettime(CLOCK_MONOTONIC, &a);
     int r = hvr_run(&cfg);
+    if(audio_threaded) { audio_stop = 1; pthread_join(audio_tid, NULL); }
     clock_gettime(CLOCK_MONOTONIC, &b);
     if(wav) { wav_header(wav, wav_frames); fclose(wav); }
     double total = (b.tv_sec - a.tv_sec) * 1e3 + (b.tv_nsec - a.tv_nsec) / 1e6;

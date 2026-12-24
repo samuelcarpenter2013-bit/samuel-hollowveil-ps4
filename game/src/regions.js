@@ -6,7 +6,7 @@ Object.assign(THEMES,{
  library:{stone:'#3a2a3a',top:'#c8a070',moss:'#6a4a3a',sky:['#050306','#1e1220','#3e2438'],far:'#20141e',mid:'#120a12',accent:'#ffd8a0',amb:.48,amc:'#050306',weather:'dust',liquid:'veil',dust:'#b09888',moon:'#ffe8c8'}});
 // painted backdrops for the new places
 {const _bg=bgLayers;bgLayers=function(name){if(!['mines','marsh','frost','library'].includes(name))return _bg(name);const k='bg'+name;if(ART[k])return ART[k];const th=THEMES[name];
- const mk=()=>{const [c,x]=cv(WVW,WVH);x.scale(WVW/320,WVH/180);return [c,x]};const [sky,s]=mk(),[far,f]=mk(),[mid,m]=mk();
+ for(const q in ART)if(/^(bg|shaft|mist)/.test(q))delete ART[q];const mk=()=>{const [c,x]=cv(WVW*WS,WVH*WS);x.scale(WVW*WS/320,WVH*WS/180);return [c,x]};const [sky,s]=mk(),[far,f]=mk(),[mid,m]=mk();
  const W=(ctx,fn)=>{for(const o of [-320,0,320]){ctx.save();ctx.translate(o,0);fn(ctx);ctx.restore()}};
  const shape=(ctx,col,pts)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill()};
  const fog=(ctx,y,col,a)=>{const g2=ctx.createLinearGradient(0,y-30,0,y+20);g2.addColorStop(0,col+'00');g2.addColorStop(.6,col+a);g2.addColorStop(1,col+'00');ctx.fillStyle=g2;ctx.fillRect(0,y-30,320,50)};

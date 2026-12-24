@@ -14,8 +14,8 @@ function viewRects(n){if(n==2)return [[0,0,VW,VH/2,'crop'],[0,VH/2,VW,VH/2,'crop
  // each view is drawn into its own part of the world canvas: scaled to half for quarters, clipped to a band for two
  worldPass(()=>{const rw=viewRects(n);R(0,0,VW,VH,'#000');
   PL.forEach((P,i)=>{if(!P.cam)camFor(P,true);const [x,y,w,h,mode]=rw[i],b=bodyOf(P);
-   g.save();g.setTransform(1,0,0,1,0,0);g.beginPath();g.rect(x,y,w,h);g.clip();
-   if(mode=='crop'){const sy=clamp(b.y-P.cam.y-h/2,0,VH-h);g.setTransform(1,0,0,1,x,y-sy)}else g.setTransform(.5,0,0,.5,x,y);
+   g.save();g.setTransform(WS,0,0,WS,0,0);g.beginPath();g.rect(x,y,w,h);g.clip();
+   if(mode=='crop'){const sy=clamp(b.y-P.cam.y-h/2,0,VH-h);g.setTransform(WS,0,0,WS,x*WS,(y-sy)*WS)}else g.setTransform(WS/2,0,0,WS/2,x*WS,y*WS);
    withP(P,()=>{cam.x=P.cam.x;cam.y=P.cam.y;g.imageSmoothingEnabled=false;drawScene()});g.restore()})});
  cam.x=saved.x;cam.y=saved.y;
  g.imageSmoothingEnabled=false;g.setTransform(SC,0,0,SC,0,0);

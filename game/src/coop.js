@@ -52,7 +52,7 @@ function nearestP(x,y){let best=CUR,bd=1e9;for(const P of PL){if(P.down||!P.ent)
 function stepOther(P,k){withP(P,()=>{
  if(veil>0){veil--;if(veil==0)cool=COOL}else if(cool)cool--;
  if(!P.down){veilInput(k);if(POSS)return}
- if(host)hostUpdate(k);else playerUpdate(k);
+ if(host)hostUpdate(k);else playerUpdate(k.wheel&&!P.down?{}:k);
  if(host){me.x=host.x;me.y=host.y;me.vx=0;me.vy=0}
  if(!host&&!P.down){if(hazardAt(me)||me.y>MH*T+30)hazardHit(me);
   else if(me.on&&!blocked(me,me.x,me.y)&&[-me.hw,me.hw].every(d=>solidP(me.x+d,me.y+me.hh+3)))me.safe={x:me.x,y:me.y}}
@@ -61,7 +61,7 @@ function stepOther(P,k){withP(P,()=>{
  interact(k);arenaClamp();
  for(const c of chests)if(!c.open&&!host&&Math.abs(me.x-c.x)<16&&Math.abs(me.y+me.hh-c.y)<14&&(k.uP||k.atkP))openChest(c);
  // a quick, small form wheel that doesn't stop the world
- if(k.wheel&&!host){if(!wheelOpen){wheelOpen=true;wheelSel=Math.max(0,wheelIds().indexOf(CX.form))}const d=wheelDir(k);if(d>=0)wheelSel=d}
+ if(k.wheel&&!host){if(!wheelOpen){wheelOpen=true;wheelT=0;wheelSel=Math.max(0,wheelIds().indexOf(CX.form))}wheelT++;const d=wheelDir(k);if(d>=0)wheelSel=d}
  else if(wheelOpen){wheelOpen=false;setForm(wheelIds()[wheelSel])}
  animTick()})}
 {const _up=update;update=function(k){if(MP()&&!stopT&&!deadT&&!POSS){for(const P of PL.slice(1))stepOther(P,P.in||{});keepTogether()}_up(k)}}
