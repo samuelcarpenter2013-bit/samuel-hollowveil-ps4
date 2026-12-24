@@ -1,5 +1,6 @@
 // ===== patch notes: press OPTIONS on the version selector and a scroll unrolls with the build number and what changed =====
 const PATCHNOTES=[
+ {v:'2.13',date:'DEC 2026',fixes:[],added:['The bag is three pages of 4 slots (up, right, down, left); R1 goes to the next page. Anything that no longer fits is sold back for half its price.']},
  {v:'2.12',date:'DEC 2026',fixes:['The updater no longer checks GitHub every time the game starts.'],added:['Updates live in their own panel: press △ on the version selector, then choose CHECK FOR UPDATES.']},
  {v:'2.11',date:'DEC 2026',fixes:['The patch notes could scroll past the end into a blank page, and lines far down never faded in.'],added:['An updater: the version selector checks GitHub for a newer release; on PS4 it downloads and installs it for you (△ to check again).','The version selector has its own music now, instead of the main menu tune.','These patch notes now cover every build of HollowVeil, back to the very first one.']},
  {v:'2.10',date:'DEC 2026',fixes:['Some attacks gave no mana, even when they killed. Every defeat now does.','Home Island text was tiny and hard to read: names, signs and the range score are bigger, on dark plates.','Villagers\' speech bubbles overlapped each other.'],

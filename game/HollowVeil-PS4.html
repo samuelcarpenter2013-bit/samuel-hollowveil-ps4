@@ -4086,10 +4086,10 @@ function fsBodies(){return MP()?PL.filter(P=>P.ent&&!P.down):[CUR]}
 // ===== THE HOME ISLAND: a small, peaceful island with three merchants, and the inventory =====
 // Reach it from the title menu (HOME ISLAND) or from its island at the start of the world map.
 // Money is GLIMMER (✦): foes, chests, guardians and cleared chapters all drop some. It is kept with your other progress.
-// The inventory (the BAG) holds 16: two pages of 8 (R1 flips the page). Hold L2 for the power wheel,
+// The inventory (the BAG) holds 12: three pages of 4 (R1 flips the page). Hold L2 for the power wheel,
 // press R2 to swap to the bag, tilt the stick to pick, let go of L2 to use it. On a keyboard: hold TAB, press SHIFT.
 // ---------------- saved data ----------------
-function cxHome(){if(!CX)return;if(CX.glim==null)CX.glim=60;if(!Array.isArray(CX.bag))CX.bag=[];if(!CX.up)CX.up={};CX.bagN=16;while(CX.bag.length<CX.bagN)CX.bag.push(null)}
+function cxHome(){if(!CX)return;if(CX.glim==null)CX.glim=60;if(!Array.isArray(CX.bag))CX.bag=[];if(!CX.up)CX.up={};CX.bagN=12;while(CX.bag.length<CX.bagN)CX.bag.push(null);if(CX.bag.length>CX.bagN){const extra=CX.bag.splice(CX.bagN).filter(q=>q);for(const q of extra)for(let n=0;n<q.n;n++){const i=CX.bag.findIndex(b=>!b||(b.id==q.id&&b.n<STACK));if(i<0){CX.glim+=Math.ceil(ITEMS[q.id].price/2)}else if(CX.bag[i])CX.bag[i].n++;else CX.bag[i]={id:q.id,n:1}}}}
 function glimAdd(n,x,y){cxHome();CX.glim+=n;GLT=150;coinBurst(n,x??(me?me.x:0),y??(me?me.y-14:0))}
 let GLP=[],GLT=0;
 // ---------------- what you can carry ----------------
@@ -4132,12 +4132,12 @@ function stickAngle(k){try{const d=CUR&&CUR.dev;let p=null;const L=[...(navigato
   if(d&&d.t=='pad')p=L.find(q=>q.index==d.i)||L[d.i];else if(!d||d.t=='any')p=L[0];
   if(p&&p.axes){const x=p.axes[0]||0,y=p.axes[1]||0;if(Math.hypot(x,y)>.55)return Math.atan2(y,x)}}catch(e){}
  const x=(k.r?1:0)-(k.l?1:0),y=(k.d?1:0)-(k.u?1:0);return (x||y)?Math.atan2(y,x):null}
-const BAG_PAGE=8,BAG_ANG=i=>i*Math.PI/4-Math.PI/2;
+const BAG_PAGE=4,BAG_PAGES=3,BAG_ANG=i=>i*Math.PI/2-Math.PI/2;
 function invWheel(k){if(host||!me)return false;cxHome();
  if(wheelOpen&&k.dashP){me.invMode=!me.invMode;sfx('card');if(me.invMode){me.invSel=me.invSel||0;me.invT=0;if(!CX.invSeen){CX.invSeen=1;saveX()}}return 'hold'}
  if(!me.invMode)return false;me.invT=(me.invT||0)+1;
  if(k.wheel){const pg=Math.floor(me.invSel/BAG_PAGE);let i=me.invSel%BAG_PAGE;
-  if(k.tabRP||k.tabLP){me.invSel=((pg+1)%2)*BAG_PAGE+i;me.invFlip=10;sfx('card');wheelT++;return 'hold'}
+  if(k.tabRP||k.tabLP){me.invSel=((pg+(k.tabLP?BAG_PAGES-1:1))%BAG_PAGES)*BAG_PAGE+i;me.invFlip=10;sfx('card');wheelT++;return 'hold'}
   const a=stickAngle(k);if(a!=null){let best=0,bd=9;for(let j=0;j<BAG_PAGE;j++){const d=Math.abs(((a-BAG_ANG(j))%6.283+9.425)%6.283-3.1416);if(d<bd){bd=d;best=j}}if(best!=i){i=best;sfx('menu')}}
   me.invSel=pg*BAG_PAGE+i;wheelT++;return 'hold'}
  wheelOpen=false;me.invMode=false;bagUse(me.invSel);return 'used'}
@@ -4162,7 +4162,7 @@ function itemIcon(id,x,y,s=1){const c=(ITEMS[id]||{}).col||'#fff';g.save();g.tra
   // how to get to the bag, under the power wheel
   const b=host||me,cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW*WZ/WVW,60,VW-60),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH*WZ/WVH,50,VH-50);
   g.globalAlpha=Math.min(1,(wheelT||0)/10);R(cx-34,cy-49,68,8,'rgba(6,2,12,.75)');txt(padOn?'R2  ·  OPEN YOUR BAG':'SHIFT  ·  OPEN YOUR BAG',cx,cy-43.5,'#ffd27a','center',3.4);g.globalAlpha=1;return}
- cxHome();const b=host||me,RX=46,RY=34,a=Math.min(1,(me.invT||0)/8),e=ease(a),pg=Math.floor(me.invSel/BAG_PAGE),fl=me.invFlip>0?me.invFlip--/10:0;
+ cxHome();const b=host||me,RX=40,RY=30,a=Math.min(1,(me.invT||0)/8),e=ease(a),pg=Math.floor(me.invSel/BAG_PAGE),fl=me.invFlip>0?me.invFlip--/10:0;
  const cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW*WZ/WVW,RX+20,VW-RX-20),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH*WZ/WVH,RY+24,VH-RY-36);
  g.globalAlpha=a;const bg=g.createRadialGradient(cx,cy,RY*.6,cx,cy,RX+40);bg.addColorStop(0,'rgba(10,6,4,.6)');bg.addColorStop(1,'rgba(10,6,4,0)');g.fillStyle=bg;g.fillRect(cx-RX-46,cy-RX-46,RX*2+92,RX*2+92);
  g.strokeStyle='rgba(255,210,122,.18)';g.lineWidth=5;g.beginPath();g.ellipse(cx,cy,RX*e,RY*e,0,0,7);g.stroke();
@@ -4170,8 +4170,8 @@ function itemIcon(id,x,y,s=1){const c=(ITEMS[id]||{}).col||'#fff';g.save();g.tra
   if(on)glow(x,y,22,s?ITEMS[s.id].col:'#8a7a6a',.7);g.fillStyle='#0f0a08';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle=on?'#ffd27a':s?'#8a6a40':'#3a2e24';g.lineWidth=on?1.2:.7;g.beginPath();g.arc(x,y,r,0,7);g.stroke();
   if(s){itemIcon(s.id,x,y,on?1.2:.95);if(s.n>1)txt('×'+s.n,x+r-1,y+r,'#fff7ea','center',3.2)}else R(x-.5,y-.5,1,1,'#3a2e24')}
  // the page you are on
- for(let p=0;p<2;p++){const px=cx-4+p*8,py=cy-RY-20;g.fillStyle=p==pg?'#ffd27a':'#3a2e24';g.beginPath();g.arc(px,py,2,0,7);g.fill()}
- txt('PAGE '+(pg+1)+' / 2   ·   '+(padOn?'R1':'E')+' NEXT PAGE',cx,cy-RY-12,'#ffd27a','center',3.4);
+ for(let p=0;p<BAG_PAGES;p++){const px=cx-8+p*8,py=cy-RY-20;g.fillStyle=p==pg?'#ffd27a':'#3a2e24';g.beginPath();g.arc(px,py,2,0,7);g.fill()}
+ txt('PAGE '+(pg+1)+' / '+BAG_PAGES+'   ·   '+(padOn?'R1':'E')+' NEXT PAGE',cx,cy-RY-12,'#ffd27a','center',3.4);
  // the middle: what's in the chosen slot
  const s=CX.bag[me.invSel],it=s&&ITEMS[s.id];
  const ly=cy+RY+16,w=Math.max(96,(it?it.desc.length:16)*3.1+16);R(cx-w/2,ly-8,w,22,'rgba(10,6,4,.88)');R(cx-w/2,ly-8,w,.6,'#ffd27a');
@@ -4237,7 +4237,7 @@ const UPS={
 function goodOf(id){if(UPS[id])return {...UPS[id],up:1,price:UPS[id].price()};const it=ITEMS[id];return {name:it.name,desc:it.desc,price:it.price,ok:()=>true,item:1}}
 let HOME_CH=-1;
 const HOME={num:'⌂',title:'HOME ISLAND',sub:'Where the lanterns are always lit',theme:'home',music:'home',w:92,h:24,mode:'home',hints:[],arenas:[],intro:[],after:[],
- lore:['YOUR BAG: HOLD L2 FOR THE POWER WHEEL, THEN PRESS R2 TO SWAP TO YOUR BAG. TILT THE STICK TO PICK ONE OF 8 SLOTS, PRESS R1 FOR THE SECOND PAGE, AND LET GO OF L2 TO USE IT. ON A KEYBOARD: HOLD TAB, PRESS SHIFT.',
+ lore:['YOUR BAG: HOLD L2 FOR THE POWER WHEEL, THEN PRESS R2 TO SWAP TO YOUR BAG. TILT THE STICK (UP, RIGHT, DOWN OR LEFT) TO PICK ONE OF 4 SLOTS, PRESS R1 FOR THE NEXT OF 3 PAGES, AND LET GO OF L2 TO USE IT. ON A KEYBOARD: HOLD TAB, PRESS SHIFT.',
   'THE MERCHANTS TAKE GLIMMER ✦. FOES, CHESTS, GUARDIANS AND EVERY CHAPTER YOU CLEAR WILL GIVE YOU SOME. COME HOME TO SPEND IT.'],
  build(m){
   m.fill(0,23,92,1,'#');m.fill(0,19,10,4,'~');m.fill(1,18,9,1,'=');m.set(3,17,'>');
@@ -8214,7 +8214,7 @@ const VERSIONS=[
  {id:'classic',name:'CLASSIC',tag:'THE ORIGINAL',lines:['Where it all began.','Four chapters of','pure pixel platforming.']},
  {id:'newest',name:'INFINITE',get tag(){return 'VERSION '+COLLECTION_BUILD+'  ·  RECOMMENDED'},lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
  {id:'remastered',name:'REMASTERED',tag:'VERSION 1.3',lines:['The remaster as','it first shipped.','Forms, co-op, bosses.']}];
-const COLLECTION_BUILD='2.12';// shown on the selector, so you can tell which build is installed
+const COLLECTION_BUILD='2.13';// shown on the selector, so you can tell which build is installed
 let VS={sel:1,t:0,go:null,booted:false};
 try{const v=localStorage.getItem('hollowveil-version');const i=VERSIONS.findIndex(q=>q.id==v);if(i>=0)VS.sel=i}catch(e){}
 function versionsOpen(){state='versions';VS.t=0;VS.go=null;fadeA=1;fadeTo=0;songName='';if(AC)playSong('title')}
@@ -8315,6 +8315,7 @@ MENUDESC.version='Play Classic, Remastered or Infinite (this one).';
 
 // ===== patch notes: press OPTIONS on the version selector and a scroll unrolls with the build number and what changed =====
 const PATCHNOTES=[
+ {v:'2.13',date:'DEC 2026',fixes:[],added:['The bag is three pages of 4 slots (up, right, down, left); R1 goes to the next page. Anything that no longer fits is sold back for half its price.']},
  {v:'2.12',date:'DEC 2026',fixes:['The updater no longer checks GitHub every time the game starts.'],added:['Updates live in their own panel: press △ on the version selector, then choose CHECK FOR UPDATES.']},
  {v:'2.11',date:'DEC 2026',fixes:['The patch notes could scroll past the end into a blank page, and lines far down never faded in.'],added:['An updater: the version selector checks GitHub for a newer release; on PS4 it downloads and installs it for you (△ to check again).','The version selector has its own music now, instead of the main menu tune.','These patch notes now cover every build of HollowVeil, back to the very first one.']},
  {v:'2.10',date:'DEC 2026',fixes:['Some attacks gave no mana, even when they killed. Every defeat now does.','Home Island text was tiny and hard to read: names, signs and the range score are bigger, on dark plates.','Villagers\' speech bubbles overlapped each other.'],
