@@ -1,10 +1,10 @@
 # PS4 build (OpenOrbis toolchain). Needs: OO_PS4_TOOLCHAIN set, clang + ld.lld on PATH.
-# make -f Makefile.ps4            -> eboot.bin + pkg (IV0000-HLWV00004_00-HOLLOWVEILV22000.pkg)
+# make -f Makefile.ps4            -> eboot.bin + pkg (IV0000-HLWV00001_00-HOLLOWVEILREMAST.pkg)
 TOOLCHAIN  ?= $(OO_PS4_TOOLCHAIN)
-TITLE      := HollowVeil v2.2
-VERSION    := 1.00
-TITLE_ID   := HLWV00004
-CONTENT_ID := IV0000-HLWV00004_00-HOLLOWVEILV22000
+TITLE      := Hollowveil Remastered
+VERSION    := 1.10
+TITLE_ID   := HLWV00001
+CONTENT_ID := IV0000-HLWV00001_00-HOLLOWVEILREMAST
 CC         := clang
 LD         := ld.lld
 TOOLS      := $(TOOLCHAIN)/bin/linux

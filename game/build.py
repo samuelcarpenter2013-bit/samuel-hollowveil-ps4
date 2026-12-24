@@ -26,5 +26,7 @@ canvas{{width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;image-ren
 <body><canvas id="c" width="1920" height="1080"></canvas><script>
 {js}
 </script></body></html>'''
-for name,o in [('HollowVeil.html',order),('HollowVeil-PS4.html',[n for n in order if n!='editor'])]:
+# the console build: no level editor, no Classic, and it keeps the Remastered name
+ps4=[n for n in order if n not in ('editor','classic')];ps4.insert(ps4.index('main'),'remastered')
+for name,o in [('HollowVeil.html',order),('HollowVeil-PS4.html',ps4)]:
     html=page(o);open(f'{D}/{name}','w').write(html);print(name,len(html))
