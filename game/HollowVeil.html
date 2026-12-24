@@ -1337,7 +1337,7 @@ function mapInput(k){if(wTravel)return;if(mapT>4&&(k.mapP||k.backP||k.pauseP)){c
 {const _lc=loadChapter;loadChapter=function(i,keep){if(seen&&CD)saveSeen();_lc(i,keep);loadSeen(i)}}
 
 // ---------------- the overworld: a cursed island, walked node to node ----------------
-const WW=640,WH=320,OY=80;
+const WW=640,WH=440,WH0=320,OY=80;// the bottom part is the Far Isles (islands.js)
 const WN=[[52,128],[148,74],[252,120],[362,78],[470,118],[586,100]].map(([x,y])=>[x,y+OY]);
 const WCTRL=[[96,82],[205,88],[300,70],[418,128],[530,72]].map(([x,y])=>[x,y+OY]);
 // the new lands to the north and south, each reached by a side road
@@ -1400,7 +1400,7 @@ function paintWorldMap(){const S=2,[c,x]=cv(WW*S,WH*S);x.scale(S,S);
  const anvil=(px,py)=>{F(px-2.5,py-3,5,1.4,'#2a2a30');F(px-1,py-1.6,2,1.6,'#2a2a30');F(px-2,py,4,.7,'#1a1a1e')};
  const KIT=[[grave,grave,cross,tree,skull],[rock,tree,rock,skull,tree],[reed,shroom,tree,reed,skull],[rock,anvil,tree,skull,rock],[pillar,grave,pillar,skull,cross],[thorn,thorn,crystal,skull,rock]];
  const placed=[];
- for(let i=0;i<1600&&placed.length<330;i++){const px=8+rnd(i*9.13)*(WW-16),py=14+rnd(i*7.77+2)*(WH-24);
+ for(let i=0;i<1600&&placed.length<330;i++){const px=8+rnd(i*9.13)*(WW-16),py=14+rnd(i*7.77+2)*(WH0-24);
   if(!onLand(px,py,.82)||wet(px,py)||wet(px,py+3)||nearPath(px,py,9)||WN.some(([nx,ny])=>Math.abs(nx-px)<24&&Math.abs(ny-py)<30))continue;
   if(placed.some(([qx,qy])=>Math.abs(qx-px)<7&&Math.abs(qy-py)<6))continue;placed.push([px,py])}
  placed.sort((a,b)=>a[1]-b[1]);
@@ -1486,7 +1486,7 @@ const STOPS=[{s:0,i:0},{s:.5,b:6},{s:.75,b:9,sp:SIDEPTS[0]},{s:1,i:1},{s:1.5,b:1
 let wOff=0,wSpur=null,wCamY=0;
 const posS=s=>s>=WN.length-1?WN[WN.length-1]:bez(Math.floor(s),s-Math.floor(s));
 for(const st of STOPS)if(st.sp){const [ax,ay]=posS(st.s),[bx,by]=st.sp;for(let k=0;k<=1;k+=.04)PATHPTS.push([lerp(ax,bx,k),lerp(ay,by,k)])}
-const stopOpen=(st,top)=>st.i!=null?st.i<=top:bonusOpen(st.b,top);
+const stopOpen=(st,top)=>st.x?st.x.open(top):st.i!=null?st.i<=top:bonusOpen(st.b,top);
 function stopHere(){const i=STOPS.findIndex(st=>CD&&CD.bonus?st.b===CH:st.i===mainOf(CH));return i<0?0:i}
 function worldNode(i,top,C){const [x,y]=WN[i],known=i<=top,here=i==C&&!CD.bonus,done=i<top||i<C,sel=STOPS[wSel].i===i;
  R(x-6,y-1.5,12,4,'rgba(0,0,0,.5)');
@@ -1526,7 +1526,7 @@ function drawWorldMap(){if(!worldPaint)worldPaint=paintWorldMap();
  const tc=clamp(hx-VW/2,0,WW-VW),tcy=clamp(hy-VH*.48,0,WH-VH);wCam=mapT<3?tc:lerp(wCam,tc,.1);wCamY=mapT<3?tcy:lerp(wCamY,tcy,.1);mapT++;
  g.save();g.translate(-Math.round(wCam*4)/4,-Math.round(wCamY*4)/4);
  g.drawImage(worldPaint,0,0,WW,WH);worldLive(top);
- for(let i=0;i<WN.length;i++)worldNode(i,top,C);STOPS.forEach((st,k)=>{if(st.b!=null)bonusNode(st,k,top)});
+ for(let i=0;i<WN.length;i++)worldNode(i,top,C);STOPS.forEach((st,k)=>{if(st.x)isleNode(st,k,top);else if(st.b!=null)bonusNode(st,k,top)});
  drawSpr(HSPR,moving?'run':'idle',moving?(tick>>2)%8:(tick>>4)%4,hx,hy-1+Math.sin(tick/12)*.3,wFace,{sx:.62,sy:.62});
  g.restore();
  const hg=g.createLinearGradient(0,0,0,30);hg.addColorStop(0,'rgba(5,3,9,.95)');hg.addColorStop(1,'rgba(5,3,9,0)');g.fillStyle=hg;g.fillRect(0,0,VW,30);
@@ -1534,7 +1534,8 @@ function drawWorldMap(){if(!worldPaint)worldPaint=paintWorldMap();
  const st=STOPS[wSel],open=stopOpen(st,top),PY=144;
  const pg=g.createLinearGradient(0,PY-10,0,VH);pg.addColorStop(0,'rgba(5,3,9,0)');pg.addColorStop(.35,'rgba(5,3,9,.88)');pg.addColorStop(1,'rgba(5,3,9,.95)');g.fillStyle=pg;g.fillRect(0,PY-10,VW,VH-PY+10);
  let title,line2,line3,here;
- if(st.b!=null){const c=CHAPTERS[st.b],done=CX.bonus.includes(st.b);here=CD.bonus&&CH==st.b;
+ if(st.x){const X=st.x;here=X.here();title=open?X.kind+'  ·  '+X.title:X.kind+'  ·  ? ? ?';line2=!open?(X.lockMsg||'SHROUDED'):(here?'YOU ARE HERE':X.status());line3=open?X.sub:''}
+ else if(st.b!=null){const c=CHAPTERS[st.b],done=CX.bonus.includes(st.b);here=CD.bonus&&CH==st.b;
   const kind=c.side?'REGION':'BONUS TRIAL';title=open?kind+'  ·  '+c.title:kind+'  ·  ? ? ?';
   line2=!open?'SHROUDED  —  FINISH CHAPTER '+CHAPTERS[c.req-1].num+' TO OPEN IT':(here?'YOU ARE HERE':done?'CLEARED':'NOT YET CLEARED')+'   ·   REWARD: '+c.reward;line3=open?c.sub:''}
  else{const c=CHAPTERS[st.i],ba=(c.arenas||[]).find(a=>a.boss);here=st.i==C&&!CD.bonus;
@@ -1544,12 +1545,13 @@ function drawWorldMap(){if(!worldPaint)worldPaint=paintWorldMap();
   line3=open?c.sub:''}
  serif(title,VW/2,PY+5,7.5,open?'#fff7ea':'#8a8098');txt(line2,VW/2,PY+14,here?'#7ff6ff':open?'#e8c87a':'#7a7088','center',4);if(line3)serif(line3,VW/2,PY+23,6,'#c9b9b0','center',true);
  if(wMsgT>0){wMsgT--;txt(wMsg,VW/2,PY-6,'#ff9aa8','center',4)}
- const act=!open?'':here?'RETURN':wConfirm?'PRESS AGAIN TO TRAVEL'+(st.b!=null?'':'  ·  THIS CHAPTER RESTARTS'):'TRAVEL HERE';
+ const act=!open?'':here?'RETURN':wConfirm?'PRESS AGAIN TO TRAVEL'+(st.b!=null||st.x?'':'  ·  THIS CHAPTER RESTARTS'):'TRAVEL HERE';
  txt((padOn?'L1 R1 TABS   ←→ WALK   ✕ ':'Q E TABS   ←→ WALK   SPACE ')+act+(padOn?'   ○ RESUME':'   ESC RESUME'),VW/2,VH-1.5,wConfirm?'#ffd27a':'#7a7088','center',3.5)}
 
 function worldInput(k,top){if(wTravel)return;
- if(k.lP||k.rP){const n=wSel+(k.rP?1:-1);if(n<0||n>=STOPS.length)return;if(!stopOpen(STOPS[n],top)){wMsg='THE CURSE HIDES THAT ROAD';wMsgT=90;sfx('deny');return}wSel=n;wConfirm=0;sfx('menu');return}
- if(k.okP||k.jumpP){const st=STOPS[wSel];if(!stopOpen(st,top))return;const here=st.b!=null?(CD.bonus&&CH==st.b):(st.i==curMain()&&!CD.bonus);
+ if(k.lP||k.rP){const dir=k.rP?1:-1;let n=wSel+dir;while(n>=0&&n<STOPS.length&&STOPS[n].x&&!stopOpen(STOPS[n],top))n+=dir;if(n<0||n>=STOPS.length)return;if(!stopOpen(STOPS[n],top)){wMsg='THE CURSE HIDES THAT ROAD';wMsgT=90;sfx('deny');return}wSel=n;wConfirm=0;sfx('menu');return}
+ if(k.okP||k.jumpP){const st=STOPS[wSel];if(!stopOpen(st,top))return;
+  if(st.x){const X=st.x;if(X.here()){closeMap();return}if(!wConfirm){wConfirm=1;sfx('menu');return}wTravel=true;saveSeen();sfx('select');state='trans';X.go();setTimeout(()=>{wTravel=false},1500);return}const here=st.b!=null?(CD.bonus&&CH==st.b):(st.i==curMain()&&!CD.bonus);
   if(here){closeMap();return}if(!wConfirm){wConfirm=1;sfx('menu');return}
   wTravel=true;saveSeen();sfx('select');const i=st.b!=null?st.b:st.i;state='trans';startChapter(i,false);setTimeout(()=>{wTravel=false},1500)}}
 
@@ -2182,14 +2184,19 @@ function drawTitleScreen(){drawTitleBG();const t=tick;
  else if(sub=='files'){drawFiles();return}
  else if(sub=='set'){R(0,0,VW,VH,'rgba(4,2,8,.6)');serif('SETTINGS',VW/2,18,10,'#fff7ea');drawSettings(30);return}
  else{const items=menuItems(),y0=SUBHEAD[sub]?86:80;if(SUBHEAD[sub])txt(SUBHEAD[sub],34,76,'#e8c87a','left',4.2);
-  items.forEach(([l,id],i)=>{const y=y0+i*12.5,on=i==menuSel;
+  // long lists scroll: a window of rows that follows the highlight, with arrows when there is more
+  const NV=Math.min(items.length,SUBHEAD[sub]?6:7),off=clamp(menuSel-Math.floor(NV/2),0,items.length-NV);
+  if(off>0){g.fillStyle='#ffd27a';const b=Math.sin(t/10)*.8;g.beginPath();g.moveTo(110,y0-13-b);g.lineTo(114,y0-9-b);g.lineTo(106,y0-9-b);g.fill()}
+  if(off+NV<items.length){g.fillStyle='#ffd27a';const b=Math.sin(t/10)*.8,yb=y0+NV*12.5-6;g.beginPath();g.moveTo(110,yb+4+b);g.lineTo(114,yb+b);g.lineTo(106,yb+b);g.fill()}
+  if(items.length>NV)txt((menuSel+1)+' / '+items.length,196,y0-11,'#8a7a90','right',3.4);
+  items.forEach(([l,id],i)=>{if(i<off||i>=off+NV)return;const y=y0+(i-off)*12.5,on=i==menuSel;
    if(on){const sg=g.createLinearGradient(26,0,196,0);sg.addColorStop(0,'rgba(192,40,74,.8)');sg.addColorStop(1,'rgba(122,26,160,0)');g.fillStyle=sg;g.fillRect(26,y-8.5,170,12);R(26,y-8.5,1.5,12,'#ffd27a');
     g.fillStyle='#ffd27a';g.beginPath();const b=Math.sin(t/8)*.8;g.moveTo(34+b,y-5.5);g.lineTo(37+b,y-2.5);g.lineTo(34+b,y+.5);g.lineTo(31+b,y-2.5);g.fill()}
    serif(l,42,y,on?8.5:7.2,on?'#ffffff':'#b8a8b0','left')});
   const it=items[menuSel],s=loadSave();let d=MENUDESC[it&&it[1]]||'';
   if(it&&it[1]=='cont'&&s)d='Chapter '+CHAPTERS[s.ch].num+'  ·  '+CHAPTERS[s.ch].title.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
   if(it&&/^ch\d/.test(it[1]))d=CHAPTERS[+it[1].slice(2)].sub;if(it&&/^b\d/.test(it[1])){const c=CHAPTERS[+it[1].slice(1)];d=c.sub+(CX.bonus.includes(+it[1].slice(1))?'  ·  cleared':'')}
-  serif(d,34,y0+items.length*12.5+4,5.8,'#c9b9b0','left',true);
+  serif(d,34,y0+NV*12.5+4+(off+NV<items.length?3:0),5.8,'#c9b9b0','left',true);
   if(sub=='main'&&s){s.ch=s.ch||0;const X=200,Y=136,W=112,Hh=30;R(X,Y,W,Hh,'rgba(6,3,10,.78)');R(X,Y,W,.6,'rgba(201,164,106,.6)');
    txt('FILE '+(SLOT+1)+'  ·  LAST PLAYED',X+5,Y+7,'#e8c87a','left',3.6);drawBadges(CX.tags,X+W-7,Y+6,.9);serif(CHAPTERS[s.ch].title,X+5,Y+16,6,'#fff7ea','left');
    wheelIds().forEach((id,i)=>{const has=CX.powers.includes(id),x=X+9+i*12,y=Y+24;g.globalAlpha=has?1:.25;sigil(id,x,y,.55,has?null:'#8a8098');g.globalAlpha=1});
@@ -3596,7 +3603,7 @@ const WILDS_DEF=[
   ['A BOOK WITH EVERY PAGE TORN OUT BUT ONE. IT READS: "STILL HERE."','THE SHELVES ARE NUMBERED. THE NUMBERS COUNT DOWN.'],'THE READER COMES']];
 const WILDS0=CHAPTERS.length;
 WILDS_DEF.forEach(([title,sub,theme,music,seed,seg,intro,lore,label])=>{
- const ch={num:'❖',title,sub,theme,music,w:ARC_W+40,h:ARC_H,bonus:1,req:0,hints:[],lore,intro,after:[],arenas:[],
+ const ch={num:'◇',title,sub,theme,music,w:ARC_W+40,h:ARC_H,bonus:1,req:0,hints:[],lore,intro,after:[],arenas:[],
   build(m){const self=this;self.arenas=[];
    self.route=arcLay(m,seed,seg,self.w,{len:64,lay(m,x,gy,route,ground){
     // a breather, the arena, then the gate
@@ -3611,6 +3618,97 @@ WILDS_DEF.forEach(([title,sub,theme,music,seed,seg,intro,lore,label])=>{
 // the generator places 'r' stones only in the arena breather; add the first near the start
 {const _b=buildMap;buildMap=function(cd){const g=_b(cd);if(cd.bonus&&cd.req===0&&cd.lore&&cd.lore.length>1){for(let y=1;y<cd.h-1;y++)if(g[y][13]=='.'&&g[y+1][13]=='#'){g[y][13]='r';break}}return g}}
 TOTAL_CHESTS=0;for(const c of CHAPTERS){if(c.edit||c.mode)continue;const mm=buildMap(c);for(const r of mm)for(const ch of r)if(ch=='H')TOTAL_CHESTS++}
+
+// ===== THE FAR ISLES: every extra has its own island on the world map =====
+// South of the old kingdom the sea goes on, and each extra is an island in it: Infinite Arcade's endless tower,
+// the Boss Rush colosseum, the Survival fort, the Level Builder's workshop, the six lands of the Wilds and, once
+// it is open, the pale shore Beyond the Door. They join the road as stops (ferry lines run out to them), you walk
+// to them with left/right like any other stop, and travel there with ✕ twice.
+const ISLE_Y=[372,404];
+const ISLES=[
+ {k:'arcade',kind:'ENDLESS',title:'INFINITE ARCADE',sub:'The land goes on for as long as you do',col:'#7ff6ff',
+  open:()=>true,here:()=>CD&&CD.mode=='arcade',status:()=>bestOf('arcade')?'BEST SCORE '+bestOf('arcade'):'NO RUN YET',go:()=>arcStart()},
+ {k:'rush',kind:'TRIAL',title:'BOSS RUSH',sub:'Every guardian, one after another',col:'#ff6a7a',
+  open:()=>true,here:()=>CD&&CD.mode=='rush',status:()=>bestOf('rush')?'BEST TIME '+bestOf('rush')+'S':'NO RUN YET',go:()=>startMode('rush')},
+ {k:'surv',kind:'TRIAL',title:'ENDLESS SURVIVAL',sub:'How long can you hold the line?',col:'#ffb347',
+  open:()=>true,here:()=>CD&&CD.mode=='surv',status:()=>bestOf('surv')?'BEST '+bestOf('surv')+' WAVES':'NO RUN YET',go:()=>startMode('surv')},
+ {k:'builder',kind:'WORKSHOP',title:'LEVEL BUILDER',sub:'Paint a level, then play it',col:'#ffd27a',
+  open:()=>true,here:()=>CD&&CD.edit,status:()=>'MAKE YOUR OWN LEVELS',go:()=>{if(typeof openEditor=='function')openEditor()}},
+ ...WILDS_DEF.map((w,i)=>({k:'wild'+i,wild:i,kind:'THE WILDS',title:w[0],sub:w[1],col:['#ff8a3a','#5fd8c8','#d8b060','#e8e0d0','#e8f4ff','#b070ff'][i],b:WILDS0+i,
+  open:()=>true,here:()=>CD&&CD.bonus&&CH==WILDS0+i,status:()=>CX.bonus.includes(WILDS0+i)?'CLEARED':'NOT YET CLEARED',go:()=>startChapter(WILDS0+i,false)})),
+ {k:'beyond',kind:'BEYOND THE DOOR',title:'THE PALE SHORE',sub:'Three chapters, after the end',col:'#e8f0ff',
+  open:()=>beyondOpen(),here:()=>CD&&CD.post,status:()=>CX.ended2?'THE TALE IS WHOLE':'THE LAST STORY',lockMsg:'SHROUDED  —  FINISH THE STORY TO OPEN IT',go:()=>{CX.beyond=true;saveX();startChapter(POST0,false)}}];
+// place them in a scattered row and hang each off the nearest point of the road
+ISLES.forEach((I,i)=>{I.x=40+i*(WW-80)/(ISLES.length-1);I.y=ISLE_Y[i%2]+((i*37)%9)-4;
+ let best=0,bd=1e9;for(let s=0;s<=WN.length-1;s+=.01){const [px]=posS(s),d=Math.abs(px-I.x);if(d<bd){bd=d;best=s}}
+ const st={s:Math.min(WN.length-1-.001,best+.0007*i+.0003),sp:[I.x,I.y-6],x:I};if(I.b!=null)st.b=I.b;STOPS.push(st);
+ const [ax,ay]=posS(st.s);for(let k=0;k<=1;k+=.03)PATHPTS.push([lerp(ax,I.x,k),lerp(ay,I.y-6,k)])});
+STOPS.sort((a,b)=>a.s-b.s);
+// ---- painting the islands, once, into the map ----
+function isleLand(x,I,dy=0){const r=I.rx||24;x.beginPath();for(const [ox,oy,a,b] of [[0,0,r,r*.42],[-r*.5,r*.08,r*.55,r*.36],[r*.55,-r*.04,r*.5,r*.34],[r*.1,-r*.18,r*.5,r*.3]]){x.moveTo(I.x+ox+a,I.y+oy+dy);x.ellipse(I.x+ox,I.y+oy+dy,a,b,0,0,7)}}
+function paintIsle(x,I){const cx=I.x,cy=I.y,F=(px,py,w,h,c)=>{x.fillStyle=c;x.fillRect(px,py,w,h)};
+ const top={arcade:'#1c2a3a',rush:'#3a2026',surv:'#3a2a1c',builder:'#2e2a22',beyond:'#4a5262'}[I.k]||['#3a3434','#1c3a38','#3a3424','#3a3a40','#3e4656','#241a36'][I.wild];
+ // a soft reflection in the sea, the cliff, then the top
+ x.save();x.globalAlpha=.18;x.fillStyle=I.col;x.beginPath();x.ellipse(cx,cy+12,30,6,0,0,7);x.fill();x.restore();
+ isleLand(x,I,8);x.fillStyle='#06040a';x.fill();isleLand(x,I,5);x.fillStyle=mix(top,'#000000',.55);x.fill();
+ x.save();isleLand(x,I,5);x.clip();for(let i=0;i<40;i++)F(cx-28+rnd(i*3.3+cx)*56,cy+rnd(i*5.1+cy)*10,.5,1+rnd(i)*3,mix(top,'#000000',.75));x.restore();
+ isleLand(x,I);x.fillStyle=top;x.fill();isleLand(x,I,.8);x.strokeStyle='rgba(255,255,255,.08)';x.lineWidth=.6;x.stroke();
+ x.save();isleLand(x,I);x.clip();for(let i=0;i<26;i++){const px=cx-26+rnd(i*7.7+cy)*52,py=cy-8+rnd(i*2.3+cx)*14;F(px,py,1,.6,mix(top,'#ffffff',.12))}x.restore();
+ const L=(x0,y0,x1,y1,c,w=.6)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(x0,y0);x.lineTo(x1,y1);x.stroke()};
+ switch(I.k){
+ case 'arcade':{// an endless tower: rings narrowing upward, a stair winding round, neon at the crown
+  for(let k=0;k<7;k++){const w=14-k*1.6,y=cy-2-k*4.2;F(cx-w/2,y-4,w,4.2,k%2?'#22344a':'#1a2a3c');F(cx-w/2,y-4,w,.6,'#3a5a7a');F(cx-w/2+1,y-2.6,1,1.2,'#7ff6ff')}
+  for(let k=0;k<12;k++){const a=k*.9,y=cy-2-k*2.4,w=14-k*.8;F(cx+Math.cos(a)*w/2-.6,y,1.2,.8,'#9ab8d8')}
+  x.save();x.globalCompositeOperation='lighter';x.fillStyle='rgba(127,246,255,.5)';x.beginPath();x.ellipse(cx,cy-33,6,2,0,0,7);x.fill();x.fillStyle='rgba(255,74,160,.35)';x.beginPath();x.ellipse(cx,cy-36,4,1.4,0,0,7);x.fill();x.restore();
+  F(cx-.5,cy-40,1,5,'#7ff6ff');break}
+ case 'rush':{// a colosseum ringed with six guardians' banners
+  x.fillStyle='#5a3a3a';x.beginPath();x.ellipse(cx,cy-3,15,7,0,0,7);x.fill();x.fillStyle='#2a1418';x.beginPath();x.ellipse(cx,cy-3,10,4.5,0,0,7);x.fill();
+  for(let k=0;k<10;k++){const a=Math.PI+k*Math.PI/9,ax=cx+Math.cos(a)*13,ay=cy-3+Math.sin(a)*6;F(ax-.6,ay-1,1.2,2,'#140a0c')}
+  F(cx-15,cy-5,30,1,'#7a5050');
+  ['#ffd27a','#ff8a3a','#ff4a5e','#5fd8c8','#e8e8ff','#8a4aff'].forEach((c,k)=>{const a=Math.PI*1.08+k*.17*Math.PI,bx=cx+Math.cos(a)*17,by=cy-3+Math.sin(a)*8;F(bx,by-9,.6,9,'#2a1a1a');F(bx+.6,by-9,3,2.4,c)});break}
+ case 'surv':{// a walled fort with braziers on its towers
+  F(cx-13,cy-9,26,9,'#4a3a2a');for(let k=0;k<7;k++)F(cx-13+k*4,cy-11,2.4,2,'#4a3a2a');F(cx-15,cy-14,5,14,'#5a4630');F(cx+10,cy-14,5,14,'#5a4630');F(cx-2.5,cy-6,5,6,'#140c08');
+  for(const bx of [cx-12.5,cx+12.5]){F(bx-1,cy-16,2,2,'#2a1a10');x.save();x.globalCompositeOperation='lighter';x.fillStyle='rgba(255,140,60,.55)';x.beginPath();x.arc(bx,cy-17.5,2.4,0,7);x.fill();x.restore();F(bx-.5,cy-18.5,1,1.6,'#ffd27a')}break}
+ case 'builder':{// a workshop under scaffolding, a crane and a stack of fresh blocks
+  F(cx-8,cy-10,14,10,'#4a3e2c');F(cx-9,cy-12,16,2,'#6a5a3c');F(cx-3,cy-6,3,6,'#1a140c');
+  for(let k=0;k<4;k++){L(cx+8+k*3,cy,cx+8+k*3,cy-14,'#a08860');}for(let k=0;k<4;k++)L(cx+8,cy-k*3.5,cx+17,cy-k*3.5,'#a08860');L(cx+8,cy,cx+17,cy-14,'#806848');
+  L(cx-12,cy,cx-12,cy-20,'#c8a060',.9);L(cx-12,cy-20,cx+4,cy-20,'#c8a060',.9);L(cx+2,cy-20,cx+2,cy-15,'#c8c0b0',.4);F(cx+.5,cy-15,3,3,'#7a6a9a');
+  F(cx-20,cy-4,4,4,'#5a5a7a');F(cx-16,cy-4,4,4,'#7a5a3a');F(cx-18,cy-8,4,4,'#3a6a5a');break}
+ case 'beyond':{// the pale shore and its small, plain door
+  F(cx-20,cy-1,40,2,'#c8d0e0');for(let k=0;k<5;k++)F(cx-18+k*8,cy-3,4,.6,'rgba(255,255,255,.3)');
+  F(cx-4,cy-13,8,12,'#120820');F(cx-4,cy-13,8,1,'#d8c8ff');x.save();x.globalCompositeOperation='lighter';x.fillStyle='rgba(255,240,200,.45)';x.beginPath();x.ellipse(cx,cy-6,7,9,0,0,7);x.fill();x.restore();F(cx+1.5,cy-7,1,1,'#fff0c8');break}
+ default:{const w=I.wild;
+  if(w==0){// the ashen fields: dead trees, ash and embers
+   for(let k=0;k<4;k++){const tx=cx-14+k*9,th=7+((k*5)%4);L(tx,cy,tx,cy-th,'#1a1414',.9);L(tx,cy-th+2,tx+3,cy-th-1,'#1a1414',.6);L(tx,cy-th+3,tx-2,cy-th,'#1a1414',.5)}
+   x.save();x.globalCompositeOperation='lighter';for(let k=0;k<10;k++){x.fillStyle='rgba(255,120,40,.7)';x.fillRect(cx-18+rnd(k*3)*36,cy-12+rnd(k*7)*12,.8,.8)}x.restore()}
+  else if(w==1){// the glass marsh: a still mirror pool and reeds
+   x.fillStyle='#3a8a88';x.beginPath();x.ellipse(cx+2,cy-1,13,4,0,0,7);x.fill();x.fillStyle='rgba(255,255,255,.35)';x.fillRect(cx-4,cy-2,8,.6);
+   for(let k=0;k<9;k++){const rx=cx-20+k*5;L(rx,cy+1,rx+.5,cy-6-(k%3)*2,'#5a8a5a',.6);F(rx-.3,cy-7-(k%3)*2,1,2,'#6a4a2a')}}
+  else if(w==2){// the bell gardens: old bells full of flowers
+   for(let k=0;k<3;k++){const bx=cx-12+k*12,by=cy-2;x.fillStyle='#8a6a2a';x.beginPath();x.moveTo(bx-4,by);x.quadraticCurveTo(bx-4,by-8,bx,by-8);x.quadraticCurveTo(bx+4,by-8,bx+4,by);x.fill();x.fillStyle='#5fb8a0';x.fillRect(bx-4,by-1,8,1);
+    for(let f=0;f<3;f++)F(bx-2+f*2,by-9-(f%2),1.2,1.2,['#ff8aa8','#fff0b0','#c8a0ff'][f])}}
+  else if(w==3){// the bone steps: a pale stair climbing to a candle
+   for(let k=0;k<6;k++)F(cx-14+k*4,cy-2-k*2.4,5,2.4,k%2?'#e8e0d0':'#d0c8b8');F(cx+9.5,cy-18,1,3,'#e8dcc0');F(cx+9.7,cy-19.2,.6,1,'#ffd27a');
+   for(let k=0;k<3;k++)F(cx-16+k*3,cy-1,2,1.4,'#e8e0d0')}
+  else if(w==4){// the white descent: a snowy peak
+   x.fillStyle='#8a9ab0';x.beginPath();x.moveTo(cx-18,cy);x.lineTo(cx-2,cy-20);x.lineTo(cx+14,cy);x.fill();x.fillStyle='#f4f8ff';x.beginPath();x.moveTo(cx-7,cy-11);x.lineTo(cx-2,cy-20);x.lineTo(cx+3,cy-11);x.lineTo(cx,cy-12.5);x.lineTo(cx-3,cy-10.5);x.fill();
+   for(let k=0;k<6;k++)F(cx-20+rnd(k*9)*40,cy-2+rnd(k)*3,1.2,.8,'#ffffff')}
+  else{// the starless stacks: bookshelves standing in the dark
+   for(let k=0;k<4;k++){const sx=cx-16+k*8,sh=10+(k%2)*5;F(sx,cy-sh,6,sh,'#2a1a3a');for(let r=0;r<sh/3-1;r++)for(let b=0;b<3;b++)F(sx+.8+b*1.7,cy-sh+1+r*3,1.2,2.2,['#7a2a3a','#2a4a6a','#6a5a2a'][(k+r+b)%3])}}}}}
+{const _pw=paintWorldMap;paintWorldMap=function(){const c=_pw(),x=c.getContext('2d');x.save();x.setTransform(2,0,0,2,0,0);
+ // a few wave lines and the name of the sea
+ for(let i=0;i<160;i++){const px=rnd(i*2.7+3)*WW,py=330+rnd(i*4.9)*(WH-335);x.fillStyle=`rgba(110,70,160,${.05+rnd(i)*.1})`;x.fillRect(px,py,3+rnd(i+2)*5,.5)}
+ x.globalAlpha=.35;x.font='italic 600 9px '+FSERIF;x.textAlign='center';x.fillStyle='#c8b8e8';x.fillText('T H E   F A R   I S L E S',WW/2,346);x.globalAlpha=1;
+ for(const I of ISLES)paintIsle(x,I);x.restore();return c}}
+// ---- live parts: names, locks, where you are ----
+function isleNode(st,k,top){const I=st.x,open=I.open(top),here=I.here(),t=tick,x=I.x,y=I.y;
+ if(!open){const fg=g.createRadialGradient(x,y-8,4,x,y-8,34);fg.addColorStop(0,'rgba(6,3,10,.92)');fg.addColorStop(1,'rgba(6,3,10,0)');g.fillStyle=fg;g.fillRect(x-40,y-44,80,70);
+  R(x-3.5,y-10,7,.8,'#6a6070');R(x-1.5,y-9,3,2.5,'#8a8090')}
+ else{g.globalAlpha=.25+.12*Math.sin(t/14+k);glow(x,y-10,18,I.col,.6);g.globalAlpha=1}
+ if(here){g.globalAlpha=.3+.2*Math.sin(t/8);g.fillStyle=I.col;g.beginPath();g.ellipse(x,y-6,12,5,0,0,7);g.fill();g.globalAlpha=1}
+ if(I.wild!=null&&CX.bonus.includes(I.b))txt('✦',x+18,y-12,'#ffd27a','center',4);
+ if(STOPS[wSel]===st)selMark(x,y-6);
+ txt(open?I.title:'? ? ?',x,y+16,open?mix(I.col,'#ffffff',.4):'#5a5068','center',3.2)}
 
 function CLASSIC_BOOT(document,requestAnimationFrame,AudioContext,CLS){let onkeydown,onkeyup,onpointerdown,onblur;
 
@@ -7255,7 +7353,7 @@ const VERSIONS=[
  {id:'classic',name:'CLASSIC',tag:'THE ORIGINAL',lines:['Where it all began.','Four chapters of','pure pixel platforming.']},
  {id:'newest',name:'NEWEST',tag:'VERSION 2.3  ·  RECOMMENDED',lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
  {id:'remastered',name:'REMASTERED',tag:'VERSION 1.3',lines:['The remaster as','it first shipped.','Forms, co-op, bosses.']}];
-const COLLECTION_BUILD='1.05';// shown on the selector, so you can tell which build is installed
+const COLLECTION_BUILD='1.06';// shown on the selector, so you can tell which build is installed
 let VS={sel:1,t:0,go:null,booted:false};
 try{const v=localStorage.getItem('hollowveil-version');const i=VERSIONS.findIndex(q=>q.id==v);if(i>=0)VS.sel=i}catch(e){}
 function versionsOpen(){state='versions';VS.t=0;VS.go=null;fadeA=1;fadeTo=0;songName='';if(AC)playSong('title')}

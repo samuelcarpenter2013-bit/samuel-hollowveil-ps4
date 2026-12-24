@@ -22,7 +22,7 @@ const WILDS_DEF=[
   ['A BOOK WITH EVERY PAGE TORN OUT BUT ONE. IT READS: "STILL HERE."','THE SHELVES ARE NUMBERED. THE NUMBERS COUNT DOWN.'],'THE READER COMES']];
 const WILDS0=CHAPTERS.length;
 WILDS_DEF.forEach(([title,sub,theme,music,seed,seg,intro,lore,label])=>{
- const ch={num:'❖',title,sub,theme,music,w:ARC_W+40,h:ARC_H,bonus:1,req:0,hints:[],lore,intro,after:[],arenas:[],
+ const ch={num:'◇',title,sub,theme,music,w:ARC_W+40,h:ARC_H,bonus:1,req:0,hints:[],lore,intro,after:[],arenas:[],
   build(m){const self=this;self.arenas=[];
    self.route=arcLay(m,seed,seg,self.w,{len:64,lay(m,x,gy,route,ground){
     // a breather, the arena, then the gate

@@ -57,3 +57,4 @@ Branch `wip-editor-and-story`. `main` is unchanged and still has the last PS4 fi
 - Release v1.04 on GitHub: PS4 pkg, Mac zip, cover/icon, screenshots, SHA256SUMS.
 - Releases: push a tag vX.YY -> the 'Publish release' job in build.yml publishes the PS4 pkg, the Mac app (mac/HollowVeil.app + game/HollowVeil.html), release/media/* and release/notes/<tag>.md. Write the notes file before tagging.
 - 1.05: removed coop.js's small in-world wheel ring for players 2-4 (the full-size drawWheel covers everyone); COLLECTION_BUILD shown on the selector. Keep COLLECTION_BUILD, Makefile.ps4 VERSION and release/notes/<tag>.md in step.
+- 1.06: Far Isles (game/src/islands.js: ISLES become STOPS with .x; worldmap.js WH 320->440, old decorations use WH0; stopOpen/draw/panel/travel handle st.x; shrouded islands are skipped by left/right). Menus with many entries scroll (title.js NV window).

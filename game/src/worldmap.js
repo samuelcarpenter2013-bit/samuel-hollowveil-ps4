@@ -1,5 +1,5 @@
 // ---------------- the overworld: a cursed island, walked node to node ----------------
-const WW=640,WH=320,OY=80;
+const WW=640,WH=440,WH0=320,OY=80;// the bottom part is the Far Isles (islands.js)
 const WN=[[52,128],[148,74],[252,120],[362,78],[470,118],[586,100]].map(([x,y])=>[x,y+OY]);
 const WCTRL=[[96,82],[205,88],[300,70],[418,128],[530,72]].map(([x,y])=>[x,y+OY]);
 // the new lands to the north and south, each reached by a side road
@@ -62,7 +62,7 @@ function paintWorldMap(){const S=2,[c,x]=cv(WW*S,WH*S);x.scale(S,S);
  const anvil=(px,py)=>{F(px-2.5,py-3,5,1.4,'#2a2a30');F(px-1,py-1.6,2,1.6,'#2a2a30');F(px-2,py,4,.7,'#1a1a1e')};
  const KIT=[[grave,grave,cross,tree,skull],[rock,tree,rock,skull,tree],[reed,shroom,tree,reed,skull],[rock,anvil,tree,skull,rock],[pillar,grave,pillar,skull,cross],[thorn,thorn,crystal,skull,rock]];
  const placed=[];
- for(let i=0;i<1600&&placed.length<330;i++){const px=8+rnd(i*9.13)*(WW-16),py=14+rnd(i*7.77+2)*(WH-24);
+ for(let i=0;i<1600&&placed.length<330;i++){const px=8+rnd(i*9.13)*(WW-16),py=14+rnd(i*7.77+2)*(WH0-24);
   if(!onLand(px,py,.82)||wet(px,py)||wet(px,py+3)||nearPath(px,py,9)||WN.some(([nx,ny])=>Math.abs(nx-px)<24&&Math.abs(ny-py)<30))continue;
   if(placed.some(([qx,qy])=>Math.abs(qx-px)<7&&Math.abs(qy-py)<6))continue;placed.push([px,py])}
  placed.sort((a,b)=>a[1]-b[1]);
@@ -148,7 +148,7 @@ const STOPS=[{s:0,i:0},{s:.5,b:6},{s:.75,b:9,sp:SIDEPTS[0]},{s:1,i:1},{s:1.5,b:1
 let wOff=0,wSpur=null,wCamY=0;
 const posS=s=>s>=WN.length-1?WN[WN.length-1]:bez(Math.floor(s),s-Math.floor(s));
 for(const st of STOPS)if(st.sp){const [ax,ay]=posS(st.s),[bx,by]=st.sp;for(let k=0;k<=1;k+=.04)PATHPTS.push([lerp(ax,bx,k),lerp(ay,by,k)])}
-const stopOpen=(st,top)=>st.i!=null?st.i<=top:bonusOpen(st.b,top);
+const stopOpen=(st,top)=>st.x?st.x.open(top):st.i!=null?st.i<=top:bonusOpen(st.b,top);
 function stopHere(){const i=STOPS.findIndex(st=>CD&&CD.bonus?st.b===CH:st.i===mainOf(CH));return i<0?0:i}
 function worldNode(i,top,C){const [x,y]=WN[i],known=i<=top,here=i==C&&!CD.bonus,done=i<top||i<C,sel=STOPS[wSel].i===i;
  R(x-6,y-1.5,12,4,'rgba(0,0,0,.5)');
@@ -188,7 +188,7 @@ function drawWorldMap(){if(!worldPaint)worldPaint=paintWorldMap();
  const tc=clamp(hx-VW/2,0,WW-VW),tcy=clamp(hy-VH*.48,0,WH-VH);wCam=mapT<3?tc:lerp(wCam,tc,.1);wCamY=mapT<3?tcy:lerp(wCamY,tcy,.1);mapT++;
  g.save();g.translate(-Math.round(wCam*4)/4,-Math.round(wCamY*4)/4);
  g.drawImage(worldPaint,0,0,WW,WH);worldLive(top);
- for(let i=0;i<WN.length;i++)worldNode(i,top,C);STOPS.forEach((st,k)=>{if(st.b!=null)bonusNode(st,k,top)});
+ for(let i=0;i<WN.length;i++)worldNode(i,top,C);STOPS.forEach((st,k)=>{if(st.x)isleNode(st,k,top);else if(st.b!=null)bonusNode(st,k,top)});
  drawSpr(HSPR,moving?'run':'idle',moving?(tick>>2)%8:(tick>>4)%4,hx,hy-1+Math.sin(tick/12)*.3,wFace,{sx:.62,sy:.62});
  g.restore();
  const hg=g.createLinearGradient(0,0,0,30);hg.addColorStop(0,'rgba(5,3,9,.95)');hg.addColorStop(1,'rgba(5,3,9,0)');g.fillStyle=hg;g.fillRect(0,0,VW,30);
@@ -196,7 +196,8 @@ function drawWorldMap(){if(!worldPaint)worldPaint=paintWorldMap();
  const st=STOPS[wSel],open=stopOpen(st,top),PY=144;
  const pg=g.createLinearGradient(0,PY-10,0,VH);pg.addColorStop(0,'rgba(5,3,9,0)');pg.addColorStop(.35,'rgba(5,3,9,.88)');pg.addColorStop(1,'rgba(5,3,9,.95)');g.fillStyle=pg;g.fillRect(0,PY-10,VW,VH-PY+10);
  let title,line2,line3,here;
- if(st.b!=null){const c=CHAPTERS[st.b],done=CX.bonus.includes(st.b);here=CD.bonus&&CH==st.b;
+ if(st.x){const X=st.x;here=X.here();title=open?X.kind+'  ·  '+X.title:X.kind+'  ·  ? ? ?';line2=!open?(X.lockMsg||'SHROUDED'):(here?'YOU ARE HERE':X.status());line3=open?X.sub:''}
+ else if(st.b!=null){const c=CHAPTERS[st.b],done=CX.bonus.includes(st.b);here=CD.bonus&&CH==st.b;
   const kind=c.side?'REGION':'BONUS TRIAL';title=open?kind+'  ·  '+c.title:kind+'  ·  ? ? ?';
   line2=!open?'SHROUDED  —  FINISH CHAPTER '+CHAPTERS[c.req-1].num+' TO OPEN IT':(here?'YOU ARE HERE':done?'CLEARED':'NOT YET CLEARED')+'   ·   REWARD: '+c.reward;line3=open?c.sub:''}
  else{const c=CHAPTERS[st.i],ba=(c.arenas||[]).find(a=>a.boss);here=st.i==C&&!CD.bonus;
@@ -206,11 +207,12 @@ function drawWorldMap(){if(!worldPaint)worldPaint=paintWorldMap();
   line3=open?c.sub:''}
  serif(title,VW/2,PY+5,7.5,open?'#fff7ea':'#8a8098');txt(line2,VW/2,PY+14,here?'#7ff6ff':open?'#e8c87a':'#7a7088','center',4);if(line3)serif(line3,VW/2,PY+23,6,'#c9b9b0','center',true);
  if(wMsgT>0){wMsgT--;txt(wMsg,VW/2,PY-6,'#ff9aa8','center',4)}
- const act=!open?'':here?'RETURN':wConfirm?'PRESS AGAIN TO TRAVEL'+(st.b!=null?'':'  ·  THIS CHAPTER RESTARTS'):'TRAVEL HERE';
+ const act=!open?'':here?'RETURN':wConfirm?'PRESS AGAIN TO TRAVEL'+(st.b!=null||st.x?'':'  ·  THIS CHAPTER RESTARTS'):'TRAVEL HERE';
  txt((padOn?'L1 R1 TABS   ←→ WALK   ✕ ':'Q E TABS   ←→ WALK   SPACE ')+act+(padOn?'   ○ RESUME':'   ESC RESUME'),VW/2,VH-1.5,wConfirm?'#ffd27a':'#7a7088','center',3.5)}
 
 function worldInput(k,top){if(wTravel)return;
- if(k.lP||k.rP){const n=wSel+(k.rP?1:-1);if(n<0||n>=STOPS.length)return;if(!stopOpen(STOPS[n],top)){wMsg='THE CURSE HIDES THAT ROAD';wMsgT=90;sfx('deny');return}wSel=n;wConfirm=0;sfx('menu');return}
- if(k.okP||k.jumpP){const st=STOPS[wSel];if(!stopOpen(st,top))return;const here=st.b!=null?(CD.bonus&&CH==st.b):(st.i==curMain()&&!CD.bonus);
+ if(k.lP||k.rP){const dir=k.rP?1:-1;let n=wSel+dir;while(n>=0&&n<STOPS.length&&STOPS[n].x&&!stopOpen(STOPS[n],top))n+=dir;if(n<0||n>=STOPS.length)return;if(!stopOpen(STOPS[n],top)){wMsg='THE CURSE HIDES THAT ROAD';wMsgT=90;sfx('deny');return}wSel=n;wConfirm=0;sfx('menu');return}
+ if(k.okP||k.jumpP){const st=STOPS[wSel];if(!stopOpen(st,top))return;
+  if(st.x){const X=st.x;if(X.here()){closeMap();return}if(!wConfirm){wConfirm=1;sfx('menu');return}wTravel=true;saveSeen();sfx('select');state='trans';X.go();setTimeout(()=>{wTravel=false},1500);return}const here=st.b!=null?(CD.bonus&&CH==st.b):(st.i==curMain()&&!CD.bonus);
   if(here){closeMap();return}if(!wConfirm){wConfirm=1;sfx('menu');return}
   wTravel=true;saveSeen();sfx('select');const i=st.b!=null?st.b:st.i;state='trans';startChapter(i,false);setTimeout(()=>{wTravel=false},1500)}}
