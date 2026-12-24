@@ -121,6 +121,23 @@ static JSValue n_stats(JSContext* ctx, JSValueConst t, int argc, JSValueConst* a
     { extern int hvr_rumbles; JS_SetPropertyStr(ctx, o, "rumbles", JS_NewInt32(ctx, hvr_rumbles)); }
     return o;
 }
+static JSValue n_net_start(JSContext* ctx, JSValueConst t, int argc, JSValueConst* argv) {
+    const char* u = JS_ToCString(ctx, argv[0]); const char* p = argc > 1 ? JS_ToCString(ctx, argv[1]) : NULL;
+    int r = u ? plat_net_start(u, p ? p : "") : -1; JS_FreeCString(ctx, u); if (p) JS_FreeCString(ctx, p); return JS_NewInt32(ctx, r);
+}
+static JSValue n_net_poll(JSContext* ctx, JSValueConst t, int argc, JSValueConst* argv) {
+    int st, err; long long got, total; const char* text; plat_net_poll(&st, &got, &total, &err, &text);
+    JSValue o = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, o, "state", JS_NewInt32(ctx, st)); JS_SetPropertyStr(ctx, o, "got", JS_NewFloat64(ctx, (double)got));
+    JS_SetPropertyStr(ctx, o, "total", JS_NewFloat64(ctx, (double)total)); JS_SetPropertyStr(ctx, o, "err", JS_NewInt32(ctx, err));
+    JS_SetPropertyStr(ctx, o, "text", JS_NewString(ctx, text)); return o;
+}
+static JSValue n_pkg_install(JSContext* ctx, JSValueConst t, int argc, JSValueConst* argv) {
+    const char* p = JS_ToCString(ctx, argv[0]); const char* c = JS_ToCString(ctx, argv[1]); const char* n = JS_ToCString(ctx, argv[2]);
+    double sz = 0; JS_ToFloat64(ctx, &sz, argv[3]);
+    int r = (p && c && n) ? plat_pkg_install(p, c, n, (long long)sz) : -1;
+    JS_FreeCString(ctx, p); JS_FreeCString(ctx, c); JS_FreeCString(ctx, n); return JS_NewInt32(ctx, r);
+}
 static JSValue n_clock(JSContext* ctx, JSValueConst t, int argc, JSValueConst* argv) { return JS_NewFloat64(ctx, plat_real_ms()); }
 
 /* apply assets/text_patches.txt: lines of "from<TAB>to", replace-all */
@@ -212,6 +229,9 @@ int hvr_run(const HvrConfig* cfg) {
     JS_SetPropertyStr(ctx, N, "clock", JS_NewCFunction(ctx, n_clock, "clock", 0));
     JS_SetPropertyStr(ctx, N, "mark", JS_NewCFunction(ctx, n_mark, "mark", 1));
     JS_SetPropertyStr(ctx, N, "rumble", JS_NewCFunction(ctx, n_rumble, "rumble", 4));
+    JS_SetPropertyStr(ctx, N, "netStart", JS_NewCFunction(ctx, n_net_start, "netStart", 2));
+    JS_SetPropertyStr(ctx, N, "netPoll", JS_NewCFunction(ctx, n_net_poll, "netPoll", 0));
+    JS_SetPropertyStr(ctx, N, "pkgInstall", JS_NewCFunction(ctx, n_pkg_install, "pkgInstall", 4));
     /* pad state shared with JS without copying */
     JSValue pab = JS_NewArrayBuffer(ctx, (uint8_t*)pad_buf, sizeof pad_buf, NULL, NULL, 0);
     JSValue targs[3] = { pab, JS_NewInt32(ctx, 0), JS_NewInt32(ctx, HVR_PADS * HVR_PAD_STRIDE) };

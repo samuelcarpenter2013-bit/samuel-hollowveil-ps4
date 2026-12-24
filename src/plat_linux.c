@@ -120,3 +120,8 @@ int main(int argc, char** argv) {
             presents ? present_ms_total / presents : 0, presents ? audio_ms_total / presents : 0);
     return r;
 }
+
+/* the updater only works on the console; the PC test build reports that */
+int plat_net_start(const char* url, const char* path) { (void)url; (void)path; return -100; }
+void plat_net_poll(int* state, long long* got, long long* total, int* err, const char** text) { *state = 3; *got = 0; *total = 0; *err = -100; *text = ""; }
+int plat_pkg_install(const char* path, const char* content_id, const char* name, long long size) { (void)path; (void)content_id; (void)name; (void)size; return -100; }

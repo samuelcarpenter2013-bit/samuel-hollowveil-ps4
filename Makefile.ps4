@@ -2,7 +2,7 @@
 # make -f Makefile.ps4            -> eboot.bin + pkg (IV0000-HLWV00006_00-HOLLOWVEILCOLL00.pkg)
 TOOLCHAIN  ?= $(OO_PS4_TOOLCHAIN)
 TITLE      := HollowVeil Collection
-VERSION := 2.10
+VERSION := 2.11
 TITLE_ID   := HLWV00006
 CONTENT_ID := IV0000-HLWV00006_00-HOLLOWVEILCOLL00
 CC         := clang
@@ -12,14 +12,14 @@ TOOLS      := $(TOOLCHAIN)/bin/linux
 QJS = third_party/quickjs
 PVG = third_party/plutovg
 SRC = $(QJS)/quickjs.c $(QJS)/libregexp.c $(QJS)/libunicode.c $(QJS)/cutils.c $(QJS)/dtoa.c \
-      $(wildcard $(PVG)/source/*.c) src/core.c src/canvas.c src/audio.c src/workers.c src/ps4_malloc.c src/plat_ps4.c
+      $(wildcard $(PVG)/source/*.c) src/core.c src/canvas.c src/audio.c src/workers.c src/ps4_malloc.c src/plat_ps4.c src/net_ps4.c
 OBJ = $(patsubst %.c,build/ps4/%.o,$(SRC))
 
 CFLAGS = --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -march=btver2 \
          -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include -Icompat \
          -I$(QJS) -I$(PVG)/include -Isrc \
          -DCONFIG_VERSION=\"hvr\" -DPLUTOVG_BUILD_STATIC -D_GNU_SOURCE -w
-LIBS   = -lc -lkernel -lSceVideoOut -lScePad -lSceAudioOut -lSceUserService -lSceSysmodule -lSceSystemService
+LIBS   = -lc -lkernel -lSceVideoOut -lScePad -lSceAudioOut -lSceUserService -lSceSysmodule -lSceSystemService -lSceNet -lSceSsl -lSceHttp -lSceBgft -lSceAppInstUtil
 # every allocation goes through src/ps4_malloc.c, which adds the lock the toolchain's heap lacks
 LDFLAGS = --wrap=malloc --wrap=free --wrap=calloc --wrap=realloc -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L$(TOOLCHAIN)/lib $(LIBS) $(TOOLCHAIN)/lib/crt1.o
 
