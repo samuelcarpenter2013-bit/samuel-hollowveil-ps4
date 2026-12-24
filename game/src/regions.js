@@ -6,7 +6,7 @@ Object.assign(THEMES,{
  library:{stone:'#3a2a3a',top:'#c8a070',moss:'#6a4a3a',sky:['#050306','#1e1220','#3e2438'],far:'#20141e',mid:'#120a12',accent:'#ffd8a0',amb:.48,amc:'#050306',weather:'dust',liquid:'veil',dust:'#b09888',moon:'#ffe8c8'}});
 // painted backdrops for the new places
 {const _bg=bgLayers;bgLayers=function(name){if(!['mines','marsh','frost','library'].includes(name))return _bg(name);const k='bg'+name;if(ART[k])return ART[k];const th=THEMES[name];
- const mk=()=>{const [c,x]=cv(640,360);x.scale(2,2);return [c,x]};const [sky,s]=mk(),[far,f]=mk(),[mid,m]=mk();
+ const mk=()=>{const [c,x]=cv(WVW,WVH);x.scale(WVW/320,WVH/180);return [c,x]};const [sky,s]=mk(),[far,f]=mk(),[mid,m]=mk();
  const W=(ctx,fn)=>{for(const o of [-320,0,320]){ctx.save();ctx.translate(o,0);fn(ctx);ctx.restore()}};
  const shape=(ctx,col,pts)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill()};
  const fog=(ctx,y,col,a)=>{const g2=ctx.createLinearGradient(0,y-30,0,y+20);g2.addColorStop(0,col+'00');g2.addColorStop(.6,col+a);g2.addColorStop(1,col+'00');ctx.fillStyle=g2;ctx.fillRect(0,y-30,320,50)};
@@ -33,7 +33,7 @@ Object.assign(THEMES,{
    c.fillRect(0,166,320,14);for(let x=20;x<320;x+=50){c.fillRect(x,156,3,10);c.fillStyle='#ffd8a0';c.fillRect(x,152,3,4);c.fillStyle=th.mid}});fog(f,176,'#ffd8a0','25')}
  return ART[k]=[sky,far,mid]}}
 // snow
-{const _dw=drawWeather;drawWeather=function(){if(TH.weather!='snow')return _dw();for(const q of WX){const X=((q.x-cam.x*q.z*.6+Math.sin(tick/40+q.p)*10)%340+340)%340-10,Y=((q.y+tick*.55*q.z-cam.y*q.z*.5)%200+200)%200-10;g.fillStyle=`rgba(240,248,255,${.5*q.z})`;const r=q.z>1?1.4:.8;g.fillRect(X,Y,r,r)}}}
+{const _dw=drawWeather;drawWeather=function(){if(TH.weather!='snow')return _dw();for(const q of WX){const X=((q.x-cam.x*q.z*.6+Math.sin(tick/40+q.p)*10)%(VW+20)+VW+20)%(VW+20)-10,Y=((q.y+tick*.55*q.z-cam.y*q.z*.5)%(VH+20)+VH+20)%(VH+20)-10;g.fillStyle=`rgba(240,248,255,${.5*q.z})`;const r=q.z>1?1.4:.8;g.fillRect(X,Y,r,r)}}}
 
 // music for the new regions
 Object.assign(SONGS,{

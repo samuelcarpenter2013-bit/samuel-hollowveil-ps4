@@ -239,7 +239,7 @@ function xStep(k){if(POSS){possStep();return null}CX.stats.time++;if(CX.stats.ti
 function drawXHUD(){const id=CX.form,F=FORMS[id];const bx=16,by=36;
  g.fillStyle='#0a0612';g.beginPath();g.arc(bx,by,7.5,0,7);g.fill();g.strokeStyle=F.col;g.lineWidth=.8;g.beginPath();g.arc(bx,by,6.5,0,7);g.stroke();sigil(id,bx,by,.7);
  txt(padOn?'L2':'TAB',bx,by+12,'#8a80a0','center',3.2);
- if(WAYPT&&WAYPT.ch==CH){const sx=WAYPT.x-cam.x,sy=WAYPT.y-cam.y,on=sx>8&&sx<VW-8&&sy>8&&sy<VH-8,dist=Math.round(Math.hypot(me.x-WAYPT.x,me.y-WAYPT.y)/T);
+ if(WAYPT&&WAYPT.ch==CH){const sx=(WAYPT.x-cam.x)*UVW/WVW,sy=(WAYPT.y-cam.y)*UVH/WVH,on=sx>8&&sx<VW-8&&sy>8&&sy<VH-8,dist=Math.round(Math.hypot(me.x-WAYPT.x,me.y-WAYPT.y)/T);
   if(on){const b=Math.sin(tick/8)*2;g.fillStyle='#ff4aa0';g.beginPath();g.moveTo(sx,sy-10+b);g.lineTo(sx+4,sy-15+b);g.lineTo(sx,sy-20+b);g.lineTo(sx-4,sy-15+b);g.fill();txt(dist+'M',sx,sy-23+b,'#ffd0e8','center',3.6)}
   else{const a=Math.atan2(sy-VH/2,sx-VW/2),ex=clamp(VW/2+Math.cos(a)*200,10,VW-10),ey=clamp(VH/2+Math.sin(a)*200,14,VH-14);g.save();g.translate(ex,ey);g.rotate(a);g.fillStyle='#ff4aa0';g.beginPath();g.moveTo(6,0);g.lineTo(-3,-4);g.lineTo(-1,0);g.lineTo(-3,4);g.fill();g.restore();txt(dist+'M',ex,ey+(ey>VH/2?-7:10),'#ffd0e8','center',3.6)}}
  if(wheelOpen)drawWheel()}

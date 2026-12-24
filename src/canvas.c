@@ -640,6 +640,40 @@ static JSValue m_clip(JSContext* ctx, JSValueConst this_val, int argc, JSValueCo
 }
 
 /* ---------------- images ---------------- */
+/* Fast row compositing for drawImage. Most layer pixels are fully opaque or fully
+   transparent: copy the opaque runs, skip the empty ones, blend only the edges. */
+static inline uint32_t px_mul(uint32_t x, uint32_t a) {
+    uint32_t rb = (x & 0xff00ff) * a; rb = (rb + ((rb >> 8) & 0xff00ff) + 0x800080) >> 8;
+    uint32_t ag = ((x >> 8) & 0xff00ff) * a; ag = (ag + ((ag >> 8) & 0xff00ff) + 0x800080) >> 8;
+    return (rb & 0xff00ff) | ((ag & 0xff00ff) << 8);
+}
+static void row_over(uint32_t* d, const uint32_t* s, int n, uint32_t ca) {
+    int i = 0;
+    if(ca >= 255) {
+        while(i < n) {
+            uint32_t a = s[i] >> 24;
+            if(a == 255) { int j = i + 1; while(j < n && (s[j] >> 24) == 255) j++; memcpy(d + i, s + i, (size_t)(j - i) * 4); i = j; }
+            else if(a == 0) { i++; while(i < n && s[i] == 0) i++; }
+            else { d[i] = s[i] + px_mul(d[i], 255 - a); i++; }
+        }
+    } else {
+        for(; i < n; i++) { uint32_t p = s[i]; if(!p) continue; p = px_mul(p, ca); d[i] = p + px_mul(d[i], 255 - (p >> 24)); }
+    }
+}
+static void row_plus(uint32_t* d, const uint32_t* s, int n, uint32_t ca) {
+    for(int i = 0; i < n; i++) {
+        uint32_t p = s[i]; if(!p) continue; if(ca < 255) p = px_mul(p, ca);
+        uint32_t q = d[i], rb = (q & 0xff00ff) + (p & 0xff00ff), ag = ((q >> 8) & 0xff00ff) + ((p >> 8) & 0xff00ff);
+        rb |= 0x1000100 - ((rb >> 8) & 0x10001); ag |= 0x1000100 - ((ag >> 8) & 0x10001);
+        d[i] = (rb & 0xff00ff) | ((ag & 0xff00ff) << 8);
+    }
+}
+static void row_composite(int op, uint32_t* d, int n, const uint32_t* s, uint32_t ca) {
+    if(op == PLUTOVG_OPERATOR_SRC_OVER) row_over(d, s, n, ca);
+    else if(op == PLUTOVG_OPERATOR_PLUS) row_plus(d, s, n, ca);
+    else plutovg_hvr_composite(op, d, n, s, ca);
+}
+
 static JSValue m_draw_image(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst* argv) {
     CTX(ctx, this_val);
     HvrCtx* src = hvr_ctx_get(ctx, argv[0]);
@@ -692,17 +726,20 @@ static JSValue m_draw_image(JSContext* ctx, JSValueConst this_val, int argc, JSV
             int n = cx1 - cx0;
             if(n > 2048) goto slow;
             int maxsy = src->h - 1, maxsx = src->w - 1;
+            int built = -1;
             for(int yy = cy0; yy < cy1; yy++, fy += stepy) {
                 int syy = (int)(fy >> 16); if(syy > maxsy) syy = maxsy;
+                if(stepx != 65536 && syy == built) { row_composite(s->op, dpx + yy * dstride + cx0, n, row, ca); continue; }
+                built = syy;
                 const uint32_t* sr = spx + syy * sstride;
                 int64_t fx = fx0;
                 if(stepx == 65536) {
-                    int sxx = (int)(fx >> 16);
-                    memcpy(row, sr + sxx, n * 4);
+                    row_composite(s->op, dpx + yy * dstride + cx0, n, sr + (int)(fx >> 16), ca);
+                    continue;
                 } else {
                     for(int i = 0; i < n; i++, fx += stepx) { int sxx = (int)(fx >> 16); row[i] = sr[sxx > maxsx ? maxsx : sxx]; }
                 }
-                plutovg_hvr_composite(s->op, dpx + yy * dstride + cx0, n, row, ca);
+                row_composite(s->op, dpx + yy * dstride + cx0, n, row, ca);
             }
             return JS_UNDEFINED;
         }
@@ -751,7 +788,7 @@ slow:;
                 uint32_t ag = ((t_ag * iwy + b_ag * wy) >> 8) & 0xff00ff;
                 row[i] = rb | (ag << 8);
             }
-            plutovg_hvr_composite(s->op, dpx + yy * dstride + ix0, n, row, ca);
+            row_composite(s->op, dpx + yy * dstride + ix0, n, row, ca);
         }
         return JS_UNDEFINED;
     }
@@ -976,6 +1013,107 @@ static void draw_text_shadow(HvrCtx* c, const char* s, size_t n, float x, float 
     plutovg_surface_destroy(sf);
 }
 
+/* ---- text cache: each (font, on-screen size, string) is rasterized once into an alpha mask,
+   then stamped in any colour. Text is redrawn every frame, so this saves most of its cost. ---- */
+typedef struct { char* str; int n, font, size8; uint8_t* mask; int w, h, ox, oy; float adv; } TextEnt;
+#define TCACHE 1024
+static TextEnt tcache[TCACHE];
+static uint32_t text_hash(int font, int size8, const char* s, size_t n) {
+    uint32_t h = 2166136261u ^ (uint32_t)font * 16777619u ^ (uint32_t)size8 * 2654435761u;
+    for(size_t i = 0; i < n; i++) { h ^= (uint8_t)s[i]; h *= 16777619u; }
+    return h;
+}
+static TextEnt* text_get(int font, float dsize, const char* s, size_t n) {
+    int size8 = (int)(dsize * 8 + .5f);
+    uint32_t h = text_hash(font, size8, s, n);
+    TextEnt* e = &tcache[h % TCACHE];
+    if(e->str && e->font == font && e->size8 == size8 && e->n == (int)n && !memcmp(e->str, s, n)) return e;
+    free(e->str); free(e->mask); memset(e, 0, sizeof *e);
+    float sz = size8 / 8.f, adv = text_advance(font, sz, s, n);
+    int pad = (int)(sz * .4f) + 2, asc = (int)ceilf(sz * 1.2f), desc = (int)ceilf(sz * .5f);
+    int W = (int)ceilf(adv) + pad * 2, H = asc + desc + pad * 2;
+    if(W <= 0 || H <= 0 || W > 4096 || H > 1024) return NULL;
+    plutovg_surface_t* surf = plutovg_surface_create(W, H);
+    plutovg_canvas_t* pc = plutovg_canvas_create(surf);
+    plutovg_canvas_set_rgba(pc, 1, 1, 1, 1);
+    plutovg_canvas_set_fill_rule(pc, PLUTOVG_FILL_RULE_NON_ZERO);
+    draw_runs(pc, font, sz, s, n, (float)pad, (float)(pad + asc), 0);
+    e->mask = malloc((size_t)W * H);
+    const uint32_t* px = (const uint32_t*)plutovg_surface_get_data(surf);
+    int stride = plutovg_surface_get_stride(surf) / 4;
+    for(int y = 0; y < H; y++) for(int x = 0; x < W; x++) e->mask[y * W + x] = px[y * stride + x] >> 24;
+    plutovg_canvas_destroy(pc); plutovg_surface_destroy(surf);
+    e->str = malloc(n ? n : 1); memcpy(e->str, s, n); e->n = (int)n; e->font = font; e->size8 = size8;
+    e->w = W; e->h = H; e->ox = pad; e->oy = pad + asc; e->adv = adv;
+    return e;
+}
+static inline uint32_t px_mul8(uint32_t x, uint32_t a) {
+    uint32_t rb = (x & 0xff00ff) * a; rb = (rb + ((rb >> 8) & 0xff00ff) + 0x800080) >> 8;
+    uint32_t ag = ((x >> 8) & 0xff00ff) * a; ag = (ag + ((ag >> 8) & 0xff00ff) + 0x800080) >> 8;
+    return (rb & 0xff00ff) | ((ag & 0xff00ff) << 8);
+}
+/* returns 1 if the text was drawn from the cache */
+static int fill_text_cached(HvrCtx* c, const char* s, size_t n, float x, float y) {
+    State* st = S(c);
+    plutovg_matrix_t* m = &st->m;
+    if(st->clipped || st->fill.type != P_COLOR || st->op != PLUTOVG_OPERATOR_SRC_OVER) return 0;
+    if(m->b != 0 || m->c != 0 || m->a <= 0 || fabsf(m->a - m->d) > 1e-4f) return 0;
+    TextEnt* e = text_get(st->font, st->font_size * m->a, s, n);
+    if(!e) return 0;
+    float ax = 0;
+    if(st->align == 1) ax = e->adv / 2; else if(st->align == 2) ax = e->adv;
+    int X = (int)floorf(m->a * x + m->e - ax + .5f) - e->ox, Y = (int)floorf(m->d * y + m->f + .5f) - e->oy;
+    RGBA k = st->fill.c; float a = k.a * st->alpha; if(a > 1) a = 1;
+    uint32_t A = (uint32_t)(a * 255.f + .5f); if(!A) return 1;
+    uint32_t col = (A << 24) | ((uint32_t)(k.r * A + .5f) << 16) | ((uint32_t)(k.g * A + .5f) << 8) | (uint32_t)(k.b * A + .5f);
+    uint32_t* px = (uint32_t*)plutovg_surface_get_data(c->surf);
+    int stride = plutovg_surface_get_stride(c->surf) / 4;
+    int x0 = X < 0 ? -X : 0, y0 = Y < 0 ? -Y : 0, x1 = e->w, y1 = e->h;
+    if(X + x1 > c->w) x1 = c->w - X; if(Y + y1 > c->h) y1 = c->h - Y;
+    for(int yy = y0; yy < y1; yy++) {
+        const uint8_t* mr = e->mask + yy * e->w; uint32_t* d = px + (Y + yy) * stride + X;
+        for(int xx = x0; xx < x1; xx++) { uint32_t mv = mr[xx]; if(!mv) continue; uint32_t p = mv == 255 ? col : px_mul8(col, mv); d[xx] = p + px_mul8(d[xx], 255 - (p >> 24)); }
+    }
+    return 1;
+}
+/* blurred text glows, cached the same way (the chapter title cards were re-blurring every frame) */
+typedef struct { TextEnt* t; int font, size8, n, r; char* str; uint8_t* mask; int w, h, ox, oy; } GlowEnt;
+#define GCACHE 64
+static GlowEnt gcache[GCACHE];
+static int shadow_cached(HvrCtx* c, const char* s, size_t n, float x, float y) {
+    State* st = S(c);
+    plutovg_matrix_t* m = &st->m;
+    if(st->clipped || st->op != PLUTOVG_OPERATOR_SRC_OVER || m->b != 0 || m->c != 0 || m->a <= 0 || fabsf(m->a - m->d) > 1e-4f) return 0;
+    float dsize = st->font_size * m->a; int size8 = (int)(dsize * 8 + .5f), r = (int)(st->shadow_blur * 0.5f + .5f);
+    uint32_t h = text_hash(st->font, size8 ^ (r << 20), s, n);
+    GlowEnt* e = &gcache[h % GCACHE];
+    if(!(e->str && e->font == st->font && e->size8 == size8 && e->r == r && e->n == (int)n && !memcmp(e->str, s, n))) {
+        TextEnt* t = text_get(st->font, dsize, s, n);
+        if(!t) return 0;
+        free(e->str); free(e->mask); memset(e, 0, sizeof *e);
+        int bp = r * 3 + 1, W = t->w + bp * 2, H = t->h + bp * 2;
+        e->mask = calloc((size_t)W * H, 1);
+        for(int yy = 0; yy < t->h; yy++) memcpy(e->mask + (yy + bp) * W + bp, t->mask + yy * t->w, t->w);
+        box_blur_alpha(e->mask, W, H, r);
+        e->str = malloc(n ? n : 1); memcpy(e->str, s, n); e->n = (int)n; e->font = st->font; e->size8 = size8; e->r = r;
+        e->w = W; e->h = H; e->ox = t->ox + bp; e->oy = t->oy + bp; e->t = t;
+    }
+    float adv = text_get(st->font, dsize, s, n)->adv, ax = 0;
+    if(st->align == 1) ax = adv / 2; else if(st->align == 2) ax = adv;
+    int X = (int)floorf(m->a * x + m->e - ax + .5f) - e->ox, Y = (int)floorf(m->d * y + m->f + .5f) - e->oy;
+    RGBA k = st->shadow_color; float a = k.a * st->alpha; if(a > 1) a = 1;
+    uint32_t A = (uint32_t)(a * 255.f + .5f); if(!A) return 1;
+    uint32_t col = (A << 24) | ((uint32_t)(k.r * A + .5f) << 16) | ((uint32_t)(k.g * A + .5f) << 8) | (uint32_t)(k.b * A + .5f);
+    uint32_t* px = (uint32_t*)plutovg_surface_get_data(c->surf);
+    int stride = plutovg_surface_get_stride(c->surf) / 4;
+    int x0 = X < 0 ? -X : 0, y0 = Y < 0 ? -Y : 0, x1 = e->w, y1 = e->h;
+    if(X + x1 > c->w) x1 = c->w - X; if(Y + y1 > c->h) y1 = c->h - Y;
+    for(int yy = y0; yy < y1; yy++) {
+        const uint8_t* mr = e->mask + yy * e->w; uint32_t* d = px + (Y + yy) * stride + X;
+        for(int xx = x0; xx < x1; xx++) { uint32_t mv = mr[xx]; if(!mv) continue; uint32_t p = px_mul8(col, mv); d[xx] = p + px_mul8(d[xx], 255 - (p >> 24)); }
+    }
+    return 1;
+}
 static JSValue m_fill_text(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst* argv) {
     CTX(ctx, this_val);
     State* st = S(c);
@@ -984,9 +1122,13 @@ static JSValue m_fill_text(JSContext* ctx, JSValueConst this_val, int argc, JSVa
     if(!utf8_text(ctx, argv[0], &s, &n)) return JS_EXCEPTION;
     float x = F(ctx, argv[1]), y = F(ctx, argv[2]);
     if(n && isfinite(x) && isfinite(y)) {
+        int shadow = st->shadow_blur > 0 && st->shadow_color.a > 0;
+        /* cached paths do their own alignment */
+        if(shadow && shadow_cached(c, s, n, x, y)) shadow = 0;
+        if(!shadow && fill_text_cached(c, s, n, x, y)) { JS_FreeCString(ctx, s); return JS_UNDEFINED; }
         float adv = (st->align == 1 || st->align == 2) ? text_advance(st->font, st->font_size, s, n) : 0;
         if(st->align == 1) x -= adv / 2; else if(st->align == 2) x -= adv;
-        if(st->shadow_blur > 0 && st->shadow_color.a > 0) draw_text_shadow(c, s, n, x, y);
+        if(shadow) draw_text_shadow(c, s, n, x, y);
         set_paint(c, &st->fill, 1);
         plutovg_canvas_set_matrix(c->pc, &st->m);
         plutovg_canvas_set_fill_rule(c->pc, PLUTOVG_FILL_RULE_NON_ZERO);

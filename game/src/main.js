@@ -63,7 +63,7 @@ function render(){g.setTransform(SC,0,0,SC,0,0);g.imageSmoothingEnabled=false;
  else if(state=='title')drawTitleScreen();
  else if(state=='end'){drawTitleBG();R(0,0,VW,VH,`rgba(0,0,0,${Math.min(.55,endT/200)})`);const a=Math.min(1,endT/120);g.globalAlpha=a;drawLogo(54);serif('The door is shut. The candle is lit.',104,98,8,'#efe6d8',undefined,true);
   serif('THANK YOU FOR PLAYING',104,118,8,'#ffd9a0');serif('Story, art, music and code made with Claude',104,134,6.5,'#c9b9b0',undefined,true);if(endT>200)serif('PRESS SPACE',104,160,6.5,'#a9939a');g.globalAlpha=1}
- else{drawScene();if(state=='play'||state=='story')drawHUD();if(state=='play'||state=='mod')drawXHUD();drawCard();
+ else{worldPass(drawScene);if(state=='play'||state=='story')drawHUD();if(state=='play'||state=='mod')drawXHUD();drawCard();
   if(deadT){const a=clamp((deadT-62)/45,0,1);R(0,0,VW,VH,`rgba(0,0,0,${a*.7})`);g.globalAlpha=a;serif('YOU FELL',VW/2,VH/2,16,'#efe6d8');serif('the candle will remember you',VW/2,VH/2+14,7,'#c9b9b0',undefined,true);g.globalAlpha=1}
   if(state=='story')drawDialog();
   if(state=='pause')drawPause();if(state=='mod')drawMod();if(state=='cut')drawCut()}
@@ -71,4 +71,6 @@ function render(){g.setTransform(SC,0,0,SC,0,0);g.imageSmoothingEnabled=false;
 let last=performance.now(),acc=0;
 function loop(ts){acc+=Math.min(100,ts-last);last=ts;let n=0;while(acc>=1000/60&&n<4){step(readInput());musicTick();acc-=1000/60;n++}if(n==4)acc=0;render();requestAnimationFrame(loop)}
 function boot(){fadeA=1;fadeTo=0;requestAnimationFrame(loop);const tryPlay=()=>{audioInit();playSong(state=='title'?'title':CD?CD.music:'title')};addEventListener('keydown',tryPlay,{once:true});addEventListener('pointerdown',tryPlay,{once:true})}
+// game logic always works in world units (camera, distances); drawing switches per pass
+{const _st=step;step=function(k){worldMode();try{_st(k)}finally{uiMode()}}}
 boot();

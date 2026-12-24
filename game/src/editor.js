@@ -28,7 +28,7 @@ CHAPTERS.push({num:'✎',title:'YOUR LEVEL',sub:'Made in the level editor',theme
 function edPlay(){const L=ED;let s=false;for(const r of L.rows)if(r.includes('S'))s=true;
  if(!s){edSay('PLACE A START  (S)  FIRST');sfx('menu');return}
  edKeep();const c=CHAPTERS[EDIT_CH];c.w=L.w;c.h=L.h;c.theme=THEMES[L.theme]?L.theme:'crypt';c.music=SONGS[c.theme]?c.theme:'crypt';
- sfx('select');EDV.menu=false;fade(()=>{CS=newProgress();loadChapter(EDIT_CH);state='play';fadeIn();playSong(c.music);banner=['YOUR LEVEL',padOn?'OPTIONS  ·  BACK TO THE EDITOR':'ESC  ·  BACK TO THE EDITOR',''];bannerT=150})}
+ sfx('select');EDV.menu=false;fade(()=>{CS=newProgress();loadChapter(EDIT_CH);state='play';fadeIn();playSong(c.music);banner=['TEST PLAY','YOUR LEVEL',padOn?'Press Options to return to the editor':'Press Esc to return to the editor'];bannerT=150})}
 function edBack(msg){fade(()=>{state='edit';fadeIn();playSong('title');if(msg)edSay(msg,160)})}
 function openEditor(){if(!ED){try{const s=JSON.parse(localStorage.getItem(ED_KEY));if(edValid(s))ED=s}catch(e){}}if(!ED)ED=edNew();
  EDV.menu=false;fade(()=>{state='edit';fadeIn()})}

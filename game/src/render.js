@@ -1,10 +1,21 @@
 // ===== rendering =====
-const cvs=document.getElementById('c'),g=cvs.getContext('2d');
+const cvs=document.getElementById('c');let g=cvs.getContext('2d');
 const FSERIF="'Cormorant Garamond','Cormorant',Garamond,'Palatino Linotype',Palatino,Georgia,serif",FPIX="'Silkscreen','Courier New',monospace";
 const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
 function txt(s,x,y,c='#fff',al='center',sz=6,font=FPIX,sh='#000'){g.font=(font==FSERIF?'600 ':'')+sz+'px '+font;g.textAlign=al;if(sh){g.fillStyle=sh;g.fillText(s,x+.5,y+.5)}g.fillStyle=c;g.fillText(s,x,y)}
 function serif(s,x,y,sz,c='#f3ead8',al='center',it=false){g.font=(it?'italic ':'')+'600 '+sz+'px '+FSERIF;g.textAlign=al;g.fillStyle='#000a';g.fillText(s,x+.5,y+.6);g.fillStyle=c;g.fillText(s,x,y)}
 function wrapLines(s,max,font){g.font=font;const out=[];let l='';for(const w of s.split(' ')){const t=l?l+' '+w:w;if(g.measureText(t).width>max&&l){out.push(l);l=w}else l=t}if(l)out.push(l);return out}
+// ---- the world is drawn at one pixel per art pixel into its own 480x270 canvas, then scaled up whole.
+// Text written in the world (hints, tags, alerts) is deferred and drawn afterwards at full screen resolution.
+const [WCV,WG]=cv(WVW,WVH);let WPASS=false,DEFER=[];
+{const _t=txt;txt=function(...a){if(WPASS){DEFER.push({f:_t,a,m:g.getTransform(),al:g.globalAlpha});return}_t(...a)}}
+{const _s=serif;serif=function(...a){if(WPASS){DEFER.push({f:_s,a,m:g.getTransform(),al:g.globalAlpha});return}_s(...a)}}
+function worldPass(fn){const M=g;worldMode();g=WG;WG.setTransform(1,0,0,1,0,0);WG.globalAlpha=1;WG.globalCompositeOperation='source-over';WG.imageSmoothingEnabled=false;DEFER=[];WPASS=true;
+ try{fn()}finally{WPASS=false;g=M;uiMode()}
+ const K=cvs.width/WVW;g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.globalAlpha=1;g.globalCompositeOperation='source-over';g.drawImage(WCV,0,0,cvs.width,cvs.height);
+ for(const d of DEFER){const m=d.m;g.setTransform(m.a*K,m.b*K,m.c*K,m.d*K,m.e*K,m.f*K);g.globalAlpha=d.al;d.f(...d.a)}
+ g.restore();DEFER=[];g.setTransform(SC,0,0,SC,0,0)}
+
 const ART={};
 function lightSprite(){if(ART.light)return ART.light;const [c,x]=cv(64,64),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return ART.light=c}
 function glowSprite(col){const k='g'+col;if(ART[k])return ART[k];const [c,x]=cv(64,64),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,col+'cc');gr.addColorStop(.35,col+'55');gr.addColorStop(1,col+'00');x.fillStyle=gr;x.fillRect(0,0,64,64);return ART[k]=c}
@@ -12,7 +23,7 @@ function glow(x,y,r,col,a=1){g.save();g.globalCompositeOperation='lighter';g.glo
 
 // ---------------- painted backgrounds (one set per theme, 2x resolution, tiles horizontally) ----------------
 function bgLayers(name){const k='bg'+name;if(ART[k])return ART[k];const th=THEMES[name];
- const mk=()=>{const [c,x]=cv(640,360);x.scale(2,2);return [c,x]};
+ const mk=()=>{const [c,x]=cv(WVW,WVH);x.scale(WVW/320,WVH/180);return [c,x]};
  const [sky,s]=mk(),[far,f]=mk(),[mid,m]=mk();
  const gr=s.createLinearGradient(0,0,0,180);gr.addColorStop(0,th.sky[0]);gr.addColorStop(.6,th.sky[1]);gr.addColorStop(1,th.sky[2]);s.fillStyle=gr;s.fillRect(0,0,320,180);
  for(let i=0;i<160;i++){s.fillStyle=i%7?'rgba(255,255,255,.35)':'rgba(255,255,255,.8)';s.fillRect(rnd(i)*320,rnd(i+300)*120,i%13?.5:1,i%13?.5:1)}
@@ -173,22 +184,22 @@ function drawFx(){for(const f of fxs){
 function drawParts(){for(const q of parts){const a=Math.min(1,q.t/(q.m*.5));if(q.glow){g.globalCompositeOperation='lighter'}g.globalAlpha=a;g.fillStyle=q.c;g.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s);g.globalAlpha=1;g.globalCompositeOperation='source-over'}}
 
 // ---------------- weather and lighting ----------------
-const WX=[];for(let i=0;i<90;i++)WX.push({x:rnd(i*3)*360,y:rnd(i*7)*200,z:.4+rnd(i*11)*.9,p:rnd(i*13)*6.28});
-function drawWeather(){const w=TH.weather;for(const q of WX){const X=((q.x-cam.x*q.z*.6)%340+340)%340-10;let Y;
- if(w=='rain'){Y=((q.y+tick*5*q.z-cam.y*q.z*.5)%200+200)%200-10;g.fillStyle=`rgba(160,230,230,${.18*q.z})`;g.fillRect(X,Y,.6,6*q.z)}
- else if(w=='embers'){Y=((q.y-tick*.6*q.z-cam.y*q.z*.5)%200+200)%200-10;g.fillStyle=`rgba(255,${120+q.z*60|0},40,${.5*q.z})`;g.fillRect(X+Math.sin(tick/30+q.p)*4,Y,1,1)}
- else if(w=='feathers'){Y=((q.y+tick*.35*q.z-cam.y*q.z*.5)%200+200)%200-10;if(q.z>.9){g.save();g.translate(X+Math.sin(tick/40+q.p)*8,Y);g.rotate(Math.sin(tick/30+q.p));g.fillStyle='rgba(30,20,40,.7)';g.fillRect(-2,0,4,1);g.restore()}}
- else{Y=((q.y+tick*(w=='ash'||w=='redash'?.3:.12)*q.z-cam.y*q.z*.5)%200+200)%200-10;g.fillStyle=w=='redash'?`rgba(255,120,140,${.35*q.z})`:w=='ash'?`rgba(230,220,200,${.3*q.z})`:`rgba(190,200,255,${.22*q.z})`;g.fillRect(X+Math.sin(tick/50+q.p)*6,Y,q.z>.9?1:.5,q.z>.9?1:.5)}}}
-const [LC,lx]=cv(VW,VH);
+const WX=[];for(let i=0;i<150;i++)WX.push({x:rnd(i*3)*(WVW+40),y:rnd(i*7)*(WVH+20),z:.4+rnd(i*11)*.9,p:rnd(i*13)*6.28});
+function drawWeather(){const w=TH.weather;for(const q of WX){const X=((q.x-cam.x*q.z*.6)%(VW+20)+VW+20)%(VW+20)-10;let Y;
+ if(w=='rain'){Y=((q.y+tick*5*q.z-cam.y*q.z*.5)%(VH+20)+VH+20)%(VH+20)-10;g.fillStyle=`rgba(160,230,230,${.18*q.z})`;g.fillRect(X,Y,.6,6*q.z)}
+ else if(w=='embers'){Y=((q.y-tick*.6*q.z-cam.y*q.z*.5)%(VH+20)+VH+20)%(VH+20)-10;g.fillStyle=`rgba(255,${120+q.z*60|0},40,${.5*q.z})`;g.fillRect(X+Math.sin(tick/30+q.p)*4,Y,1,1)}
+ else if(w=='feathers'){Y=((q.y+tick*.35*q.z-cam.y*q.z*.5)%(VH+20)+VH+20)%(VH+20)-10;if(q.z>.9){g.save();g.translate(X+Math.sin(tick/40+q.p)*8,Y);g.rotate(Math.sin(tick/30+q.p));g.fillStyle='rgba(30,20,40,.7)';g.fillRect(-2,0,4,1);g.restore()}}
+ else{Y=((q.y+tick*(w=='ash'||w=='redash'?.3:.12)*q.z-cam.y*q.z*.5)%(VH+20)+VH+20)%(VH+20)-10;g.fillStyle=w=='redash'?`rgba(255,120,140,${.35*q.z})`:w=='ash'?`rgba(230,220,200,${.3*q.z})`:`rgba(190,200,255,${.22*q.z})`;g.fillRect(X+Math.sin(tick/50+q.p)*6,Y,q.z>.9?1:.5,q.z>.9?1:.5)}}}
+const [LC,lx]=cv(WVW,WVH);
 function drawLighting(cx,cy){const th=TH,b=body();let amb=th.amb;if(CD.theme=='spire'&&boss&&boss.phase==2)amb+=.12;
  lx.globalCompositeOperation='source-over';lx.clearRect(0,0,VW,VH);lx.fillStyle=th.amc;lx.globalAlpha=amb;lx.fillRect(0,0,VW,VH);lx.globalAlpha=1;lx.globalCompositeOperation='destination-out';
  const L=(x,y,r,a=1)=>{x-=cx;y-=cy;if(x<-r||x>VW+r||y<-r||y>VH+r)return;lx.globalAlpha=a;lx.drawImage(lightSprite(),x-r,y-r,r*2,r*2)};
  L(b.x,b.y-4,host?60:veil?50:84,.95);for(const o of torches)L(o.x,o.y,64+Math.sin(tick/4+o.x)*3,.9);for(const o of lanterns)L(o.x,o.y,40,.7);for(const s of shrines)L(s.x,s.y,s.lit?70:30,s.lit?.9:.4);
  for(const s of stones)L(s.x,s.y,26,.5);for(const s of shots)L(s.x,s.y,s.k=='pillar'?60:24,.8);for(const f of foes)if(f.kind=='w')L(f.x,f.y,44,.7);
  if(boss)L(boss.x,boss.y,boss.id=='colossus'?90:60,.7);if(exitPos&&CS.shard)L(exitPos.x,exitPos.y,60,.8);
- if(TH.liquid=='lava'){const x0=Math.floor(cx/T),y0=Math.floor(cy/T);for(let ty=y0;ty<y0+13;ty++)for(let tx=x0;tx<x0+22;tx+=2)if(tileAt(tx,ty)=='~'&&tileAt(tx,ty-1)!='~')L(tx*T+8,ty*T,46,.6)}
- for(let ty=0;ty<MH;ty++)for(let tx=Math.floor(cx/T);tx<Math.floor(cx/T)+21;tx++)if(map[ty]&&map[ty][tx]=='*')L(tx*T+8,ty*T+8,60,.9);
- lx.globalAlpha=1;g.imageSmoothingEnabled=true;g.drawImage(LC,0,0,VW,VH);g.imageSmoothingEnabled=false;
+ if(TH.liquid=='lava'){const x0=Math.floor(cx/T),y0=Math.floor(cy/T);for(let ty=y0;ty<y0+Math.ceil(VH/T)+2;ty++)for(let tx=x0;tx<x0+Math.ceil(VW/T)+2;tx+=2)if(tileAt(tx,ty)=='~'&&tileAt(tx,ty-1)!='~')L(tx*T+8,ty*T,46,.6)}
+ for(let ty=0;ty<MH;ty++)for(let tx=Math.floor(cx/T);tx<Math.floor(cx/T)+Math.ceil(VW/T)+1;tx++)if(map[ty]&&map[ty][tx]=='*')L(tx*T+8,ty*T+8,60,.9);
+ lx.globalAlpha=1;g.drawImage(LC,0,0);
  // coloured bloom
  for(const o of torches)glow(o.x-cx,o.y-cy,30,'#ff8a3a',.45);for(const s of shrines)if(s.lit)glow(s.x-cx,s.y-cy,30,'#ffd27a',.4)}
 function vignette(){let v=ART.vig;if(!v){let q;[v,q]=cv(VW,VH);const gr=q.createRadialGradient(VW/2,VH/2,VH*.4,VW/2,VH/2,VW*.62);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.7)');q.fillStyle=gr;q.fillRect(0,0,VW,VH);ART.vig=v}g.imageSmoothingEnabled=true;g.drawImage(v,0,0,VW,VH);g.imageSmoothingEnabled=false}

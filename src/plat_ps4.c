@@ -331,7 +331,7 @@ int plat_init(int game_w, int game_h) {
 
 /* ---------------- entry ---------------- */
 static void* game_thread(void* arg) {
-    HvrConfig cfg = { .scale = 2 };
+    HvrConfig cfg = { .scale = 3 };
     int r = hvr_run(&cfg);
     logf_("hvr_run returned %d", r);
     return NULL;

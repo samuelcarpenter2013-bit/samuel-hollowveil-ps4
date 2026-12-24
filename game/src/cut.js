@@ -20,9 +20,7 @@ function drawActors(){const C=CUT;
  for(const a of C.act){if(a.hidden)continue;if(a.draw){a.draw(a);continue}if(a.glow)glow(a.x,a.y-10,a.gr||22,a.glow,a.ga??.6);
   g.save();g.translate(a.x,a.y);if(a.rot)g.rotate(a.rot);drawSpr(a.spr,a.pose,a.i||0,0,0,a.face||1,{a:a.a??1,mode:a.mode||'',sx:a.sx||1,sy:a.sy||1});g.restore()}}
 function drawCut(){const C=CUT;if(!C)return;
- if(C.dark>0)R(0,0,VW,VH,`rgba(0,0,0,${C.dark})`);
- if(C.flash)R(0,0,VW,VH,`rgba(255,250,240,${C.flash/12})`);
- const h=20*C.lb;R(0,0,VW,h,'#000');R(0,VH-h,VW,h,'#000');
+ const h=Math.round(20*C.lb*SC)/SC;R(0,0,VW,h,'#000');R(0,VH-h,VW,h,'#000');
  if(C.title){const T=C.title,a=T.a;g.globalAlpha=a;serif(T.n,VW/2,66,7,'#c9b8a0','center',true);g.save();g.shadowColor='#ff3050';g.shadowBlur=12;serif(T.t,VW/2,88,16,'#fff7ea');g.restore();
   g.strokeStyle='#e8dcc488';g.lineWidth=.5;const w=90*a;g.beginPath();g.moveTo(VW/2-w,96);g.lineTo(VW/2+w,96);g.stroke();serif(T.s,VW/2,108,7,'#d8c8b8','center',true);g.globalAlpha=1}
  if(C.cap){g.globalAlpha=C.cap.a;serif(C.cap.s,VW/2,VH-26,7,'#efe6d8','center',true);g.globalAlpha=1}
@@ -91,3 +89,4 @@ function cutExit(){const fy=me.y+me.hh,x0=me.x,gx=exitPos?exitPos.x:x0+40,hero=p
   {d:40,f:(C,t,k)=>{C.beam=ease(k);for(const h of hero){h.pose='idle';h.mode='flash';h.a=1-k*.6}if(t==0)sfx('shard')}},
   {d:30,f:(C,t,k)=>{for(const h of hero){h.a=.4*(1-k);h.y=fy-k*30}C.flash=Math.max(C.flash,Math.round(12*k));if(t==29)C.flash=12}}]}
 {const _nc=nextChapter;nextChapter=function(){if(CUTEXIT||state=='cut')return;CUTEXIT=true;playCut(cutExit(),()=>{CUTEXIT=false;_nc()})}}
+{const _ds=drawScene;drawScene=function(){_ds();const C=CUT;if(!C||state!='cut')return;if(C.dark>0)R(0,0,VW,VH,`rgba(0,0,0,${C.dark})`);if(C.flash)R(0,0,VW,VH,`rgba(255,250,240,${C.flash/12})`)}}

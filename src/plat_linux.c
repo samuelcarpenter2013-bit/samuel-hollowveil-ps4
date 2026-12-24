@@ -81,7 +81,7 @@ void plat_log(const char* s) { fprintf(stderr, "%s\n", s); }
 void plat_splash(float progress, const char* msg, int error) { (void)progress; (void)error; if(msg) fprintf(stderr, "[boot] %s\n", msg); }
 
 int main(int argc, char** argv) {
-    HvrConfig cfg = { .scale = 2 };
+    HvrConfig cfg = { .scale = 3 };
     const char* wavpath = NULL;
     for(int i = 1; i < argc; i++) {
         if(!strcmp(argv[i], "--assets") && i + 1 < argc) assets = argv[++i];

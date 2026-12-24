@@ -61,7 +61,7 @@ pkg.gp4: eboot.bin $(SCE) $(ASSETS)
 $(CONTENT_ID).pkg: pkg.gp4
 	$(TOOLS)/PkgTool.Core pkg_build $< .
 
-assets/game.js: game/Hollowveil-Remastered.html tools/extract_game.py
+assets/game.js: game/Hollowveil-Remastered-PS4.html tools/extract_game.py
 	python3 tools/extract_game.py $< $@
 
 assets/shim.js: src/shim.js

@@ -3,7 +3,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Silkscreen&display=swap" rel="stylesheet">
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}body{display:flex;align-items:center;justify-content:center}
 canvas{width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;image-rendering:pixelated;image-rendering:crisp-edges;display:block}</style></head>
-<body><canvas id="c" width="1280" height="720"></canvas><script>
+<body><canvas id="c" width="1920" height="1080"></canvas><script>
 'use strict';
 // ===== three save files: progress, extras and map memory are stored per slot =====
 let SLOT=0;
@@ -23,7 +23,10 @@ function eraseSlot(n){for(const k of SLOTTED)rawDel(k+'@'+n)}
 
 'use strict';
 // ===== shared helpers =====
-const VW=320,VH=180,SC=4,T=16;
+// UI is laid out on a 320x180 grid; the world is seen through a wider 480x270 window.
+// VW/VH name whichever space is being drawn or simulated right now.
+let VW=320,VH=180;const SC=6,T=16,UVW=320,UVH=180,WVW=480,WVH=270;
+function worldMode(){VW=WVW;VH=WVH}function uiMode(){VW=UVW;VH=UVH}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,sgn=v=>v>0?1:v<0?-1:0;
 function rnd(n){const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)}
 function cv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]}
@@ -924,12 +927,23 @@ function update(k){tick++;if(toastT)toastT--;if(hurtFlash)hurtFlash--;if(bannerT
  camUpdate(k)}
 
 // ===== rendering =====
-const cvs=document.getElementById('c'),g=cvs.getContext('2d');
+const cvs=document.getElementById('c');let g=cvs.getContext('2d');
 const FSERIF="'Cormorant Garamond','Cormorant',Garamond,'Palatino Linotype',Palatino,Georgia,serif",FPIX="'Silkscreen','Courier New',monospace";
 const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
 function txt(s,x,y,c='#fff',al='center',sz=6,font=FPIX,sh='#000'){g.font=(font==FSERIF?'600 ':'')+sz+'px '+font;g.textAlign=al;if(sh){g.fillStyle=sh;g.fillText(s,x+.5,y+.5)}g.fillStyle=c;g.fillText(s,x,y)}
 function serif(s,x,y,sz,c='#f3ead8',al='center',it=false){g.font=(it?'italic ':'')+'600 '+sz+'px '+FSERIF;g.textAlign=al;g.fillStyle='#000a';g.fillText(s,x+.5,y+.6);g.fillStyle=c;g.fillText(s,x,y)}
 function wrapLines(s,max,font){g.font=font;const out=[];let l='';for(const w of s.split(' ')){const t=l?l+' '+w:w;if(g.measureText(t).width>max&&l){out.push(l);l=w}else l=t}if(l)out.push(l);return out}
+// ---- the world is drawn at one pixel per art pixel into its own 480x270 canvas, then scaled up whole.
+// Text written in the world (hints, tags, alerts) is deferred and drawn afterwards at full screen resolution.
+const [WCV,WG]=cv(WVW,WVH);let WPASS=false,DEFER=[];
+{const _t=txt;txt=function(...a){if(WPASS){DEFER.push({f:_t,a,m:g.getTransform(),al:g.globalAlpha});return}_t(...a)}}
+{const _s=serif;serif=function(...a){if(WPASS){DEFER.push({f:_s,a,m:g.getTransform(),al:g.globalAlpha});return}_s(...a)}}
+function worldPass(fn){const M=g;worldMode();g=WG;WG.setTransform(1,0,0,1,0,0);WG.globalAlpha=1;WG.globalCompositeOperation='source-over';WG.imageSmoothingEnabled=false;DEFER=[];WPASS=true;
+ try{fn()}finally{WPASS=false;g=M;uiMode()}
+ const K=cvs.width/WVW;g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.globalAlpha=1;g.globalCompositeOperation='source-over';g.drawImage(WCV,0,0,cvs.width,cvs.height);
+ for(const d of DEFER){const m=d.m;g.setTransform(m.a*K,m.b*K,m.c*K,m.d*K,m.e*K,m.f*K);g.globalAlpha=d.al;d.f(...d.a)}
+ g.restore();DEFER=[];g.setTransform(SC,0,0,SC,0,0)}
+
 const ART={};
 function lightSprite(){if(ART.light)return ART.light;const [c,x]=cv(64,64),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return ART.light=c}
 function glowSprite(col){const k='g'+col;if(ART[k])return ART[k];const [c,x]=cv(64,64),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,col+'cc');gr.addColorStop(.35,col+'55');gr.addColorStop(1,col+'00');x.fillStyle=gr;x.fillRect(0,0,64,64);return ART[k]=c}
@@ -937,7 +951,7 @@ function glow(x,y,r,col,a=1){g.save();g.globalCompositeOperation='lighter';g.glo
 
 // ---------------- painted backgrounds (one set per theme, 2x resolution, tiles horizontally) ----------------
 function bgLayers(name){const k='bg'+name;if(ART[k])return ART[k];const th=THEMES[name];
- const mk=()=>{const [c,x]=cv(640,360);x.scale(2,2);return [c,x]};
+ const mk=()=>{const [c,x]=cv(WVW,WVH);x.scale(WVW/320,WVH/180);return [c,x]};
  const [sky,s]=mk(),[far,f]=mk(),[mid,m]=mk();
  const gr=s.createLinearGradient(0,0,0,180);gr.addColorStop(0,th.sky[0]);gr.addColorStop(.6,th.sky[1]);gr.addColorStop(1,th.sky[2]);s.fillStyle=gr;s.fillRect(0,0,320,180);
  for(let i=0;i<160;i++){s.fillStyle=i%7?'rgba(255,255,255,.35)':'rgba(255,255,255,.8)';s.fillRect(rnd(i)*320,rnd(i+300)*120,i%13?.5:1,i%13?.5:1)}
@@ -1098,22 +1112,22 @@ function drawFx(){for(const f of fxs){
 function drawParts(){for(const q of parts){const a=Math.min(1,q.t/(q.m*.5));if(q.glow){g.globalCompositeOperation='lighter'}g.globalAlpha=a;g.fillStyle=q.c;g.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s);g.globalAlpha=1;g.globalCompositeOperation='source-over'}}
 
 // ---------------- weather and lighting ----------------
-const WX=[];for(let i=0;i<90;i++)WX.push({x:rnd(i*3)*360,y:rnd(i*7)*200,z:.4+rnd(i*11)*.9,p:rnd(i*13)*6.28});
-function drawWeather(){const w=TH.weather;for(const q of WX){const X=((q.x-cam.x*q.z*.6)%340+340)%340-10;let Y;
- if(w=='rain'){Y=((q.y+tick*5*q.z-cam.y*q.z*.5)%200+200)%200-10;g.fillStyle=`rgba(160,230,230,${.18*q.z})`;g.fillRect(X,Y,.6,6*q.z)}
- else if(w=='embers'){Y=((q.y-tick*.6*q.z-cam.y*q.z*.5)%200+200)%200-10;g.fillStyle=`rgba(255,${120+q.z*60|0},40,${.5*q.z})`;g.fillRect(X+Math.sin(tick/30+q.p)*4,Y,1,1)}
- else if(w=='feathers'){Y=((q.y+tick*.35*q.z-cam.y*q.z*.5)%200+200)%200-10;if(q.z>.9){g.save();g.translate(X+Math.sin(tick/40+q.p)*8,Y);g.rotate(Math.sin(tick/30+q.p));g.fillStyle='rgba(30,20,40,.7)';g.fillRect(-2,0,4,1);g.restore()}}
- else{Y=((q.y+tick*(w=='ash'||w=='redash'?.3:.12)*q.z-cam.y*q.z*.5)%200+200)%200-10;g.fillStyle=w=='redash'?`rgba(255,120,140,${.35*q.z})`:w=='ash'?`rgba(230,220,200,${.3*q.z})`:`rgba(190,200,255,${.22*q.z})`;g.fillRect(X+Math.sin(tick/50+q.p)*6,Y,q.z>.9?1:.5,q.z>.9?1:.5)}}}
-const [LC,lx]=cv(VW,VH);
+const WX=[];for(let i=0;i<150;i++)WX.push({x:rnd(i*3)*(WVW+40),y:rnd(i*7)*(WVH+20),z:.4+rnd(i*11)*.9,p:rnd(i*13)*6.28});
+function drawWeather(){const w=TH.weather;for(const q of WX){const X=((q.x-cam.x*q.z*.6)%(VW+20)+VW+20)%(VW+20)-10;let Y;
+ if(w=='rain'){Y=((q.y+tick*5*q.z-cam.y*q.z*.5)%(VH+20)+VH+20)%(VH+20)-10;g.fillStyle=`rgba(160,230,230,${.18*q.z})`;g.fillRect(X,Y,.6,6*q.z)}
+ else if(w=='embers'){Y=((q.y-tick*.6*q.z-cam.y*q.z*.5)%(VH+20)+VH+20)%(VH+20)-10;g.fillStyle=`rgba(255,${120+q.z*60|0},40,${.5*q.z})`;g.fillRect(X+Math.sin(tick/30+q.p)*4,Y,1,1)}
+ else if(w=='feathers'){Y=((q.y+tick*.35*q.z-cam.y*q.z*.5)%(VH+20)+VH+20)%(VH+20)-10;if(q.z>.9){g.save();g.translate(X+Math.sin(tick/40+q.p)*8,Y);g.rotate(Math.sin(tick/30+q.p));g.fillStyle='rgba(30,20,40,.7)';g.fillRect(-2,0,4,1);g.restore()}}
+ else{Y=((q.y+tick*(w=='ash'||w=='redash'?.3:.12)*q.z-cam.y*q.z*.5)%(VH+20)+VH+20)%(VH+20)-10;g.fillStyle=w=='redash'?`rgba(255,120,140,${.35*q.z})`:w=='ash'?`rgba(230,220,200,${.3*q.z})`:`rgba(190,200,255,${.22*q.z})`;g.fillRect(X+Math.sin(tick/50+q.p)*6,Y,q.z>.9?1:.5,q.z>.9?1:.5)}}}
+const [LC,lx]=cv(WVW,WVH);
 function drawLighting(cx,cy){const th=TH,b=body();let amb=th.amb;if(CD.theme=='spire'&&boss&&boss.phase==2)amb+=.12;
  lx.globalCompositeOperation='source-over';lx.clearRect(0,0,VW,VH);lx.fillStyle=th.amc;lx.globalAlpha=amb;lx.fillRect(0,0,VW,VH);lx.globalAlpha=1;lx.globalCompositeOperation='destination-out';
  const L=(x,y,r,a=1)=>{x-=cx;y-=cy;if(x<-r||x>VW+r||y<-r||y>VH+r)return;lx.globalAlpha=a;lx.drawImage(lightSprite(),x-r,y-r,r*2,r*2)};
  L(b.x,b.y-4,host?60:veil?50:84,.95);for(const o of torches)L(o.x,o.y,64+Math.sin(tick/4+o.x)*3,.9);for(const o of lanterns)L(o.x,o.y,40,.7);for(const s of shrines)L(s.x,s.y,s.lit?70:30,s.lit?.9:.4);
  for(const s of stones)L(s.x,s.y,26,.5);for(const s of shots)L(s.x,s.y,s.k=='pillar'?60:24,.8);for(const f of foes)if(f.kind=='w')L(f.x,f.y,44,.7);
  if(boss)L(boss.x,boss.y,boss.id=='colossus'?90:60,.7);if(exitPos&&CS.shard)L(exitPos.x,exitPos.y,60,.8);
- if(TH.liquid=='lava'){const x0=Math.floor(cx/T),y0=Math.floor(cy/T);for(let ty=y0;ty<y0+13;ty++)for(let tx=x0;tx<x0+22;tx+=2)if(tileAt(tx,ty)=='~'&&tileAt(tx,ty-1)!='~')L(tx*T+8,ty*T,46,.6)}
- for(let ty=0;ty<MH;ty++)for(let tx=Math.floor(cx/T);tx<Math.floor(cx/T)+21;tx++)if(map[ty]&&map[ty][tx]=='*')L(tx*T+8,ty*T+8,60,.9);
- lx.globalAlpha=1;g.imageSmoothingEnabled=true;g.drawImage(LC,0,0,VW,VH);g.imageSmoothingEnabled=false;
+ if(TH.liquid=='lava'){const x0=Math.floor(cx/T),y0=Math.floor(cy/T);for(let ty=y0;ty<y0+Math.ceil(VH/T)+2;ty++)for(let tx=x0;tx<x0+Math.ceil(VW/T)+2;tx+=2)if(tileAt(tx,ty)=='~'&&tileAt(tx,ty-1)!='~')L(tx*T+8,ty*T,46,.6)}
+ for(let ty=0;ty<MH;ty++)for(let tx=Math.floor(cx/T);tx<Math.floor(cx/T)+Math.ceil(VW/T)+1;tx++)if(map[ty]&&map[ty][tx]=='*')L(tx*T+8,ty*T+8,60,.9);
+ lx.globalAlpha=1;g.drawImage(LC,0,0);
  // coloured bloom
  for(const o of torches)glow(o.x-cx,o.y-cy,30,'#ff8a3a',.45);for(const s of shrines)if(s.lit)glow(s.x-cx,s.y-cy,30,'#ffd27a',.4)}
 function vignette(){let v=ART.vig;if(!v){let q;[v,q]=cv(VW,VH);const gr=q.createRadialGradient(VW/2,VH/2,VH*.4,VW/2,VH/2,VW*.62);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.7)');q.fillStyle=gr;q.fillRect(0,0,VW,VH);ART.vig=v}g.imageSmoothingEnabled=true;g.drawImage(v,0,0,VW,VH);g.imageSmoothingEnabled=false}
@@ -1758,7 +1772,7 @@ function xStep(k){if(POSS){possStep();return null}CX.stats.time++;if(CX.stats.ti
 function drawXHUD(){const id=CX.form,F=FORMS[id];const bx=16,by=36;
  g.fillStyle='#0a0612';g.beginPath();g.arc(bx,by,7.5,0,7);g.fill();g.strokeStyle=F.col;g.lineWidth=.8;g.beginPath();g.arc(bx,by,6.5,0,7);g.stroke();sigil(id,bx,by,.7);
  txt(padOn?'L2':'TAB',bx,by+12,'#8a80a0','center',3.2);
- if(WAYPT&&WAYPT.ch==CH){const sx=WAYPT.x-cam.x,sy=WAYPT.y-cam.y,on=sx>8&&sx<VW-8&&sy>8&&sy<VH-8,dist=Math.round(Math.hypot(me.x-WAYPT.x,me.y-WAYPT.y)/T);
+ if(WAYPT&&WAYPT.ch==CH){const sx=(WAYPT.x-cam.x)*UVW/WVW,sy=(WAYPT.y-cam.y)*UVH/WVH,on=sx>8&&sx<VW-8&&sy>8&&sy<VH-8,dist=Math.round(Math.hypot(me.x-WAYPT.x,me.y-WAYPT.y)/T);
   if(on){const b=Math.sin(tick/8)*2;g.fillStyle='#ff4aa0';g.beginPath();g.moveTo(sx,sy-10+b);g.lineTo(sx+4,sy-15+b);g.lineTo(sx,sy-20+b);g.lineTo(sx-4,sy-15+b);g.fill();txt(dist+'M',sx,sy-23+b,'#ffd0e8','center',3.6)}
   else{const a=Math.atan2(sy-VH/2,sx-VW/2),ex=clamp(VW/2+Math.cos(a)*200,10,VW-10),ey=clamp(VH/2+Math.sin(a)*200,14,VH-14);g.save();g.translate(ex,ey);g.rotate(a);g.fillStyle='#ff4aa0';g.beginPath();g.moveTo(6,0);g.lineTo(-3,-4);g.lineTo(-1,0);g.lineTo(-3,4);g.fill();g.restore();txt(dist+'M',ex,ey+(ey>VH/2?-7:10),'#ffd0e8','center',3.6)}}
  if(wheelOpen)drawWheel()}
@@ -1771,7 +1785,7 @@ Object.assign(THEMES,{
  library:{stone:'#3a2a3a',top:'#c8a070',moss:'#6a4a3a',sky:['#050306','#1e1220','#3e2438'],far:'#20141e',mid:'#120a12',accent:'#ffd8a0',amb:.48,amc:'#050306',weather:'dust',liquid:'veil',dust:'#b09888',moon:'#ffe8c8'}});
 // painted backdrops for the new places
 {const _bg=bgLayers;bgLayers=function(name){if(!['mines','marsh','frost','library'].includes(name))return _bg(name);const k='bg'+name;if(ART[k])return ART[k];const th=THEMES[name];
- const mk=()=>{const [c,x]=cv(640,360);x.scale(2,2);return [c,x]};const [sky,s]=mk(),[far,f]=mk(),[mid,m]=mk();
+ const mk=()=>{const [c,x]=cv(WVW,WVH);x.scale(WVW/320,WVH/180);return [c,x]};const [sky,s]=mk(),[far,f]=mk(),[mid,m]=mk();
  const W=(ctx,fn)=>{for(const o of [-320,0,320]){ctx.save();ctx.translate(o,0);fn(ctx);ctx.restore()}};
  const shape=(ctx,col,pts)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill()};
  const fog=(ctx,y,col,a)=>{const g2=ctx.createLinearGradient(0,y-30,0,y+20);g2.addColorStop(0,col+'00');g2.addColorStop(.6,col+a);g2.addColorStop(1,col+'00');ctx.fillStyle=g2;ctx.fillRect(0,y-30,320,50)};
@@ -1798,7 +1812,7 @@ Object.assign(THEMES,{
    c.fillRect(0,166,320,14);for(let x=20;x<320;x+=50){c.fillRect(x,156,3,10);c.fillStyle='#ffd8a0';c.fillRect(x,152,3,4);c.fillStyle=th.mid}});fog(f,176,'#ffd8a0','25')}
  return ART[k]=[sky,far,mid]}}
 // snow
-{const _dw=drawWeather;drawWeather=function(){if(TH.weather!='snow')return _dw();for(const q of WX){const X=((q.x-cam.x*q.z*.6+Math.sin(tick/40+q.p)*10)%340+340)%340-10,Y=((q.y+tick*.55*q.z-cam.y*q.z*.5)%200+200)%200-10;g.fillStyle=`rgba(240,248,255,${.5*q.z})`;const r=q.z>1?1.4:.8;g.fillRect(X,Y,r,r)}}}
+{const _dw=drawWeather;drawWeather=function(){if(TH.weather!='snow')return _dw();for(const q of WX){const X=((q.x-cam.x*q.z*.6+Math.sin(tick/40+q.p)*10)%(VW+20)+VW+20)%(VW+20)-10,Y=((q.y+tick*.55*q.z-cam.y*q.z*.5)%(VH+20)+VH+20)%(VH+20)-10;g.fillStyle=`rgba(240,248,255,${.5*q.z})`;const r=q.z>1?1.4:.8;g.fillRect(X,Y,r,r)}}}
 
 // music for the new regions
 Object.assign(SONGS,{
@@ -2609,9 +2623,7 @@ function drawActors(){const C=CUT;
  for(const a of C.act){if(a.hidden)continue;if(a.draw){a.draw(a);continue}if(a.glow)glow(a.x,a.y-10,a.gr||22,a.glow,a.ga??.6);
   g.save();g.translate(a.x,a.y);if(a.rot)g.rotate(a.rot);drawSpr(a.spr,a.pose,a.i||0,0,0,a.face||1,{a:a.a??1,mode:a.mode||'',sx:a.sx||1,sy:a.sy||1});g.restore()}}
 function drawCut(){const C=CUT;if(!C)return;
- if(C.dark>0)R(0,0,VW,VH,`rgba(0,0,0,${C.dark})`);
- if(C.flash)R(0,0,VW,VH,`rgba(255,250,240,${C.flash/12})`);
- const h=20*C.lb;R(0,0,VW,h,'#000');R(0,VH-h,VW,h,'#000');
+ const h=Math.round(20*C.lb*SC)/SC;R(0,0,VW,h,'#000');R(0,VH-h,VW,h,'#000');
  if(C.title){const T=C.title,a=T.a;g.globalAlpha=a;serif(T.n,VW/2,66,7,'#c9b8a0','center',true);g.save();g.shadowColor='#ff3050';g.shadowBlur=12;serif(T.t,VW/2,88,16,'#fff7ea');g.restore();
   g.strokeStyle='#e8dcc488';g.lineWidth=.5;const w=90*a;g.beginPath();g.moveTo(VW/2-w,96);g.lineTo(VW/2+w,96);g.stroke();serif(T.s,VW/2,108,7,'#d8c8b8','center',true);g.globalAlpha=1}
  if(C.cap){g.globalAlpha=C.cap.a;serif(C.cap.s,VW/2,VH-26,7,'#efe6d8','center',true);g.globalAlpha=1}
@@ -2680,6 +2692,7 @@ function cutExit(){const fy=me.y+me.hh,x0=me.x,gx=exitPos?exitPos.x:x0+40,hero=p
   {d:40,f:(C,t,k)=>{C.beam=ease(k);for(const h of hero){h.pose='idle';h.mode='flash';h.a=1-k*.6}if(t==0)sfx('shard')}},
   {d:30,f:(C,t,k)=>{for(const h of hero){h.a=.4*(1-k);h.y=fy-k*30}C.flash=Math.max(C.flash,Math.round(12*k));if(t==29)C.flash=12}}]}
 {const _nc=nextChapter;nextChapter=function(){if(CUTEXIT||state=='cut')return;CUTEXIT=true;playCut(cutExit(),()=>{CUTEXIT=false;_nc()})}}
+{const _ds=drawScene;drawScene=function(){_ds();const C=CUT;if(!C||state!='cut')return;if(C.dark>0)R(0,0,VW,VH,`rgba(0,0,0,${C.dark})`);if(C.flash)R(0,0,VW,VH,`rgba(255,250,240,${C.flash/12})`)}}
 
 // ---------------- split screen: every player gets their own view of the same level ----------------
 if(OPT.split===undefined)OPT.split=0;
@@ -2694,12 +2707,12 @@ function camFor(P,snap){const b=P.ent?(P.host||P.ent):me;let x0=0,x1=MW*T-VW,y0=
 function viewRects(n){if(n==2)return [[0,0,VW,VH/2,'crop'],[0,VH/2,VW,VH/2,'crop']];return [[0,0,VW/2,VH/2,'half'],[VW/2,0,VW/2,VH/2,'half'],[0,VH/2,VW/2,VH/2,'half'],[VW/2,VH/2,VW/2,VH/2,'half']]}
 {const _r=render;render=function(){if(!splitOn())return _r();
  const saved={x:cam.x,y:cam.y},n=PL.length,rects=viewRects(n);
- g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,cvs.width,cvs.height);
- // each view is drawn straight into its own part of the screen: scaled to half for quarters, clipped to a band for two
- PL.forEach((P,i)=>{if(!P.cam)camFor(P,true);const [x,y,w,h,mode]=rects[i],b=bodyOf(P);
-  g.save();g.setTransform(1,0,0,1,0,0);g.beginPath();g.rect(x*SC,y*SC,w*SC,h*SC);g.clip();
-  if(mode=='crop'){const sy=clamp(b.y-P.cam.y-h/2,0,VH-h);g.setTransform(SC,0,0,SC,x*SC,(y-sy)*SC)}else g.setTransform(SC/2,0,0,SC/2,x*SC,y*SC);
-  withP(P,()=>{cam.x=P.cam.x;cam.y=P.cam.y;g.imageSmoothingEnabled=false;drawScene()});g.restore()});
+ // each view is drawn into its own part of the world canvas: scaled to half for quarters, clipped to a band for two
+ worldPass(()=>{const rw=viewRects(n);R(0,0,VW,VH,'#000');
+  PL.forEach((P,i)=>{if(!P.cam)camFor(P,true);const [x,y,w,h,mode]=rw[i],b=bodyOf(P);
+   g.save();g.setTransform(1,0,0,1,0,0);g.beginPath();g.rect(x,y,w,h);g.clip();
+   if(mode=='crop'){const sy=clamp(b.y-P.cam.y-h/2,0,VH-h);g.setTransform(1,0,0,1,x,y-sy)}else g.setTransform(.5,0,0,.5,x,y);
+   withP(P,()=>{cam.x=P.cam.x;cam.y=P.cam.y;g.imageSmoothingEnabled=false;drawScene()});g.restore()})});
  cam.x=saved.x;cam.y=saved.y;
  g.imageSmoothingEnabled=false;g.setTransform(SC,0,0,SC,0,0);
  if(n==3)drawOverview(...rects[3]);
@@ -3010,7 +3023,7 @@ CHAPTERS.push({num:'✎',title:'YOUR LEVEL',sub:'Made in the level editor',theme
 function edPlay(){const L=ED;let s=false;for(const r of L.rows)if(r.includes('S'))s=true;
  if(!s){edSay('PLACE A START  (S)  FIRST');sfx('menu');return}
  edKeep();const c=CHAPTERS[EDIT_CH];c.w=L.w;c.h=L.h;c.theme=THEMES[L.theme]?L.theme:'crypt';c.music=SONGS[c.theme]?c.theme:'crypt';
- sfx('select');EDV.menu=false;fade(()=>{CS=newProgress();loadChapter(EDIT_CH);state='play';fadeIn();playSong(c.music);banner=['YOUR LEVEL',padOn?'OPTIONS  ·  BACK TO THE EDITOR':'ESC  ·  BACK TO THE EDITOR',''];bannerT=150})}
+ sfx('select');EDV.menu=false;fade(()=>{CS=newProgress();loadChapter(EDIT_CH);state='play';fadeIn();playSong(c.music);banner=['TEST PLAY','YOUR LEVEL',padOn?'Press Options to return to the editor':'Press Esc to return to the editor'];bannerT=150})}
 function edBack(msg){fade(()=>{state='edit';fadeIn();playSong('title');if(msg)edSay(msg,160)})}
 function openEditor(){if(!ED){try{const s=JSON.parse(localStorage.getItem(ED_KEY));if(edValid(s))ED=s}catch(e){}}if(!ED)ED=edNew();
  EDV.menu=false;fade(()=>{state='edit';fadeIn()})}
@@ -3174,7 +3187,7 @@ function render(){g.setTransform(SC,0,0,SC,0,0);g.imageSmoothingEnabled=false;
  else if(state=='title')drawTitleScreen();
  else if(state=='end'){drawTitleBG();R(0,0,VW,VH,`rgba(0,0,0,${Math.min(.55,endT/200)})`);const a=Math.min(1,endT/120);g.globalAlpha=a;drawLogo(54);serif('The door is shut. The candle is lit.',104,98,8,'#efe6d8',undefined,true);
   serif('THANK YOU FOR PLAYING',104,118,8,'#ffd9a0');serif('Story, art, music and code made with Claude',104,134,6.5,'#c9b9b0',undefined,true);if(endT>200)serif('PRESS SPACE',104,160,6.5,'#a9939a');g.globalAlpha=1}
- else{drawScene();if(state=='play'||state=='story')drawHUD();if(state=='play'||state=='mod')drawXHUD();drawCard();
+ else{worldPass(drawScene);if(state=='play'||state=='story')drawHUD();if(state=='play'||state=='mod')drawXHUD();drawCard();
   if(deadT){const a=clamp((deadT-62)/45,0,1);R(0,0,VW,VH,`rgba(0,0,0,${a*.7})`);g.globalAlpha=a;serif('YOU FELL',VW/2,VH/2,16,'#efe6d8');serif('the candle will remember you',VW/2,VH/2+14,7,'#c9b9b0',undefined,true);g.globalAlpha=1}
   if(state=='story')drawDialog();
   if(state=='pause')drawPause();if(state=='mod')drawMod();if(state=='cut')drawCut()}
@@ -3182,6 +3195,8 @@ function render(){g.setTransform(SC,0,0,SC,0,0);g.imageSmoothingEnabled=false;
 let last=performance.now(),acc=0;
 function loop(ts){acc+=Math.min(100,ts-last);last=ts;let n=0;while(acc>=1000/60&&n<4){step(readInput());musicTick();acc-=1000/60;n++}if(n==4)acc=0;render();requestAnimationFrame(loop)}
 function boot(){fadeA=1;fadeTo=0;requestAnimationFrame(loop);const tryPlay=()=>{audioInit();playSong(state=='title'?'title':CD?CD.music:'title')};addEventListener('keydown',tryPlay,{once:true});addEventListener('pointerdown',tryPlay,{once:true})}
+// game logic always works in world units (camera, distances); drawing switches per pass
+{const _st=step;step=function(k){worldMode();try{_st(k)}finally{uiMode()}}}
 boot();
 
 </script></body></html>

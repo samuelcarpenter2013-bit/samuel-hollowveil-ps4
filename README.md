@@ -58,7 +58,7 @@ The headless build is handy for testing: `./hvr-linux --test tests/smoke.js --fr
 
 ### Updating the game
 
-The game comes from the single-file browser build. Replace `game/Hollowveil-Remastered.html` with a newer one and push; the build extracts the script from it. `assets/text_patches.txt` swaps keyboard prompts for PlayStation buttons when the game loads.
+The game comes from the single-file browser build. Edit the source in `game/src/`, run `python3 game/build.py`, and push; the console build uses `game/Hollowveil-Remastered-PS4.html` (the game without the level editor). `assets/text_patches.txt` swaps keyboard prompts for PlayStation buttons when the game loads.
 
 ## Credits and licences
 

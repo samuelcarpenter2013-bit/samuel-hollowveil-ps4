@@ -135,7 +135,7 @@ static char* apply_text_patches(char* src, size_t* len) {
 
 /* simple game-source patches, so the same game.js as the browser build can run here */
 static char* patch_game(const char* src, size_t len, int scale, size_t* outlen) {
-    const char* needle = "SC=4,";
+    const char* needle = "SC=6,";
     const char* p = strstr(src, needle);
     char* out = malloc(len + 16);
     if(!p) { memcpy(out, src, len); out[len] = 0; *outlen = len; plat_log("hvr: scale constant not found; using game default"); return out; }

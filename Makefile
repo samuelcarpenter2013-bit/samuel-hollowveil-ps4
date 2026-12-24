@@ -19,7 +19,7 @@ build/linux/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(DEFS) $(INC) -w -c -o $@ $<
 
-assets/game.js: game/Hollowveil-Remastered.html tools/extract_game.py
+assets/game.js: game/Hollowveil-Remastered-PS4.html tools/extract_game.py
 	python3 tools/extract_game.py $< $@
 
 assets/shim.js: src/shim.js

@@ -18,7 +18,7 @@ __testFrame=f=>{const p=N.pads;p[0]=1;for(let i=0;i<18;i++)p[1+i]=0;
   if(act<3){start(act+1);return}console.log(log.join('\n'));N.quit();return}
  const R=ROUTES[act],[tx,ty]=R[Math.min(wp,R.length-1)],mx=me.x/16,my=(me.y+me.hh)/16-1;
  // arena: fight until clear
- if(arena&&!arena.boss){const fo=foes.filter(q=>q!==host);if(fo.length){const t=fo.reduce((a,b)=>Math.abs(a.x-me.x)<Math.abs(b.x-me.x)?a:b);const dx=t.x-me.x;
+ if(arena&&!arena.boss){const fo=foes.filter(q=>q!==host&&q.arena);if(fo.length){const t=fo.reduce((a,b)=>Math.abs(a.x-me.x)<Math.abs(b.x-me.x)?a:b);const dx=t.x-me.x;
    if(t.y<me.y-30&&me.on&&jt==0)jt=1;if(jt<0)jt++;if(jt>0){jt++;if(jt<22||jt>24&&jt<40)setPad(B.X,1);if(jt>40||me.on&&jt>8)jt=-5}
    if(Math.abs(dx)>20)setPad(dx>0?B.RIGHT:B.LEFT,1);else if(me.face!=Math.sign(dx))setPad(dx>0?B.RIGHT:B.LEFT,1);if(f%8<4)setPad(B.SQ,1);return}}
  const dx=tx-mx,dy=ty-my;

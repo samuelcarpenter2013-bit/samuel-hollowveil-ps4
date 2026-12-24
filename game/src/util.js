@@ -1,6 +1,9 @@
 'use strict';
 // ===== shared helpers =====
-const VW=320,VH=180,SC=4,T=16;
+// UI is laid out on a 320x180 grid; the world is seen through a wider 480x270 window.
+// VW/VH name whichever space is being drawn or simulated right now.
+let VW=320,VH=180;const SC=6,T=16,UVW=320,UVH=180,WVW=480,WVH=270;
+function worldMode(){VW=WVW;VH=WVH}function uiMode(){VW=UVW;VH=UVH}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,sgn=v=>v>0?1:v<0?-1:0;
 function rnd(n){const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)}
 function cv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]}
