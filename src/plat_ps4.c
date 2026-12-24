@@ -137,6 +137,7 @@ void plat_present(const uint32_t* argb, int w, int h, int stride) {
     sceVideoOutSubmitFlip(video, fb_index, ORBIS_VIDEO_OUT_FLIP_VSYNC, flip_arg);
     wait_flip(flip_arg);
     fb_index = (fb_index + 1) % NUM_FB;
+    hide_system_splash();
 }
 
 /* ---------------- loading screen ----------------
@@ -189,6 +190,7 @@ static void fb_text(uint32_t* dst, int x, int y, int s, const char* t, uint32_t 
 
 /* progress: 0..1. error: red screen. Replaces the last picture and flips it on screen. */
 void plat_splash(float progress, const char* msg, int error) {
+    if(!error) return; /* no loading screen: the game opens straight onto its menu */
     if(video < 0 || !fb[0]) return;
     uint32_t* dst = fb[fb_index];
     const uint32_t bg = error ? 0xff2a0a0a : 0xff0c0a12;
