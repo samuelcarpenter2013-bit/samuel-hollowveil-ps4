@@ -120,7 +120,7 @@ const POST0=CHAPTERS.length;CHAPTERS.push(...POST);
 // where the story goes: VII -> VIII -> IX; for saving, the arc counts as past the last chapter
 {const _m=mainOf;mainOf=function(i){const c=CHAPTERS[i];return c&&c.post?MAINN-1:_m(i)}}
 {const _n=nextOf;nextOf=function(i){const c=CHAPTERS[i];if(c&&c.post)return i+1<POST0+POST.length?i+1:CHAPTERS.length;return _n(i)}}
-{const _nc=nextChapter;nextChapter=function(){if(CD&&CD.post){const n=nextOf(CH);if(n>=POST0+POST.length)return;sfx('select');fade(()=>{CS=newProgress();loadChapter(n);save();fadeIn();playSong(CD.music);playCut(introCut(),()=>talk(CD.intro,()=>{state='play';banner=['CHAPTER '+CD.num,CD.title,CD.sub];bannerT=260}))});state='trans';return}_nc()}}
+{const _nc=nextChapter;nextChapter=function(){if(CD&&(CD.mode=='rush'||CD.mode=='surv'))return;if(CD&&CD.post){const n=nextOf(CH);if(n>=POST0+POST.length)return;sfx('select');fade(()=>{CS=newProgress();loadChapter(n);save();fadeIn();playSong(CD.music);playCut(introCut(),()=>talk(CD.intro,()=>{state='play';banner=['CHAPTER '+CD.num,CD.title,CD.sub];bannerT=260}))});state='trans';return}_nc()}}
 const beyondOpen=()=>!!(CX.beyond||loadSave()?.top>=MAINN-1&&CX.ended);
 // the first ending opens the arc; the second ending closes the tale
 let ENDING2=false;

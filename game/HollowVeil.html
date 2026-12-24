@@ -626,7 +626,7 @@ function newProgress(){return {shrine:-1,cleared:new Set(),shard:false,lit:new S
 function loadChapter(i,keep){CH=i;CD=CHAPTERS[i];TH=THEMES[CD.theme];if(!keep)CS=newProgress();
  if(!CS.met)CS.met=new Set();cardT=0;bannerT=0;respawnQ=[];map=buildMap(CD);MW=CD.w;MH=CD.h;gates=new Set();foes=[];shots=[];parts=[];fxs=[];lanterns=[];shrines=[];stones=[];torches=[];host=null;veil=0;cool=0;exposed=false;stopT=0;shake=0;hurtFlash=0;boss=null;shardPick=null;arena=null;camB=null;
  arenas=(CD.arenas||[]).map((a,k)=>({...a,k,state:CS.cleared.has(k)?'done':'idle',wave:-1,spawned:[]}));
- let start=null,si=0,ri=0;
+ let start=null,si=0,ri=0;exitPos=null;// a level without a gate must not keep the last level's
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const c=map[y][x],px=x*T+8,py=y*T+8;
   if(c=='S'){start={x:px,y:y*T+6.5};map[y][x]='.'}
   else if(c=='C'){shrines.push({x:px,y:py,i:si,lit:CS.lit.has(si)});si++;map[y][x]='.'}
@@ -3365,7 +3365,7 @@ const POST0=CHAPTERS.length;CHAPTERS.push(...POST);
 // where the story goes: VII -> VIII -> IX; for saving, the arc counts as past the last chapter
 {const _m=mainOf;mainOf=function(i){const c=CHAPTERS[i];return c&&c.post?MAINN-1:_m(i)}}
 {const _n=nextOf;nextOf=function(i){const c=CHAPTERS[i];if(c&&c.post)return i+1<POST0+POST.length?i+1:CHAPTERS.length;return _n(i)}}
-{const _nc=nextChapter;nextChapter=function(){if(CD&&CD.post){const n=nextOf(CH);if(n>=POST0+POST.length)return;sfx('select');fade(()=>{CS=newProgress();loadChapter(n);save();fadeIn();playSong(CD.music);playCut(introCut(),()=>talk(CD.intro,()=>{state='play';banner=['CHAPTER '+CD.num,CD.title,CD.sub];bannerT=260}))});state='trans';return}_nc()}}
+{const _nc=nextChapter;nextChapter=function(){if(CD&&(CD.mode=='rush'||CD.mode=='surv'))return;if(CD&&CD.post){const n=nextOf(CH);if(n>=POST0+POST.length)return;sfx('select');fade(()=>{CS=newProgress();loadChapter(n);save();fadeIn();playSong(CD.music);playCut(introCut(),()=>talk(CD.intro,()=>{state='play';banner=['CHAPTER '+CD.num,CD.title,CD.sub];bannerT=260}))});state='trans';return}_nc()}}
 const beyondOpen=()=>!!(CX.beyond||loadSave()?.top>=MAINN-1&&CX.ended);
 // the first ending opens the arc; the second ending closes the tale
 let ENDING2=false;
@@ -7248,10 +7248,10 @@ boot();
 // remembered and highlighted next time; CHANGE VERSION on the title menu, or holding OPTIONS (Esc) inside Classic
 // or Remastered, comes back here.
 const VERSIONS=[
- {id:'classic',name:'CLASSIC',tag:'THE ORIGINAL',lines:['Where it all began.','One archmage, four chapters,','pure pixel platforming.']},
- {id:'remastered',name:'REMASTERED',tag:'VERSION 1.3',lines:['The remaster as it first shipped.','Forms, co-op, bosses,','the story retold.']},
- {id:'newest',name:'NEWEST',tag:'VERSION 2.3',lines:['Everything, and more:','Infinite Arcade, the Wilds,','the level builder, new art.']}];
-let VS={sel:2,t:0,go:null,booted:false};
+ {id:'classic',name:'CLASSIC',tag:'THE ORIGINAL',lines:['Where it all began.','Four chapters of','pure pixel platforming.']},
+ {id:'newest',name:'NEWEST',tag:'VERSION 2.3  ·  RECOMMENDED',lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
+ {id:'remastered',name:'REMASTERED',tag:'VERSION 1.3',lines:['The remaster as','it first shipped.','Forms, co-op, bosses.']}];
+let VS={sel:1,t:0,go:null,booted:false};
 try{const v=localStorage.getItem('hollowveil-version');const i=VERSIONS.findIndex(q=>q.id==v);if(i>=0)VS.sel=i}catch(e){}
 function versionsOpen(){state='versions';VS.t=0;VS.go=null;fadeA=1;fadeTo=0;songName='';if(AC)playSong('title')}
 // ---------- Remastered v1.3, running inside ----------
@@ -7300,18 +7300,20 @@ function versionsChoose(i){const v=VERSIONS[i];try{localStorage.setItem('hollowv
  _st(k)}}
 // leaving Classic comes back here too
 classicExit=function(){versionsOpen()};
-function versionCard(i,X,Y,W,H){const v=VERSIONS[i],on=i==VS.sel,t=tick;
- g.save();if(on){g.translate(0,-3+Math.sin(t/20)*1.2)}
- R(X-2,Y-2,W+4,H+4,on?'rgba(255,210,122,.9)':'rgba(120,100,140,.35)');R(X,Y,W,H,'#0a0610');
- // the picture
- const ph=H*.52;g.save();g.beginPath();g.rect(X,Y,W,ph);g.clip();g.imageSmoothingEnabled=true;
+function versionCard(i,X,Y,W,H,big){const v=VERSIONS[i],on=i==VS.sel,t=tick;
+ g.save();if(on)g.translate(0,Math.sin(t/20)*1.2);
+ if(big)glow(X+W/2,Y+H/2,W*1.1,'#ff3050',on?.28:.16);
+ R(X-2,Y-2,W+4,H+4,on?'rgba(255,210,122,.95)':big?'rgba(201,164,106,.55)':'rgba(120,100,140,.3)');R(X,Y,W,H,'#0a0610');
+ const ph=H*(big?.56:.5);g.save();g.beginPath();g.rect(X,Y,W,ph);g.clip();g.imageSmoothingEnabled=true;
  if(v.id=='classic')g.drawImage(classicLogo(),X+(W-ph)/2,Y,ph,ph);
  else if(v.id=='remastered'){const c=paintCover();g.drawImage(c,c.width*.28,0,c.width*.6,c.height,X-W*.05,Y,W*1.1,ph)}
  else{const P=panoBuild();if(P.ready){const u=PPX,ox=((t*.3)%(P.len-240))*u;g.drawImage(P.back,ox,0,240*u,180*u,X,Y,W*1.3,ph*1.3);g.drawImage(P.front,ox,0,240*u,180*u,X,Y,W*1.3,ph*1.3)}else R(X,Y,W,ph,'#140a1c')}
  g.restore();g.imageSmoothingEnabled=false;
  const gr=g.createLinearGradient(0,Y+ph-14,0,Y+ph);gr.addColorStop(0,'rgba(10,6,16,0)');gr.addColorStop(1,'rgba(10,6,16,1)');g.fillStyle=gr;g.fillRect(X,Y+ph-14,W,14);
- serif(v.name,X+W/2,Y+ph+12,on?11:9.5,on?'#ffffff':'#d8c8c0');txt(v.tag,X+W/2,Y+ph+20,on?'#ffd27a':'#8a7a90','center',3.6);
- v.lines.forEach((l,k)=>serif(l,X+W/2,Y+ph+31+k*8,5.6,on?'#e8dcc4':'#8a7a90','center',true));
+ if(big){serif(v.name,X+W/2,Y+ph+14,on?15:13,'#ffffff');txt(v.tag,X+W/2,Y+ph+23,'#ffd27a','center',3.8);v.lines.forEach((l,k)=>serif(l,X+W/2,Y+ph+34+k*8,6,on?'#e8dcc4':'#b8a8b0','center',true))}
+ else{serif(v.name,X+W/2,Y+ph+11,on?8.5:7.5,on?'#f0e6e0':'#a898a8');txt(v.tag,X+W/2,Y+ph+18,on?'#d8b870':'#6a5a70','center',3.2);v.lines.forEach((l,k)=>serif(l,X+W/2,Y+ph+27+k*7,5,on?'#c8bcb8':'#6a5a70','center',true))}
+ // the side cards sit back unless chosen
+ if(!big&&!on)R(X-2,Y-2,W+4,H+4,'rgba(5,2,10,.45)');
  g.restore()}
 {const _rn=render;render=function(){
  if(state=='versions'||(!VS.booted&&state=='title'&&sub=='press')){g.setTransform(SC,0,0,SC,0,0);g.imageSmoothingEnabled=false;R(0,0,VW,VH,'#05020a');
@@ -7319,7 +7321,10 @@ function versionCard(i,X,Y,W,H){const v=VERSIONS[i],on=i==VS.sel,t=tick;
   for(let i=0;i<40;i++){const sp=.15+rnd(i*2.9)*.35,x=rnd(i*8.3)*VW,y=VH-((tick*sp+rnd(i)*200)%(VH+10));g.fillStyle=`rgba(255,170,130,${.15+rnd(i*4)*.35})`;g.fillRect(x,y,.7,.7)}
   g.save();g.shadowColor='#ff3050';g.shadowBlur=10;serif('H O L L O W V E I L',VW/2,22,14,'#fff7ea');g.restore();
   txt('CHOOSE A VERSION',VW/2,32,'#b9a4ff','center',3.8);
-  const W=86,H=124,gap=12,X0=(VW-(W*3+gap*2))/2;for(let i=0;i<3;i++)versionCard(i,X0+i*(W+gap),42,W,H);
+  // a soft spotlight on the newest, the others set back either side
+  {const sp=g.createRadialGradient(VW/2,VH*.52,20,VW/2,VH*.52,VW*.55);sp.addColorStop(0,'rgba(0,0,0,0)');sp.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=sp;g.fillRect(0,0,VW,VH)}
+  const BW=124,BH=126,SW=70,SH=96,cx=VW/2;
+  versionCard(0,cx-BW/2-14-SW,38+(BH-SH)/2,SW,SH,false);versionCard(2,cx+BW/2+14,38+(BH-SH)/2,SW,SH,false);versionCard(1,cx-BW/2,38,BW,BH,true);
   txt(padOn?'◀ ▶ CHOOSE     ✕ PLAY':'← → CHOOSE     ENTER PLAY',VW/2,VH-3,'#9a90a8','center',3.6);
   if(fadeA>0)R(0,0,VW,VH,`rgba(0,0,0,${fadeA})`);return}
  if(state=='remastered'){const cb=RMraf;RMraf=null;if(cb){try{cb(RMclock);RMstat.frames++;if(RMstat.frames==1)RMmark('RUNNING')}catch(e){console.error(e,e.stack);RMstat.err=String(e&&e.message||e);if(!RMraf)RMraf=cb}}

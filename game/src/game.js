@@ -25,7 +25,7 @@ function newProgress(){return {shrine:-1,cleared:new Set(),shard:false,lit:new S
 function loadChapter(i,keep){CH=i;CD=CHAPTERS[i];TH=THEMES[CD.theme];if(!keep)CS=newProgress();
  if(!CS.met)CS.met=new Set();cardT=0;bannerT=0;respawnQ=[];map=buildMap(CD);MW=CD.w;MH=CD.h;gates=new Set();foes=[];shots=[];parts=[];fxs=[];lanterns=[];shrines=[];stones=[];torches=[];host=null;veil=0;cool=0;exposed=false;stopT=0;shake=0;hurtFlash=0;boss=null;shardPick=null;arena=null;camB=null;
  arenas=(CD.arenas||[]).map((a,k)=>({...a,k,state:CS.cleared.has(k)?'done':'idle',wave:-1,spawned:[]}));
- let start=null,si=0,ri=0;
+ let start=null,si=0,ri=0;exitPos=null;// a level without a gate must not keep the last level's
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const c=map[y][x],px=x*T+8,py=y*T+8;
   if(c=='S'){start={x:px,y:y*T+6.5};map[y][x]='.'}
   else if(c=='C'){shrines.push({x:px,y:py,i:si,lit:CS.lit.has(si)});si++;map[y][x]='.'}
