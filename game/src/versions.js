@@ -7,7 +7,7 @@ const VERSIONS=[
  {id:'classic',name:'CLASSIC',tag:'THE ORIGINAL',lines:['Where it all began.','Four chapters of','pure pixel platforming.']},
  {id:'newest',name:'INFINITE',get tag(){return 'VERSION '+COLLECTION_BUILD+'  ·  RECOMMENDED'},lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
  {id:'remastered',name:'REMASTERED',tag:'VERSION 1.3',lines:['The remaster as','it first shipped.','Forms, co-op, bosses.']}];
-const COLLECTION_BUILD='2.13';// shown on the selector, so you can tell which build is installed
+const COLLECTION_BUILD='2.14';// shown on the selector, so you can tell which build is installed
 let VS={sel:1,t:0,go:null,booted:false};
 try{const v=localStorage.getItem('hollowveil-version');const i=VERSIONS.findIndex(q=>q.id==v);if(i>=0)VS.sel=i}catch(e){}
 function versionsOpen(){state='versions';VS.t=0;VS.go=null;fadeA=1;fadeTo=0;songName='';if(AC)playSong('title')}

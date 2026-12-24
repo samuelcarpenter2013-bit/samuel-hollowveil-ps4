@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <pthread.h>
 #include <sys/stat.h>
 #include <orbis/Net.h>
@@ -34,18 +35,45 @@ static int net_init(void) {
     net_ready = 1; return 0;
 }
 
+/* one request; follows redirects by hand, opening a fresh connection for each new address (GitHub sends release
+   files from a different server, and the library's own redirect kept asking the first one, which answers 404) */
+static int open_req(int tpl, char* url, int* conn_out, int* req_out) {
+    for (int hop = 0; hop < 6; hop++) {
+        int conn = sceHttpCreateConnectionWithURL(tpl, url, 1); if (conn < 0) return conn;
+        int req = sceHttpCreateRequestWithURL(conn, 0 /* GET */, url, 0); if (req < 0) { sceHttpDeleteConnection(conn); return req; }
+        ((int (*)(int, int))sceHttpSetAutoRedirect)(req, 0);
+        if (strstr(url, "api.github.com")) sceHttpAddRequestHeader(req, "Accept", "application/vnd.github+json", 0);
+        int r = sceHttpSendRequest(req, NULL, 0); if (r < 0) { sceHttpDeleteRequest(req); sceHttpDeleteConnection(conn); return r; }
+        int status = 0; sceHttpGetStatusCode(req, &status);
+        if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
+            char* hdr = NULL; size_t hs = 0; char next[2048]; next[0] = 0;
+            if (sceHttpGetAllResponseHeaders(req, &hdr, &hs) >= 0 && hdr) {
+                for (size_t i = 0; i + 9 < hs; i++) {
+                    if ((i == 0 || hdr[i - 1] == '\n') && !strncasecmp(hdr + i, "location:", 9)) {
+                        size_t j = i + 9; while (j < hs && (hdr[j] == ' ' || hdr[j] == '\t')) j++;
+                        size_t k = 0; while (j < hs && hdr[j] != '\r' && hdr[j] != '\n' && k < sizeof next - 1) next[k++] = hdr[j++];
+                        next[k] = 0; break;
+                    }
+                }
+            }
+            sceHttpDeleteRequest(req); sceHttpDeleteConnection(conn);
+            if (!next[0]) return -status;
+            snprintf(url, 2048, "%s", next); continue;
+        }
+        if (status < 200 || status >= 300) { sceHttpDeleteRequest(req); sceHttpDeleteConnection(conn); return -status; }
+        *conn_out = conn; *req_out = req; return 0;
+    }
+    return -310; /* too many redirects */
+}
+
 static void* dl_thread(void* arg) {
     int r = net_init(); int tpl = -1, conn = -1, req = -1; FILE* f = NULL;
     if (r < 0) { dl_err = r; goto fail; }
     tpl = sceHttpCreateTemplate(http_ctx, "HollowVeil-Updater/1.0", 2 /* HTTP/1.1 */, 1);
     if (tpl < 0) { dl_err = tpl; goto fail; }
     sceHttpsDisableOption(tpl, 0x01); /* the console's certificate list is old; we only read our own repository */
-    conn = sceHttpCreateConnectionWithURL(tpl, dl_url, 1); if (conn < 0) { dl_err = conn; goto fail; }
-    req = sceHttpCreateRequestWithURL(conn, 0 /* GET */, dl_url, 0); if (req < 0) { dl_err = req; goto fail; }
-    sceHttpAddRequestHeader(req, "Accept", "application/vnd.github+json, application/octet-stream", 0);
-    r = sceHttpSendRequest(req, NULL, 0); if (r < 0) { dl_err = r; goto fail; }
-    int status = 0; sceHttpGetStatusCode(req, &status);
-    if (status < 200 || status >= 300) { dl_err = -status; goto fail; }
+    char url[2048]; snprintf(url, sizeof url, "%s", dl_url);
+    r = open_req(tpl, url, &conn, &req); if (r < 0) { dl_err = r; goto fail; }
     int res = 0; size_t len = 0;
     if (sceHttpGetResponseContentLength(req, &res, &len) >= 0 && res == 0) dl_total = (long long)len;
     if (dl_path[0]) { if (!strncmp(dl_path, "/data/pkg/", 10)) mkdir("/data/pkg", 0777); f = fopen(dl_path, "wb"); if (!f) { dl_err = -1; goto fail; } }
@@ -59,6 +87,7 @@ static void* dl_thread(void* arg) {
         dl_got += n;
     }
     if (f) fclose(f);
+    if (dl_total && dl_got < dl_total) { dl_err = -5; f = NULL; goto fail; }
     sceHttpDeleteRequest(req); sceHttpDeleteConnection(conn); sceHttpDeleteTemplate(tpl);
     dl_state = 2; return NULL;
 fail:

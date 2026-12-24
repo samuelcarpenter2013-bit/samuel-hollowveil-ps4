@@ -14,17 +14,18 @@ const hasNative=()=>typeof N!='undefined'&&N&&typeof N.netStart=='function';
 function updRead(js){let j;try{j=JSON.parse(js)}catch(e){UPD.st='error';UPD.msg='GITHUB SENT SOMETHING ODD BACK';return}
  const tag=j.tag_name||'';UPD.page=j.html_url||UPD_PAGE;const a=(j.assets||[]).find(x=>/PS4\.pkg$/i.test(x.name||''));
  if(!tag){UPD.st='error';UPD.msg='NO RELEASES ON GITHUB YET';return}
- if(!newer(tag,COLLECTION_BUILD)){UPD.st='latest';UPD.msg='YOU HAVE THE NEWEST VERSION ('+COLLECTION_BUILD+')';return}
+ const fileVer=a&&(String(a.name).match(/v?(\d+\.\d+)/)||[])[1];
+ if(!newer(tag,COLLECTION_BUILD)||(fileVer&&!newer(fileVer,COLLECTION_BUILD))){UPD.st='latest';UPD.msg=verNum(tag)+''==verNum(COLLECTION_BUILD)+''?'YOU ALREADY HAVE '+COLLECTION_BUILD+', THE NEWEST VERSION':'YOU HAVE '+COLLECTION_BUILD+'  ·  NOTHING NEWER ON GITHUB';return}
  UPD.ver=tag.replace(/^v/i,'');UPD.url=a?a.browser_download_url:null;UPD.size=a?a.size:0;UPD.st='found';UPD.open=true;sfx('fanfare');
  UPD.msg='VERSION '+UPD.ver+' IS OUT'+(a?'  ·  '+(a.size/1048576).toFixed(1)+' MB':'')}
 function updCheck(quiet){UPD.quiet=quiet;UPD.st='checking';UPD.msg='CHECKING GITHUB…';UPD.t=0;if(!quiet)UPD.open=true;
  if(hasNative()){const r=N.netStart(UPD_API,'');if(r<0){UPD.st='error';UPD.msg=r==-100?'THE UPDATER WORKS ON THE PS4 AND MAC':'COULD NOT START THE CHECK ('+r+')'}return}
  try{fetch(UPD_API,{headers:{Accept:'application/vnd.github+json'}}).then(r=>r.ok?r.text():Promise.reject(r.status)).then(updRead).catch(e=>{UPD.st='error';UPD.msg='COULD NOT REACH GITHUB'+(typeof e=='number'?' ('+e+')':'')})}catch(e){UPD.st='error';UPD.msg='COULD NOT REACH GITHUB'}}
-function updDownload(){if(!UPD.url){UPD.st='error';UPD.msg='THAT RELEASE HAS NO PS4 PACKAGE';return}
+function updDownload(){if(UPD.ver&&!newer(UPD.ver,COLLECTION_BUILD)){UPD.st='latest';UPD.msg='YOU ALREADY HAVE '+COLLECTION_BUILD;return}if(!UPD.url){UPD.st='error';UPD.msg='THAT RELEASE HAS NO PS4 PACKAGE';return}
  if(!hasNative()){try{window.open(UPD.page||UPD_PAGE,'_blank')}catch(e){}UPD.st='done';UPD.msg='THE DOWNLOAD PAGE IS OPEN IN YOUR BROWSER';return}
  const r=N.netStart(UPD.url,UPD_PATH);if(r<0){UPD.st='error';UPD.msg='COULD NOT START THE DOWNLOAD ('+r+')';return}UPD.st='downloading';UPD.msg='DOWNLOADING VERSION '+UPD.ver+'…'}
 function updTick(){UPD.t++;if(!hasNative()||(UPD.st!='checking'&&UPD.st!='downloading'))return;const p=N.netPoll();UPD.got=p.got;UPD.total=p.total||UPD.size;
- if(p.state==3){UPD.st='error';UPD.msg=(UPD.st=='checking'?'COULD NOT REACH GITHUB':'THE DOWNLOAD STOPPED')+' ('+p.err+')';if(UPD.quiet)UPD.open=false;return}
+ if(p.state==3){const was=UPD.st,e=p.err;UPD.st='error';UPD.msg=(was=='checking'?'COULD NOT CHECK GITHUB':'THE DOWNLOAD STOPPED')+'  ·  '+(e==-404?'NOT FOUND (404)':e==-403?'GITHUB SAID NO (403), TRY AGAIN LATER':e==-5?'THE FILE CAME IN INCOMPLETE':e==-1||e==-2?'COULD NOT WRITE TO THE PS4\'S DRIVE':e==-310?'TOO MANY REDIRECTS':'CODE '+e);return}
  if(p.state!=2)return;
  if(UPD.st=='checking'){updRead(p.text);if(UPD.st!='found'&&UPD.quiet)UPD.open=false;return}
  // downloaded: hand it to the system installer
