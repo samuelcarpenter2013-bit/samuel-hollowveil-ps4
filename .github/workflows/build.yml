@@ -54,3 +54,37 @@ jobs:
         with:
           name: HollowVeil-Collection-PS4
           path: IV0000-HLWV00006_00-HOLLOWVEILCOLL00.pkg
+
+  # Pushing a version tag (for example v1.05) publishes a GitHub Release: the PS4 package from the job above,
+  # the Mac app, the cover, icon and screenshots in release/media, and the notes in release/notes/<tag>.md.
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test-engine, ps4]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: HollowVeil-Collection-PS4
+          path: dist-pkg
+      - name: Gather the files
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          mkdir dist
+          cp dist-pkg/*.pkg "dist/HollowVeil-Collection-${TAG}-PS4.pkg"
+          cp game/HollowVeil.html mac/HollowVeil.app/Contents/Resources/game.html
+          (cd mac && zip -qr "../dist/HollowVeil-Collection-${TAG}-Mac.zip" HollowVeil.app)
+          cp release/media/* dist/
+          (cd dist && sha256sum *.pkg *.zip > SHA256SUMS.txt)
+          ls -la dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          NOTES="release/notes/${TAG}.md"
+          [ -f "$NOTES" ] || { echo "HollowVeil Collection ${TAG}" > /tmp/notes.md; NOTES=/tmp/notes.md; }
+          gh release create "$TAG" dist/* --title "HollowVeil Collection ${TAG#v}" --notes-file "$NOTES" --repo "$GITHUB_REPOSITORY"
