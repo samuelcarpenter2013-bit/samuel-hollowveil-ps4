@@ -164,16 +164,15 @@ function endMode(win){if(!MODE||MODE.done)return;MODE.done=true;let line;
 
 // ---------------- the EXTRAS menu ----------------
 SUBHEAD.extras='EXTRAS';
-Object.assign(MENUDESC,{extras:'The intro, Boss Rush, Endless Survival, and what lies beyond the door',op:'Watch the title intro again',rush:'Every guardian back to back. Your best time is kept.',
+Object.assign(MENUDESC,{extras:'Boss Rush, Endless Survival, and what lies beyond the door',rush:'Every guardian back to back. Your best time is kept.',
  surv:'Endless waves in one arena. Your best is kept.',beyond:'Three more chapters, after the end',locked:'Finish the story to open this'});
-{const _mi=menuItems;menuItems=function(){if(sub=='extras'){const L=[['WATCH THE INTRO','op'],['BOSS RUSH'+(bestOf('rush')?'   ·   BEST '+bestOf('rush')+'S':''),'rush'],['ENDLESS SURVIVAL'+(bestOf('surv')?'   ·   BEST '+bestOf('surv'):''),'surv'],
+{const _mi=menuItems;menuItems=function(){if(sub=='extras'){const L=[['BOSS RUSH'+(bestOf('rush')?'   ·   BEST '+bestOf('rush')+'S':''),'rush'],['ENDLESS SURVIVAL'+(bestOf('surv')?'   ·   BEST '+bestOf('surv'):''),'surv'],
   beyondOpen()?['BEYOND THE DOOR','beyond']:['? ? ?','locked'],['BACK','back']];return L}
  const r=_mi();if(sub=='main'&&state=='title')r.splice(r.findIndex(q=>q[1]=='files')+1,0,['EXTRAS','extras']);
  if(sub=='chap'&&beyondOpen()){const at=r.length-1;r.splice(at,0,...POST.map((c,k)=>[c.num+'  ·  '+c.title,'ch'+(POST0+k)]))}return r}}
 {const _mn=menuInput;menuInput=function(k){if(state=='title'&&(sub=='main'||sub=='extras')&&k.okP){const it=menuItems()[menuSel],id=it&&it[1];
   if(id=='extras'){sub='extras';menuSel=0;sfx('select');return}
-  if(sub=='extras'){if(id=='op'){sfx('select');opStart(()=>{state='title';sub='extras';menuSel=0;songName='';playSong('title')});return}
-   if(id=='rush'||id=='surv'){sfx('select');csOpen(true,()=>startMode(id));return}
+  if(sub=='extras'){if(id=='rush'||id=='surv'){sfx('select');csOpen(true,()=>startMode(id));return}
    if(id=='beyond'){sfx('select');csOpen(true,()=>{CX.beyond=true;saveX();startChapter(POST0,false)});return}
    if(id=='locked'){sfx('deny');return}}}
  _mn(k)}}

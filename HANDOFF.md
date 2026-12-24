@@ -23,7 +23,7 @@ Branch `wip-editor-and-story`. `main` is unchanged and still has the last PS4 fi
 - Nothing on this branch has been run on a PS4. The splash-screen fix on `main` (commit `e0994f9`) is also still unconfirmed on hardware.
 
 ## Expansion (Dec 2026)
-- `game/src/opening.js`: cinematic title intro (~9 s): letters slam in with synth hits, flash/boom, shine, REMASTERED with a chime. Plays on first boot, skippable, replay from EXTRAS → WATCH THE INTRO.
+- The title intro was removed (PS4 hung on STARTING after it was added; cause not yet confirmed). Loading screen now names steps after STARTING: STARTING INPUT, STARTING SOUND, FIRST FRAME, FIRST PICTURE. PS4 helper threads set to 0 (plat_worker_threads) until it boots again.
 - `game/src/titlebg.js`: title background is a panning panorama built from every region's own sky/far/mid layers (one land per frame, pre-built during the intro), plus ridge, mist, birds, lightning, embers. Lands beyond the door join once unlocked.
 - `src/workers.c`: the caller waits on rows left (and sleeps after a short spin), never on the helper threads, so an unscheduled helper can't hang a frame (suspected cause of the PS4 freeze on STARTING).
 - `sce_sys/icon0.png`: text-only wordmark.

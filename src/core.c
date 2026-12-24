@@ -229,6 +229,7 @@ int hvr_run(const HvrConfig* cfg) {
     }
     /* the browser build starts music on the first key press; start it right away here */
     const char* kick = "try{__dispatch('keydown',{code:'',key:'',repeat:false,preventDefault(){}});__dispatch('keyup',{code:'',key:'',preventDefault(){}})}catch(e){console.error(e)}";
+    plat_splash(0.92f, "STARTING INPUT", 0);
     eval_file(ctx, "boot", kick, strlen(kick));
 
     if(cfg->test_js) {
@@ -237,6 +238,7 @@ int hvr_run(const HvrConfig* cfg) {
         free(t);
     }
 
+    plat_splash(0.94f, "STARTING SOUND", 0);
     plat_audio_start(48000);
     JSValue frame_fn = JS_GetPropertyStr(ctx, global, "__frame");
     double start = plat_time_ms();
@@ -249,6 +251,8 @@ int hvr_run(const HvrConfig* cfg) {
             memcpy(o + 1, pads[i].buttons, sizeof pads[i].buttons);
             memcpy(o + 19, pads[i].axes, sizeof pads[i].axes);
         }
+        /* the first frame names each step on the loading screen, so a hang shows where it is */
+        if(frame_no == 0) plat_splash(0.96f, "FIRST FRAME", 0);
         double fs = plat_time_ms(), fr = plat_real_ms();
         JSValue arg = JS_NewFloat64(ctx, fs - start);
         JSValue r = JS_Call(ctx, frame_fn, JS_UNDEFINED, 1, &arg);
@@ -260,6 +264,7 @@ int hvr_run(const HvrConfig* cfg) {
         frame_ms_acc[0] = plat_real_ms() - fr;
         hvr_game_ms = frame_ms_acc[0];
         plat_audio_frame();
+        if(frame_no == 0) plat_splash(0.98f, main_ctx ? "FIRST PICTURE" : "NO SCREEN", 0);
         if(main_ctx) {
             int w, h, stride;
             uint32_t* px = hvr_ctx_pixels(main_ctx, &w, &h, &stride);

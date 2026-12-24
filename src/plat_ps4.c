@@ -325,7 +325,7 @@ const char* plat_asset_dir(void) { return "/app0/assets"; }
 const char* plat_save_path(void) { return SAVE_DIR "/save.json"; }
 int plat_should_quit(void) { return 0; }
 void plat_sleep_us(int us) { sceKernelUsleep(us); }
-int plat_worker_threads(void) { return 3; } /* the console gives games six cores: four draw, one plays audio, one spare */
+int plat_worker_threads(void) { return 0; } /* the console gives games six cores: four draw, one plays audio, one spare */
 
 int plat_init(int game_w, int game_h) {
     if(!video_init()) return 0;
