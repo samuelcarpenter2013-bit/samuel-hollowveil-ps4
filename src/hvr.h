@@ -25,6 +25,10 @@ const char* plat_save_path(void);
 int  plat_should_quit(void);
 int  plat_worker_threads(void);   /* extra cores to use for pixel work */
 void plat_log(const char* s);
+/* freeze diagnostics: where the game thread is, and a counter that moves every finished frame */
+extern volatile const char* hvr_stage;
+extern volatile unsigned hvr_beat;
+extern char hvr_jsmark[96];
 void plat_splash(float progress, const char* msg, int error); /* loading screen; no-op on the PC test build */
 
 /* ---- runtime ---- */

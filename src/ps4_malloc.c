@@ -19,12 +19,15 @@ void* __real_malloc(size_t); void __real_free(void*); void* __real_realloc(void*
 static atomic_flag lk = ATOMIC_FLAG_INIT;
 static _Atomic uintptr_t owner;   /* thread holding the lock, 0 when free */
 static int depth;                 /* only touched by the owner */
+volatile unsigned hvr_heap_long_waits; /* times a thread waited unusually long for the heap */
+uintptr_t hvr_heap_owner(void) { return atomic_load(&owner); }
+int hvr_heap_depth(void) { return depth; }
 static inline uintptr_t self(void) { return (uintptr_t)pthread_self(); }
 static inline void lock(void) {
     uintptr_t me = self();
     if(atomic_load_explicit(&owner, memory_order_relaxed) == me) { depth++; return; }
     int spins = 0;
-    while(atomic_flag_test_and_set_explicit(&lk, memory_order_acquire)) { if(++spins < 200) _mm_pause(); else sceKernelUsleep(1); }
+    while(atomic_flag_test_and_set_explicit(&lk, memory_order_acquire)) { if(++spins < 200) _mm_pause(); else { if(spins == 20000) hvr_heap_long_waits++; sceKernelUsleep(1); } }
     atomic_store_explicit(&owner, me, memory_order_relaxed);
     depth = 1;
 }

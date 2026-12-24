@@ -26,6 +26,14 @@ static char* read_file(const char* path, size_t* len) {
     return b;
 }
 
+volatile const char* hvr_stage = "START";
+volatile unsigned hvr_beat;
+char hvr_jsmark[96];
+static JSValue n_mark(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst* argv) {
+    const char* m = argc ? JS_ToCString(ctx, argv[0]) : NULL;
+    if(m) { size_t i = 0; for(; m[i] && i < sizeof hvr_jsmark - 1; i++) hvr_jsmark[i] = m[i]; hvr_jsmark[i] = 0; JS_FreeCString(ctx, m); }
+    return JS_UNDEFINED;
+}
 static void dump_exception(JSContext* ctx) {
     JSValue e = JS_GetException(ctx);
     const char* s = JS_ToCString(ctx, e);
@@ -192,6 +200,7 @@ int hvr_run(const HvrConfig* cfg) {
     JS_SetPropertyStr(ctx, N, "quit", JS_NewCFunction(ctx, n_quit, "quit", 0));
     JS_SetPropertyStr(ctx, N, "stats", JS_NewCFunction(ctx, n_stats, "stats", 0));
     JS_SetPropertyStr(ctx, N, "clock", JS_NewCFunction(ctx, n_clock, "clock", 0));
+    JS_SetPropertyStr(ctx, N, "mark", JS_NewCFunction(ctx, n_mark, "mark", 1));
     /* pad state shared with JS without copying */
     JSValue pab = JS_NewArrayBuffer(ctx, (uint8_t*)pad_buf, sizeof pad_buf, NULL, NULL, 0);
     JSValue targs[3] = { pab, JS_NewInt32(ctx, 0), JS_NewInt32(ctx, HVR_PADS * HVR_PAD_STRIDE) };
@@ -229,6 +238,7 @@ int hvr_run(const HvrConfig* cfg) {
     /* the browser build starts music on the first key press; start it right away here */
     const char* kick = "try{__dispatch('keydown',{code:'',key:'',repeat:false,preventDefault(){}});__dispatch('keyup',{code:'',key:'',preventDefault(){}})}catch(e){console.error(e)}";
     plat_splash(0.92f, "STARTING INPUT", 0);
+    hvr_stage = "STARTING INPUT";
     eval_file(ctx, "boot", kick, strlen(kick));
 
     if(cfg->test_js) {
@@ -238,11 +248,13 @@ int hvr_run(const HvrConfig* cfg) {
     }
 
     plat_splash(0.94f, "STARTING SOUND", 0);
+    hvr_stage = "STARTING SOUND";
     plat_audio_start(48000);
     JSValue frame_fn = JS_GetPropertyStr(ctx, global, "__frame");
     double start = plat_time_ms();
     HvrPad pads[HVR_PADS];
     while(!hvr_quit_requested && !plat_should_quit()) {
+        hvr_stage = "READING CONTROLLERS";
         plat_poll_pads(pads);
         for(int i = 0; i < HVR_PADS; i++) {
             float* o = pad_buf + i * HVR_PAD_STRIDE;
@@ -254,21 +266,26 @@ int hvr_run(const HvrConfig* cfg) {
         if(frame_no == 0) plat_splash(0.96f, "FIRST FRAME", 0);
         double fs = plat_time_ms(), fr = plat_real_ms();
         JSValue arg = JS_NewFloat64(ctx, fs - start);
+        hvr_stage = "RUNNING GAME SCRIPT";
         JSValue r = JS_Call(ctx, frame_fn, JS_UNDEFINED, 1, &arg);
         if(JS_IsException(r)) dump_exception(ctx);
         JS_FreeValue(ctx, r);
         /* promise jobs */
         JSContext* jc;
+        hvr_stage = "RUNNING SCRIPT JOBS";
         while(JS_ExecutePendingJob(rt, &jc) > 0) { }
         frame_ms_acc[0] = plat_real_ms() - fr;
         hvr_game_ms = frame_ms_acc[0];
+        hvr_stage = "SOUND FRAME";
         plat_audio_frame();
         if(frame_no == 0) plat_splash(0.98f, main_ctx ? "FIRST PICTURE" : "NO SCREEN", 0);
         if(main_ctx) {
             int w, h, stride;
             uint32_t* px = hvr_ctx_pixels(main_ctx, &w, &h, &stride);
+            hvr_stage = "SHOWING PICTURE";
             plat_present(px, w, h, stride);
         }
+        hvr_beat++;
         frame_no++;
         {   /* every 10 s: average game time per frame and real frame rate, to the log */
             static double sum_js, t_last; static int n;

@@ -30,7 +30,11 @@ static void fb_rect(uint32_t* dst, int x, int y, int w, int h, uint32_t c);
 static void fb_text(uint32_t* dst, int x, int y, int s, const char* t, uint32_t c);
 
 /* ---------------- logging ---------------- */
+#define LOGN 14
+static char logring[LOGN][112];
+static volatile unsigned logcount;
 void plat_log(const char* s) {
+    { unsigned k = logcount % LOGN; size_t i = 0; for(; s[i] && s[i] != '\n' && i < sizeof logring[0] - 1; i++) logring[k][i] = s[i]; logring[k][i] = 0; logcount++; }
     printf("[hollowveil] %s\n", s);
     if(logf) { fprintf(logf, "%s\n", s); fflush(logf); }
 }
@@ -190,6 +194,7 @@ static void fb_text(uint32_t* dst, int x, int y, int s, const char* t, uint32_t 
 
 /* progress: 0..1. error: red screen. Replaces the last picture and flips it on screen. */
 void plat_splash(float progress, const char* msg, int error) {
+    if(msg) hvr_stage = msg;
     if(!error) return; /* no loading screen: the game opens straight onto its menu */
     if(video < 0 || !fb[0]) return;
     uint32_t* dst = fb[fb_index];
@@ -288,6 +293,7 @@ void plat_poll_pads(HvrPad pads[HVR_PADS]) {
     }
     pad_live = 0;
     for(int i = 0; i < HVR_PADS; i++) if(pads[i].connected) pad_live++;
+    { extern volatile int diag_combo; int c = 0; for(int i = 0; i < HVR_PADS; i++) if(pads[i].buttons[4] > .5f && pads[i].buttons[5] > .5f && pads[i].buttons[9] > .5f) c = 1; diag_combo = c; }
 }
 
 /* ---------------- audio ---------------- */
@@ -337,8 +343,58 @@ int plat_init(int game_w, int game_h) {
     return 1;
 }
 
+/* ---------------- freeze report ----------------
+   The game runs on its own thread. This one watches it: if no frame finishes for five seconds (or
+   L1+R1+OPTIONS is held for three), it draws a report straight to the screen saying where the game is.
+   It never allocates memory, so it still works if the heap itself is stuck. */
+volatile int diag_combo;
+extern volatile unsigned hvr_heap_long_waits;
+uintptr_t hvr_heap_owner(void); int hvr_heap_depth(void);
+static uintptr_t game_tid;
+static void diag_draw(double secs, double frozen, int forced) {
+    if(video < 0 || !fb[0]) return;
+    hide_system_splash();
+    uint32_t* dst = fb[fb_index];
+    for(size_t i = 0; i < (size_t)FB_W * FB_H; i++) dst[i] = 0xff100610;
+    char b[160]; int y = 60;
+    fb_text(dst, 80, y, 6, forced ? "HOLLOWVEIL REPORT" : "HOLLOWVEIL IS STUCK", 0xffff7080); y += 70;
+    fb_text(dst, 80, y, 3, "PLEASE TAKE A PHOTO OF THIS SCREEN AND SEND IT.", 0xffe8e0d0); y += 50;
+    snprintf(b, sizeof b, "STEP: %s", hvr_stage ? (const char*)hvr_stage : "?"); fb_text(dst, 80, y, 4, b, 0xffffd27a); y += 44;
+    snprintf(b, sizeof b, "SCRIPT: %s", hvr_jsmark[0] ? hvr_jsmark : "-"); fb_text(dst, 80, y, 4, b, 0xffffd27a); y += 44;
+    uintptr_t own = hvr_heap_owner();
+    snprintf(b, sizeof b, "FRAMES %u   TIME %.0fS   NO FRAME FOR %.0fS", hvr_beat, secs, frozen); fb_text(dst, 80, y, 3, b, 0xffe8e0d0); y += 34;
+    snprintf(b, sizeof b, "MEMORY LOCK: %s  DEPTH %d  LONG WAITS %u", !own ? "FREE" : own == game_tid ? "HELD BY GAME" : "HELD BY OTHER", hvr_heap_depth(), hvr_heap_long_waits);
+    fb_text(dst, 80, y, 3, b, 0xffe8e0d0); y += 34;
+    snprintf(b, sizeof b, "CONTROLLERS %d", pad_live); fb_text(dst, 80, y, 3, b, 0xffe8e0d0); y += 50;
+    fb_text(dst, 80, y, 3, "LAST LOG LINES:", 0xffb9a4ff); y += 34;
+    unsigned n = logcount, first = n > LOGN ? n - LOGN : 0;
+    for(unsigned k = first; k < n; k++) {
+        char line[120]; size_t j = 0; const char* src = logring[k % LOGN];
+        for(; src[j] && j < 100; j++) { char c = src[j]; line[j] = (c >= 'a' && c <= 'z') ? c - 32 : c; }
+        line[j] = 0; fb_text(dst, 80, y, 2, line, 0xffc8c0d0); y += 22;
+    }
+    flip_arg++;
+    sceVideoOutSubmitFlip(video, fb_index, ORBIS_VIDEO_OUT_FLIP_VSYNC, flip_arg);
+    fb_index = (fb_index + 1) % NUM_FB;
+}
+static void watch_game(void) {
+    unsigned last = hvr_beat; double t0 = sceKernelGetProcessTime() / 1e6, since = t0, shown = 0; int combo_t = 0;
+    for(;;) {
+        sceKernelUsleep(250000);
+        double now = sceKernelGetProcessTime() / 1e6;
+        if(hvr_beat != last) { last = hvr_beat; since = now; }
+        combo_t = diag_combo ? combo_t + 1 : 0;
+        int frozen = now - since > 5.0, forced = combo_t >= 12;
+        if((frozen || forced) && now - shown > 2.0) {
+            if(!shown) logf_("freeze report: stage %s, script %s", hvr_stage ? (const char*)hvr_stage : "?", hvr_jsmark);
+            diag_draw(now - t0, now - since, forced && !frozen); shown = now;
+        }
+    }
+}
+
 /* ---------------- entry ---------------- */
 static void* game_thread(void* arg) {
+    game_tid = (uintptr_t)pthread_self();
     HvrConfig cfg = { .scale = 3 };
     int r = hvr_run(&cfg);
     logf_("hvr_run returned %d", r);
@@ -360,8 +416,7 @@ int main(void) {
     pthread_attr_init(&at);
     pthread_attr_setstacksize(&at, 16 * 1024 * 1024);
     if(pthread_create(&t, &at, game_thread, NULL) != 0) { plat_log("could not start game thread"); return 1; }
-    pthread_join(t, NULL);
-    /* homebrew must not return to the system on some firmwares: idle forever */
-    for(;;) sceKernelUsleep(1000000);
+    /* homebrew must not return to the system on some firmwares: this thread stays, watching for freezes */
+    watch_game();
     return 0;
 }
