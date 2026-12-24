@@ -61,7 +61,8 @@ function stepOther(P,k){withP(P,()=>{
  interact(k);arenaClamp();
  for(const c of chests)if(!c.open&&!host&&Math.abs(me.x-c.x)<16&&Math.abs(me.y+me.hh-c.y)<14&&(k.uP||k.atkP))openChest(c);
  // a quick, small form wheel that doesn't stop the world
- if(k.wheel&&!host){if(!wheelOpen){wheelOpen=true;wheelT=0;wheelSel=Math.max(0,wheelIds().indexOf(CX.form))}wheelT++;const d=wheelDir(k);if(d>=0)wheelSel=d}
+ const iv=typeof invWheel=='function'?invWheel(k):false;
+ if(iv){}else if(k.wheel&&!host){if(!wheelOpen){wheelOpen=true;wheelT=0;wheelSel=Math.max(0,wheelIds().indexOf(CX.form))}wheelT++;const d=wheelDir(k);if(d>=0)wheelSel=d}
  else if(wheelOpen){wheelOpen=false;setForm(wheelIds()[wheelSel])}
  animTick()})}
 {const _up=update;update=function(k){if(MP()&&!stopT&&!deadT&&!POSS){for(const P of PL.slice(1))stepOther(P,P.in||{});keepTogether()}_up(k)}}

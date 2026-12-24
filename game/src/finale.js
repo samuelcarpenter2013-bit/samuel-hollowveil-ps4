@@ -111,3 +111,55 @@ function finEnding(a){const fy=me.y+me.hh,hx=me.x,hero=partyActors(fy,hx).slice(
   ['raven','He\'s torn the door wider! Vael, his shadow is too strong to wear. Break him... but please. Don\'t kill my brother.'],['hero','...Your brother?']];
  const o=A.outro,i=o.findIndex(l=>l[1].startsWith('I slept for three hundred years'));
  if(i>=0)o.splice(i+1,0,['king','Father... I\'m sorry. For all of it.'],['hero','So am I, son. So am I.'])}}
+
+// ===== the throne room breaks apart as the Regent grows stronger =====
+// Stage 2 (three quarters health): the floor floods with veil-fire, platforms rise, wisps and archers join him.
+// Stage 3 (half, after the memory): the storm breaks, the spire cracks, a turning wheel and two lifts rise, rocks fall,
+//   knights and hounds join. Stage 4 (a quarter): the flood spreads to the walls, high perches rise, the last guard comes.
+// Veil-fire burns (one heart, a bounce up) but never traps you: the ledges by each wall stay dry until stage 4,
+// and there is always a platform to stand on. Everything resets if you fall and try again.
+const FBR={st:1,flood:0,floodT:0,fl:[0,0],rocks:[],nextRock:0,tint:0,flash:0};
+function fsReset(){Object.assign(FBR,{st:1,flood:0,floodT:0,fl:[0,0],rocks:[],nextRock:0,tint:0,flash:0})}
+{const _lc=loadChapter;loadChapter=function(i,keep){_lc(i,keep);fsReset()}}
+const fsFloor=()=>arena.bot*T;
+function fsPlat(k,tx,row,o={}){const m={k,ax:tx*T+8,ay:row*T,a:o.a||0,sp:o.sp??(k=='h'?6.283/300:k=='v'?6.283/260:6.283/460),hub:o.hub,rise:fsFloor()+30-row*T,fin:1};
+ if(k=='s'){m.k='h';m.sp=0;m.a=0}if(k=='r'){for(const a of [0,2.094,4.189])MOVERS.push({...m,a,hub:a==0,rise:m.rise})}else MOVERS.push(m);moverPlace(m)}
+function fsFoes(list){const A=arena;for(const [c,tx,row] of list){const f=spawnFoe(c,tx*T+8,row*T,true);if(f){f.arena=true;f.spawnT=40;burst(f.x,f.y,'#c070ff',18,2,26,0,true)}}sfx('summon')}
+function fsStage(n){const A=arena,L=A.x0,Rr=A.x1;FBR.st=n;FBR.flash=10;addShake(22);finRumble(.9,.9,600);sfx('slamBig');
+ if(n==2){FBR.fl=[L+9,Rr-9];FBR.floodT=1;fsPlat('s',L+12,12);fsPlat('s',Rr-12,12);fsPlat('h',(L+Rr)/2,10);
+  fsFoes([['w',L+14,7],['w',Rr-14,7],['b',L+3,A.bot],['b',Rr-3,A.bot]]);say('THE THRONE ROOM FLOODS WITH VEIL-FIRE',160)}
+ if(n==3){FBR.fl=[L+7,Rr-7];fsPlat('r',(L+Rr)/2,8);fsPlat('v',L+5,10);fsPlat('v',Rr-5,10);FBR.nextRock=tick+120;
+  fsFoes([['k',L+3,A.bot],['d',Rr-3,A.bot],['y',(L+Rr)/2-8,5],['y',(L+Rr)/2+8,5]]);say('THE SPIRE CRACKS OPEN  ·  WATCH THE SKY',160)}
+ if(n==4){FBR.fl=[L+1,Rr-1];fsPlat('s',L+18,6);fsPlat('s',Rr-18,6);fsPlat('s',L+4,13);fsPlat('s',Rr-4,13);
+  fsFoes([['q',L+4,12],['z',Rr-4,12],['w',(L+Rr)/2,4]]);say('THE DOOR PULLS AT EVERYTHING  ·  STAY ON THE PLATFORMS',180)}}
+function fsBodies(){return MP()?PL.filter(P=>P.ent&&!P.down):[CUR]}
+{const _up=update;update=function(k){_up(k);if(!finIsFinal()||state!='play'||!arena)return;const b=boss,f=b.hp/b.max;
+ if(b.dead){FBR.flood=Math.max(0,FBR.flood-.01);FBR.rocks=[];return}
+ if(!b.intro){if(FBR.st==1&&f<.75)fsStage(2);else if(FBR.st==2&&b.phase==2)fsStage(3);else if(FBR.st==3&&f<.25)fsStage(4)}
+ if(FBR.floodT)FBR.flood=Math.min(1,FBR.flood+.008);if(FBR.flash)FBR.flash--;FBR.tint=lerp(FBR.tint,(FBR.st-1)/3,.02);
+ for(const m of MOVERS)if(m.rise>0){const d=Math.min(m.rise,1.6);m.rise-=d;m.ay-=0;}
+ // veil-fire: burns and bounces anyone standing in it who is not on a platform
+ const fy=fsFloor()-6*FBR.flood;
+ if(FBR.flood>.5)for(const P of fsBodies())withP(P,()=>{const e=host||me;if(e.ride||host)return;const tx=e.x/T;if(tx>FBR.fl[0]&&tx<FBR.fl[1]&&e.y+e.hh>fy-1&&e.on){hurtMe(1,e.x+(e.x<(FBR.fl[0]+FBR.fl[1])*T/2?-1:1)*20);e.vy=-7.5;burst(e.x,fy,'#c070ff',12,2,20,0,true)}});
+ // falling stones from the cracked spire, each shown by a shadow first
+ if(FBR.st>=3&&tick>=FBR.nextRock){const tg=bossTarget(),x=clamp(tg.x+(rnd(tick)-.5)*90,(arena.x0+1)*T,(arena.x1-1)*T);FBR.rocks.push({x,y:(arena.top)*T,vy:0,warn:50});FBR.nextRock=tick+(FBR.st==4?70:110)}
+ for(const r of FBR.rocks){if(r.warn>0){r.warn--;continue}r.vy=Math.min(r.vy+.35,8);r.y+=r.vy;
+  for(const P of fsBodies())withP(P,()=>{const e=host||me;if(Math.abs(e.x-r.x)<10&&Math.abs(e.y-r.y)<14)hurtMe(1,r.x)});
+  const onP=MOVERS.some(m=>r.x>m.x&&r.x<m.x+MV_W&&r.y>=m.y-4&&r.y<=m.y+6);if(r.y>=fsFloor()-4||onP){r.dead=1;burst(r.x,r.y,'#a08890',14,2,24,.1,false,2);addShake(6);sfx('crumble')}}
+ FBR.rocks=FBR.rocks.filter(r=>!r.dead)}}
+// rising platforms come up from below the floor
+{const _mp=moverPlace;moverPlace=function(m){_mp(m);if(m.rise>0)m.y+=m.rise}}
+// drawing: the flood, falling stones and their shadows, storm and tint
+{const _dw=drawWorldObjects;drawWorldObjects=function(){_dw();if(!finIsFinal()||!arena)return;
+ if(FBR.flood>0){const fy=fsFloor()-6*FBR.flood,x0=FBR.fl[0]*T,x1=FBR.fl[1]*T,a=FBR.flood;
+  g.globalAlpha=.82*a;R(x0,fy,x1-x0,fsFloor()+10-fy,'#5a1290');g.globalAlpha=.5*a;R(x0,fy+2,x1-x0,3,'#b050ff');g.globalAlpha=1;
+  for(let x=x0;x<x1;x+=4){const h=1.2+Math.sin(tick/7+x*.15)*1.1;R(x,fy-h,4,h+.8,`rgba(216,140,255,${.75*a})`)}
+  glow((x0+x1)/2,fy,Math.min(220,(x1-x0)*.55),'#a040ff',.35*a);
+  if(tick%3==0)parts.push({x:x0+rnd(tick)*(x1-x0),y:fy,vx:0,vy:-.8-rnd(tick+1),g:0,t:26,m:26,c:'#e0a0ff',glow:true,s:1.2})}
+ for(const r of FBR.rocks){if(r.warn>0){const a=.4+.4*Math.sin(tick/2);g.globalAlpha=a;R(r.x-7,fsFloor()-2,14,1.5,'#ff3a5a');R(r.x-.5,arena.top*T,1,8,'#ff3a5a');g.globalAlpha=1;continue}
+  g.globalAlpha=.4;g.fillStyle='#000';g.beginPath();g.ellipse(r.x,fsFloor()-1,6,1.5,0,0,7);g.fill();g.globalAlpha=1;
+  R(r.x-5,r.y-6,10,9,'#4a3a44');R(r.x-5,r.y-6,10,2,'#6a5a64');R(r.x-2,r.y-2,3,3,'#2a1a24');glow(r.x,r.y,10,'#ff5a3a',.3)}}}
+{const _ds=drawScene;drawScene=function(){_ds();if(!finIsFinal()||state=='cut')return;
+ if(FBR.tint>.01){R(0,0,VW,VH,`rgba(${FBR.st>=3?'90,0,30':'40,0,70'},${.16*FBR.tint})`)}
+ if(FBR.st>=3&&tick%240<6&&tick%240>2)R(0,0,VW,VH,'rgba(255,230,255,.25)');if(FBR.st>=3&&tick%240==3)sfx('crumble');
+ if(FBR.flash)R(0,0,VW,VH,`rgba(255,240,255,${FBR.flash/14})`)}}

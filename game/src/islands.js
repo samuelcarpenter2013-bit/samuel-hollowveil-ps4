@@ -5,6 +5,8 @@
 // to them with left/right like any other stop, and travel there with ✕ twice.
 const ISLE_Y=[372,404];
 const ISLES=[
+ {k:'home',kind:'HOME',title:'HOME ISLAND',sub:'Merchants, a warm hearth, and things for your bag',col:'#ffd27a',
+  open:()=>true,here:()=>CD&&CD.mode=='home',status:()=>{try{cxHome();return '✦ '+CX.glim+' GLIMMER'}catch(e){return ''}},go:()=>homeStart()},
  {k:'arcade',kind:'ENDLESS',title:'INFINITE ARCADE',sub:'The land goes on for as long as you do',col:'#7ff6ff',
   open:()=>true,here:()=>CD&&CD.mode=='arcade',status:()=>bestOf('arcade')?'BEST SCORE '+bestOf('arcade'):'NO RUN YET',go:()=>arcStart()},
  {k:'rush',kind:'TRIAL',title:'BOSS RUSH',sub:'Every guardian, one after another',col:'#ff6a7a',
@@ -18,7 +20,7 @@ const ISLES=[
  {k:'beyond',kind:'BEYOND THE DOOR',title:'THE PALE SHORE',sub:'Three chapters, after the end',col:'#e8f0ff',
   open:()=>beyondOpen(),here:()=>CD&&CD.post,status:()=>CX.ended2?'THE TALE IS WHOLE':'THE LAST STORY',lockMsg:'SHROUDED  —  FINISH THE STORY TO OPEN IT',go:()=>{CX.beyond=true;saveX();startChapter(POST0,false)}}];
 // scattered around the old kingdom, out in the sea: no road reaches them, you fly there from the nearest point
-const ISLE_AT={arcade:[62,58],rush:[318,46],surv:[604,36],builder:[206,300],wild0:[34,350],wild1:[128,398],wild2:[296,372],wild3:[478,302],wild4:[574,372],wild5:[408,414],beyond:[540,424]};
+const ISLE_AT={home:[22,290],arcade:[62,58],rush:[318,46],surv:[604,36],builder:[206,300],wild0:[86,352],wild1:[128,398],wild2:[296,372],wild3:[478,302],wild4:[574,372],wild5:[408,414],beyond:[540,424]};
 ISLES.forEach((I,i)=>{[I.x,I.y]=ISLE_AT[I.k];
  let best=0,bd=1e9;for(let s=0;s<=WN.length-1;s+=.01){const [px,py]=posS(s),d=Math.hypot(px-I.x,py-I.y);if(d<bd){bd=d;best=s}}
  const st={s:Math.min(WN.length-1-.001,best+.0007*i+.0003),sp:[I.x,I.y-6],x:I};if(I.b!=null)st.b=I.b;STOPS.push(st)});
@@ -26,7 +28,7 @@ STOPS.sort((a,b)=>a.s-b.s);
 // ---- painting the islands, once, into the map ----
 function isleLand(x,I,dy=0){const r=I.rx||24;x.beginPath();for(const [ox,oy,a,b] of [[0,0,r,r*.42],[-r*.5,r*.08,r*.55,r*.36],[r*.55,-r*.04,r*.5,r*.34],[r*.1,-r*.18,r*.5,r*.3]]){x.moveTo(I.x+ox+a,I.y+oy+dy);x.ellipse(I.x+ox,I.y+oy+dy,a,b,0,0,7)}}
 function paintIsle(x,I){const cx=I.x,cy=I.y,F=(px,py,w,h,c)=>{x.fillStyle=c;x.fillRect(px,py,w,h)};
- const top={arcade:'#1c2a3a',rush:'#3a2026',surv:'#3a2a1c',builder:'#2e2a22',beyond:'#4a5262'}[I.k]||['#3a3434','#1c3a38','#3a3424','#3a3a40','#3e4656','#241a36'][I.wild];
+ const top={home:'#2e4a2a',arcade:'#1c2a3a',rush:'#3a2026',surv:'#3a2a1c',builder:'#2e2a22',beyond:'#4a5262'}[I.k]||['#3a3434','#1c3a38','#3a3424','#3a3a40','#3e4656','#241a36'][I.wild];
  // a soft reflection in the sea, the cliff, then the top
  x.save();x.globalAlpha=.18;x.fillStyle=I.col;x.beginPath();x.ellipse(cx,cy+12,30,6,0,0,7);x.fill();x.restore();
  isleLand(x,I,8);x.fillStyle='#06040a';x.fill();isleLand(x,I,5);x.fillStyle=mix(top,'#000000',.55);x.fill();
@@ -53,6 +55,11 @@ function paintIsle(x,I){const cx=I.x,cy=I.y,F=(px,py,w,h,c)=>{x.fillStyle=c;x.fi
   for(let k=0;k<4;k++){L(cx+8+k*3,cy,cx+8+k*3,cy-14,'#a08860');}for(let k=0;k<4;k++)L(cx+8,cy-k*3.5,cx+17,cy-k*3.5,'#a08860');L(cx+8,cy,cx+17,cy-14,'#806848');
   L(cx-12,cy,cx-12,cy-20,'#c8a060',.9);L(cx-12,cy-20,cx+4,cy-20,'#c8a060',.9);L(cx+2,cy-20,cx+2,cy-15,'#c8c0b0',.4);F(cx+.5,cy-15,3,3,'#7a6a9a');
   F(cx-20,cy-4,4,4,'#5a5a7a');F(cx-16,cy-4,4,4,'#7a5a3a');F(cx-18,cy-8,4,4,'#3a6a5a');break}
+ case 'home':{// a cottage with a red roof, a little lighthouse and a palm
+  F(cx-14,cy-8,12,8,'#6a5040');x.fillStyle='#7a3a2a';x.beginPath();x.moveTo(cx-16,cy-8);x.lineTo(cx-8,cy-14);x.lineTo(cx,cy-8);x.fill();F(cx-10,cy-5,3,3,'#ffcf7a');
+  F(cx+6,cy-18,5,18,'#e8e0d0');F(cx+6,cy-14,5,2,'#c84a4a');F(cx+6,cy-8,5,2,'#c84a4a');F(cx+5,cy-21,7,3,'#ffe8a0');
+  x.save();x.globalCompositeOperation='lighter';x.fillStyle='rgba(255,232,160,.5)';x.beginPath();x.arc(cx+8.5,cy-19.5,5,0,7);x.fill();x.restore();
+  L(cx+15,cy,cx+17,cy-9,'#6a4a30',1);for(const a of [-2.6,-2,-1.3,-.6])L(cx+17,cy-9,cx+17+Math.cos(a)*6,cy-9+Math.sin(a)*4+2,'#3a8a4a',.9);break}
  case 'beyond':{// the pale shore and its small, plain door
   F(cx-20,cy-1,40,2,'#c8d0e0');for(let k=0;k<5;k++)F(cx-18+k*8,cy-3,4,.6,'rgba(255,255,255,.3)');
   F(cx-4,cy-13,8,12,'#120820');F(cx-4,cy-13,8,1,'#d8c8ff');x.save();x.globalCompositeOperation='lighter';x.fillStyle='rgba(255,240,200,.45)';x.beginPath();x.ellipse(cx,cy-6,7,9,0,0,7);x.fill();x.restore();F(cx+1.5,cy-7,1,1,'#fff0c8');break}
