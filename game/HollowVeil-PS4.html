@@ -8214,7 +8214,7 @@ const VERSIONS=[
  {id:'classic',name:'CLASSIC',tag:'THE ORIGINAL',lines:['Where it all began.','Four chapters of','pure pixel platforming.']},
  {id:'newest',name:'INFINITE',get tag(){return 'VERSION '+COLLECTION_BUILD+'  ·  RECOMMENDED'},lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
  {id:'remastered',name:'REMASTERED',tag:'VERSION 1.3',lines:['The remaster as','it first shipped.','Forms, co-op, bosses.']}];
-const COLLECTION_BUILD='2.11';// shown on the selector, so you can tell which build is installed
+const COLLECTION_BUILD='2.12';// shown on the selector, so you can tell which build is installed
 let VS={sel:1,t:0,go:null,booted:false};
 try{const v=localStorage.getItem('hollowveil-version');const i=VERSIONS.findIndex(q=>q.id==v);if(i>=0)VS.sel=i}catch(e){}
 function versionsOpen(){state='versions';VS.t=0;VS.go=null;fadeA=1;fadeTo=0;songName='';if(AC)playSong('title')}
@@ -8315,6 +8315,7 @@ MENUDESC.version='Play Classic, Remastered or Infinite (this one).';
 
 // ===== patch notes: press OPTIONS on the version selector and a scroll unrolls with the build number and what changed =====
 const PATCHNOTES=[
+ {v:'2.12',date:'DEC 2026',fixes:['The updater no longer checks GitHub every time the game starts.'],added:['Updates live in their own panel: press △ on the version selector, then choose CHECK FOR UPDATES.']},
  {v:'2.11',date:'DEC 2026',fixes:['The patch notes could scroll past the end into a blank page, and lines far down never faded in.'],added:['An updater: the version selector checks GitHub for a newer release; on PS4 it downloads and installs it for you (△ to check again).','The version selector has its own music now, instead of the main menu tune.','These patch notes now cover every build of HollowVeil, back to the very first one.']},
  {v:'2.10',date:'DEC 2026',fixes:['Some attacks gave no mana, even when they killed. Every defeat now does.','Home Island text was tiny and hard to read: names, signs and the range score are bigger, on dark plates.','Villagers\' speech bubbles overlapped each other.'],
   added:['World map: the PLACES list is always open on the right, in MAIN ROAD, SIDE AREAS and BONUS TRIALS. Scroll it and your character runs there; ✕ travels at once. □ tucks it away.','Villagers: stand in front of one and press up to talk. They tell you more of the story.','The bag is two still pages of 8 slots; R1 flips the page.','Special-move charges sit under the veil bar.','While veiled, a circle shows your presence; moving or dashing widens it. The new VEIL SEER (at most 2) sees through the veil if it stays inside it.','Every defeated foe bursts into blue mana orbs; a long hit chain gives more.','Critical hits: any hit has a 15% chance to deal double damage.']},
@@ -8386,7 +8387,8 @@ SONGS.select={bpm:92,chords:[CHD(40,'m'),CHD(48,'M'),CHD(43,'M'),CHD(50,'M'),CHD
 // "Build PS4 package" workflow is run with a tag such as v2.12). On PS4 it downloads the package to /data/pkg and
 // hands it to the system installer, which installs it in the background (watch the notifications, then reopen the
 // game). If the system will not take it, the package stays in /data/pkg for GoldHEN's Package Installer.
-// On a Mac it opens the release page instead. It checks once, quietly, when the selector opens; △ checks again.
+// On a Mac it opens the release page instead. It never checks by itself: △ on the selector opens the UPDATES panel on
+// the right, and it only goes to GitHub when you choose CHECK FOR UPDATES there.
 const UPD_REPO='samuelcarpenter2013-bit/samuel-hollowveil-ps4',UPD_API='https://api.github.com/repos/'+UPD_REPO+'/releases/latest',UPD_PAGE='https://github.com/'+UPD_REPO+'/releases/latest';
 const UPD_CID='IV0000-HLWV00006_00-HOLLOWVEILCOLL00',UPD_PATH='/data/pkg/HollowVeil-Collection-update.pkg';
 const UPD={st:'idle',msg:'',ver:null,url:null,size:0,page:null,t:0,open:false,quiet:true,got:0,total:0};
@@ -8413,28 +8415,30 @@ function updTick(){UPD.t++;if(!hasNative()||(UPD.st!='checking'&&UPD.st!='downlo
  const r=N.pkgInstall(UPD_PATH,UPD_CID,'HollowVeil Collection '+UPD.ver,p.got);
  if(r==0){UPD.st='done';UPD.msg='INSTALLING '+UPD.ver+' IN THE BACKGROUND  ·  WATCH YOUR NOTIFICATIONS, THEN REOPEN THE GAME';sfx('fanfare')}
  else{UPD.st='manual';UPD.msg='SAVED TO /data/pkg  ·  INSTALL IT WITH GOLDHEN\'S PACKAGE INSTALLER (CODE '+(r>>>0).toString(16).toUpperCase()+')'}}
+let UPK=0;
 {const _st=step;step=function(k){
- if(state=='versions'&&!fadeCb&&!(typeof PN!='undefined'&&PN.open)){
-  if(UPD.st=='idle'&&VS.t>30)updCheck(true);updTick();
-  if(UPD.open){if(k.backP){UPD.open=false;sfx('menu');return}
-   if((k.okP||k.jumpP)&&UPD.st=='found'){updDownload();sfx('select');return}
-   if((k.okP||k.jumpP)&&['latest','error','done','manual'].includes(UPD.st)){UPD.open=false;sfx('menu');return}
-   if(k.veilP&&UPD.st!='checking'&&UPD.st!='downloading'){updCheck(false);return}
+ if(state=='versions'&&!fadeCb&&!(typeof PN!='undefined'&&PN.open)){updTick();
+  if(UPD.open){
+   if(k.backP||k.veilP){UPD.open=false;sfx('menu');return}
+   if(k.okP||k.jumpP){if(UPD.st=='found'){updDownload();sfx('select')}else if(UPD.st!='checking'&&UPD.st!='downloading'){updCheck(false);sfx('menu')}return}
    VS.t++;return}
-  if(k.veilP){updCheck(false);sfx('menu');return}}
+  if(k.veilP){UPD.open=true;sfx('card');return}}
  else if(UPD.st=='downloading')updTick();
  _st(k)}}
 {const _rn=render;render=function(){_rn();if(state!='versions')return;g.setTransform(SC,0,0,SC,0,0);
- // the small line under the cards
- const found=UPD.st=='found'||UPD.st=='downloading';const hint=(padOn?'△':'E')+'  '+(found?'UPDATE TO '+UPD.ver:'CHECK FOR UPDATES');
- g.globalAlpha=found?.75+.25*Math.sin(tick/10):1;txt(hint,VW/2,VH-10,found?'#ffd27a':'#7a6a88','center',3.4);g.globalAlpha=1;
- if(!UPD.open)return;const W=214,H=64,X=VW/2-W/2,Y=VH/2-H/2+6;R(0,0,VW,VH,'rgba(4,2,8,.6)');R(X,Y,W,H,'#120c18');R(X,Y,W,1,'#ffd27a');R(X,Y+H-1,W,1,'#ffd27a');
- serif('UPDATES',VW/2,Y+10,8,'#fff7ea');txt('YOU HAVE '+COLLECTION_BUILD,VW/2,Y+17,'#8a7a98','center',3.2);
- const lines=wrapLine(UPD.msg,52);lines.forEach((l,i)=>txt(l,VW/2,Y+26+i*5.5,UPD.st=='error'?'#ff9aa8':UPD.st=='found'||UPD.st=='done'?'#ffd27a':'#e8dcc4','center',3.5));
- if(UPD.st=='downloading'){const k=UPD.total?UPD.got/UPD.total:0;R(X+16,Y+38,W-32,3,'#2a1e30');R(X+16,Y+38,(W-32)*k,3,'#ffd27a');txt((UPD.got/1048576).toFixed(1)+' / '+(UPD.total/1048576).toFixed(1)+' MB',VW/2,Y+46,'#c8bcd8','center',3.2)}
- if(UPD.st=='checking'){for(let i=0;i<3;i++){g.globalAlpha=.3+.7*((Math.floor(tick/10)+i)%3==0);R(VW/2-6+i*5,Y+40,3,3,'#ffd27a')}g.globalAlpha=1}
- const act=UPD.st=='found'?(hasNative()?'✕ DOWNLOAD AND INSTALL   ○ LATER':'✕ OPEN THE DOWNLOAD PAGE   ○ LATER'):UPD.st=='downloading'||UPD.st=='checking'?'○ HIDE':'✕ OK   △ CHECK AGAIN';
- R(X+10,Y+H-11,W-20,.5,'rgba(232,220,196,.2)');txt(padOn?act:act.replace('✕','ENTER').replace('○','ESC').replace('△','E'),VW/2,Y+H-4,'#c8bcd8','center',3.4)}}
+ UPK=lerp(UPK,UPD.open?1:0,.2);const found=UPD.st=='found'||UPD.st=='downloading';
+ if(UPK<.98){g.globalAlpha=1-UPK;txt((padOn?'△':'E')+'  UPDATES',VW/2,VH-10,found?'#ffd27a':'#7a6a88','center',3.4);g.globalAlpha=1}
+ if(UPK<.02)return;const W=124,X=VW-W*ease(UPK),Y=34,H=VH-52;
+ g.globalAlpha=UPK*.5;R(0,0,VW,VH,'#04020a');g.globalAlpha=1;R(X,Y,W,H,'rgba(14,9,20,.96)');R(X,Y,1,H,'#ffd27a');
+ serif('UPDATES',X+W/2,Y+11,8,'#fff7ea');txt('INSTALLED  ·  '+COLLECTION_BUILD,X+W/2,Y+19,'#8a7a98','center',3.2);R(X+8,Y+23,W-16,.5,'rgba(232,220,196,.25)');
+ const btn=UPD.st=='found'?(hasNative()?'DOWNLOAD AND INSTALL':'OPEN DOWNLOAD PAGE'):UPD.st=='checking'?'CHECKING…':UPD.st=='downloading'?'DOWNLOADING…':'CHECK FOR UPDATES',busy=UPD.st=='checking'||UPD.st=='downloading';
+ R(X+8,Y+29,W-16,13,busy?'#2a1e30':UPD.st=='found'?'#5a4420':'#2e2240');R(X+8,Y+29,W-16,1,busy?'#5a4a68':'#ffd27a');txt((busy?'':padOn?'✕  ':'ENTER  ')+btn,X+W/2,Y+37.5,busy?'#a898b8':'#fff7ea','center',3.6);
+ const col=UPD.st=='error'?'#ff9aa8':UPD.st=='found'||UPD.st=='done'?'#ffd27a':'#e8dcc4';
+ if(UPD.msg)wrapLine(UPD.msg,30).forEach((l,i)=>txt(l,X+W/2,Y+52+i*6,col,'center',3.3));
+ if(UPD.st=='downloading'){const k=UPD.total?UPD.got/UPD.total:0;R(X+10,Y+78,W-20,3,'#2a1e30');R(X+10,Y+78,(W-20)*k,3,'#ffd27a');txt((UPD.got/1048576).toFixed(1)+' / '+(UPD.total/1048576).toFixed(1)+' MB',X+W/2,Y+87,'#c8bcd8','center',3.2)}
+ if(UPD.st=='checking')for(let i=0;i<3;i++){g.globalAlpha=.3+.7*((Math.floor(tick/10)+i)%3==0);R(X+W/2-6+i*5,Y+60,3,3,'#ffd27a');g.globalAlpha=1}
+ if(UPD.st=='idle')wrapLine('Checks the HollowVeil releases on GitHub. Nothing is downloaded until you say so.',30).forEach((l,i)=>txt(l,X+W/2,Y+54+i*6,'#8a7a98','center',3.1));
+ txt(padOn?'△ / ○  CLOSE':'E / ESC  CLOSE',X+W/2,Y+H-5,'#7a6a88','center',3.2)}}
 
 // ===== level editor: paint a level on a grid, then play it =====
 // From the title menu: LEVEL EDITOR. Your work is kept between sessions, and there are three save slots.

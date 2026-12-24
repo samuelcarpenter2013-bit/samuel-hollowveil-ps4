@@ -3,7 +3,8 @@
 // "Build PS4 package" workflow is run with a tag such as v2.12). On PS4 it downloads the package to /data/pkg and
 // hands it to the system installer, which installs it in the background (watch the notifications, then reopen the
 // game). If the system will not take it, the package stays in /data/pkg for GoldHEN's Package Installer.
-// On a Mac it opens the release page instead. It checks once, quietly, when the selector opens; △ checks again.
+// On a Mac it opens the release page instead. It never checks by itself: △ on the selector opens the UPDATES panel on
+// the right, and it only goes to GitHub when you choose CHECK FOR UPDATES there.
 const UPD_REPO='samuelcarpenter2013-bit/samuel-hollowveil-ps4',UPD_API='https://api.github.com/repos/'+UPD_REPO+'/releases/latest',UPD_PAGE='https://github.com/'+UPD_REPO+'/releases/latest';
 const UPD_CID='IV0000-HLWV00006_00-HOLLOWVEILCOLL00',UPD_PATH='/data/pkg/HollowVeil-Collection-update.pkg';
 const UPD={st:'idle',msg:'',ver:null,url:null,size:0,page:null,t:0,open:false,quiet:true,got:0,total:0};
@@ -30,25 +31,27 @@ function updTick(){UPD.t++;if(!hasNative()||(UPD.st!='checking'&&UPD.st!='downlo
  const r=N.pkgInstall(UPD_PATH,UPD_CID,'HollowVeil Collection '+UPD.ver,p.got);
  if(r==0){UPD.st='done';UPD.msg='INSTALLING '+UPD.ver+' IN THE BACKGROUND  ·  WATCH YOUR NOTIFICATIONS, THEN REOPEN THE GAME';sfx('fanfare')}
  else{UPD.st='manual';UPD.msg='SAVED TO /data/pkg  ·  INSTALL IT WITH GOLDHEN\'S PACKAGE INSTALLER (CODE '+(r>>>0).toString(16).toUpperCase()+')'}}
+let UPK=0;
 {const _st=step;step=function(k){
- if(state=='versions'&&!fadeCb&&!(typeof PN!='undefined'&&PN.open)){
-  if(UPD.st=='idle'&&VS.t>30)updCheck(true);updTick();
-  if(UPD.open){if(k.backP){UPD.open=false;sfx('menu');return}
-   if((k.okP||k.jumpP)&&UPD.st=='found'){updDownload();sfx('select');return}
-   if((k.okP||k.jumpP)&&['latest','error','done','manual'].includes(UPD.st)){UPD.open=false;sfx('menu');return}
-   if(k.veilP&&UPD.st!='checking'&&UPD.st!='downloading'){updCheck(false);return}
+ if(state=='versions'&&!fadeCb&&!(typeof PN!='undefined'&&PN.open)){updTick();
+  if(UPD.open){
+   if(k.backP||k.veilP){UPD.open=false;sfx('menu');return}
+   if(k.okP||k.jumpP){if(UPD.st=='found'){updDownload();sfx('select')}else if(UPD.st!='checking'&&UPD.st!='downloading'){updCheck(false);sfx('menu')}return}
    VS.t++;return}
-  if(k.veilP){updCheck(false);sfx('menu');return}}
+  if(k.veilP){UPD.open=true;sfx('card');return}}
  else if(UPD.st=='downloading')updTick();
  _st(k)}}
 {const _rn=render;render=function(){_rn();if(state!='versions')return;g.setTransform(SC,0,0,SC,0,0);
- // the small line under the cards
- const found=UPD.st=='found'||UPD.st=='downloading';const hint=(padOn?'△':'E')+'  '+(found?'UPDATE TO '+UPD.ver:'CHECK FOR UPDATES');
- g.globalAlpha=found?.75+.25*Math.sin(tick/10):1;txt(hint,VW/2,VH-10,found?'#ffd27a':'#7a6a88','center',3.4);g.globalAlpha=1;
- if(!UPD.open)return;const W=214,H=64,X=VW/2-W/2,Y=VH/2-H/2+6;R(0,0,VW,VH,'rgba(4,2,8,.6)');R(X,Y,W,H,'#120c18');R(X,Y,W,1,'#ffd27a');R(X,Y+H-1,W,1,'#ffd27a');
- serif('UPDATES',VW/2,Y+10,8,'#fff7ea');txt('YOU HAVE '+COLLECTION_BUILD,VW/2,Y+17,'#8a7a98','center',3.2);
- const lines=wrapLine(UPD.msg,52);lines.forEach((l,i)=>txt(l,VW/2,Y+26+i*5.5,UPD.st=='error'?'#ff9aa8':UPD.st=='found'||UPD.st=='done'?'#ffd27a':'#e8dcc4','center',3.5));
- if(UPD.st=='downloading'){const k=UPD.total?UPD.got/UPD.total:0;R(X+16,Y+38,W-32,3,'#2a1e30');R(X+16,Y+38,(W-32)*k,3,'#ffd27a');txt((UPD.got/1048576).toFixed(1)+' / '+(UPD.total/1048576).toFixed(1)+' MB',VW/2,Y+46,'#c8bcd8','center',3.2)}
- if(UPD.st=='checking'){for(let i=0;i<3;i++){g.globalAlpha=.3+.7*((Math.floor(tick/10)+i)%3==0);R(VW/2-6+i*5,Y+40,3,3,'#ffd27a')}g.globalAlpha=1}
- const act=UPD.st=='found'?(hasNative()?'✕ DOWNLOAD AND INSTALL   ○ LATER':'✕ OPEN THE DOWNLOAD PAGE   ○ LATER'):UPD.st=='downloading'||UPD.st=='checking'?'○ HIDE':'✕ OK   △ CHECK AGAIN';
- R(X+10,Y+H-11,W-20,.5,'rgba(232,220,196,.2)');txt(padOn?act:act.replace('✕','ENTER').replace('○','ESC').replace('△','E'),VW/2,Y+H-4,'#c8bcd8','center',3.4)}}
+ UPK=lerp(UPK,UPD.open?1:0,.2);const found=UPD.st=='found'||UPD.st=='downloading';
+ if(UPK<.98){g.globalAlpha=1-UPK;txt((padOn?'△':'E')+'  UPDATES',VW/2,VH-10,found?'#ffd27a':'#7a6a88','center',3.4);g.globalAlpha=1}
+ if(UPK<.02)return;const W=124,X=VW-W*ease(UPK),Y=34,H=VH-52;
+ g.globalAlpha=UPK*.5;R(0,0,VW,VH,'#04020a');g.globalAlpha=1;R(X,Y,W,H,'rgba(14,9,20,.96)');R(X,Y,1,H,'#ffd27a');
+ serif('UPDATES',X+W/2,Y+11,8,'#fff7ea');txt('INSTALLED  ·  '+COLLECTION_BUILD,X+W/2,Y+19,'#8a7a98','center',3.2);R(X+8,Y+23,W-16,.5,'rgba(232,220,196,.25)');
+ const btn=UPD.st=='found'?(hasNative()?'DOWNLOAD AND INSTALL':'OPEN DOWNLOAD PAGE'):UPD.st=='checking'?'CHECKING…':UPD.st=='downloading'?'DOWNLOADING…':'CHECK FOR UPDATES',busy=UPD.st=='checking'||UPD.st=='downloading';
+ R(X+8,Y+29,W-16,13,busy?'#2a1e30':UPD.st=='found'?'#5a4420':'#2e2240');R(X+8,Y+29,W-16,1,busy?'#5a4a68':'#ffd27a');txt((busy?'':padOn?'✕  ':'ENTER  ')+btn,X+W/2,Y+37.5,busy?'#a898b8':'#fff7ea','center',3.6);
+ const col=UPD.st=='error'?'#ff9aa8':UPD.st=='found'||UPD.st=='done'?'#ffd27a':'#e8dcc4';
+ if(UPD.msg)wrapLine(UPD.msg,30).forEach((l,i)=>txt(l,X+W/2,Y+52+i*6,col,'center',3.3));
+ if(UPD.st=='downloading'){const k=UPD.total?UPD.got/UPD.total:0;R(X+10,Y+78,W-20,3,'#2a1e30');R(X+10,Y+78,(W-20)*k,3,'#ffd27a');txt((UPD.got/1048576).toFixed(1)+' / '+(UPD.total/1048576).toFixed(1)+' MB',X+W/2,Y+87,'#c8bcd8','center',3.2)}
+ if(UPD.st=='checking')for(let i=0;i<3;i++){g.globalAlpha=.3+.7*((Math.floor(tick/10)+i)%3==0);R(X+W/2-6+i*5,Y+60,3,3,'#ffd27a');g.globalAlpha=1}
+ if(UPD.st=='idle')wrapLine('Checks the HollowVeil releases on GitHub. Nothing is downloaded until you say so.',30).forEach((l,i)=>txt(l,X+W/2,Y+54+i*6,'#8a7a98','center',3.1));
+ txt(padOn?'△ / ○  CLOSE':'E / ESC  CLOSE',X+W/2,Y+H-5,'#7a6a88','center',3.2)}}
