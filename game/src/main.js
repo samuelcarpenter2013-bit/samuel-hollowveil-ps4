@@ -71,6 +71,10 @@ function render(){g.setTransform(SC,0,0,SC,0,0);g.imageSmoothingEnabled=false;
 let last=performance.now(),acc=0;
 function loop(ts){acc+=Math.min(100,ts-last);last=ts;let n=0;while(acc>=1000/60&&n<4){step(readInput());musicTick();acc-=1000/60;n++}if(n==4)acc=0;render();requestAnimationFrame(loop)}
 function boot(){fadeA=1;fadeTo=0;requestAnimationFrame(loop);const tryPlay=()=>{audioInit();playSong(state=='title'?'title':CD?CD.music:'title')};addEventListener('keydown',tryPlay,{once:true});addEventListener('pointerdown',tryPlay,{once:true})}
+// FPS counter (Settings > FPS COUNTER): average over half a second of real frames
+let fpsLast=0,fpsN=0,fpsT=0,fpsShow=0;
+{const _rn=render;render=function(){_rn();const now=performance.now();if(fpsLast){fpsT+=now-fpsLast;fpsN++;if(fpsT>=500){fpsShow=Math.round(fpsN*1000/fpsT);fpsN=0;fpsT=0}}fpsLast=now;
+ if(!OPT.fps||!fpsShow)return;g.setTransform(SC,0,0,SC,0,0);const s=fpsShow+' FPS',c=fpsShow>=55?'#9fe6a0':fpsShow>=28?'#ffd27a':'#ff8080';R(2,VH-10,30,8,'rgba(6,3,10,.75)');txt(s,17,VH-4,c,'center',4,FPIX,null)}}
 // game logic always works in world units (camera, distances); drawing switches per pass
 {const _st=step;step=function(k){worldMode();try{_st(k)}finally{uiMode()}}}
 boot();

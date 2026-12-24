@@ -31,14 +31,15 @@ function pauseChrome(hints){
  const hg=g.createLinearGradient(0,0,0,24);hg.addColorStop(0,'rgba(6,3,10,.98)');hg.addColorStop(1,'rgba(6,3,10,.75)');g.fillStyle=hg;g.fillRect(0,0,VW,22);R(0,22,VW,.5,'rgba(201,164,106,.4)');
  serif('HOLLOWVEIL',8,10,6.5,'#e8dcc4','left');txt(CD.bonus?'BONUS TRIAL':'CHAPTER '+CD.num,8,17,'#8a7a90','left',3.4);
  // tabs
- g.font='5px '+FPIX;const ws=PTABS.map(t=>g.measureText(t).width+12),tw=ws.reduce((a,b)=>a+b,0);let x=VW/2-tw/2-4;
+ // shrink the tabs until they fit between the title and the player card
+ let fs=5,pd=12,ws,tw;for(;;){g.font=fs+'px '+FPIX;ws=PTABS.map(t=>g.measureText(t).width+pd);tw=ws.reduce((a,b)=>a+b,0);if(tw<=VW-128||fs<=3.6)break;fs-=.2;pd=Math.max(6,pd-1)}let x=VW/2-tw/2;
  txt(padOn?'L1':'Q',x-8,13,'#8a80a0','center',4);
  PTABS.forEach((t,i)=>{const on=i==pTab,w=ws[i];if(on){const tg=g.createLinearGradient(x,0,x+w,0);tg.addColorStop(0,'#c0284a');tg.addColorStop(1,'#7a1aa0');g.fillStyle=tg;g.fillRect(x,5,w,11);R(x,16,w,.8,'#ffd27a')}
-  txt(t,x+w/2,13,on?'#ffffff':'#a89cb8','center',5,FPIX,on?'#3a0820':'#000');x+=w});
+  txt(t,x+w/2,13,on?'#ffffff':'#a89cb8','center',fs,FPIX,on?'#3a0820':'#000');x+=w});
  txt(padOn?'R1':'E',x+8,13,'#8a80a0','center',4);
  // player card
  const px=VW-8;txt(PL[0].ch.name,px,10,'#fff7ea','right',4.4);drawBadges(CX.tags,px-30,7,.75);txt(fmtTime(CX.stats.time),px,17,'#a89cb8','right',3.4);
- for(let i=0;i<me.maxHp;i++){const hx=px-50-i*4.2;g.fillStyle=i<me.hp?'#f4f2ff':'#3a3450';g.beginPath();g.moveTo(hx,5);g.lineTo(hx+1.5,8);g.lineTo(hx,11);g.lineTo(hx-1.5,8);g.fill()}
+ for(let i=0;i<me.maxHp;i++){const hx=px-28-i*3.4;g.fillStyle=i<me.hp?'#f4f2ff':'#3a3450';g.beginPath();g.moveTo(hx,16.8);g.lineTo(hx+1.2,19);g.lineTo(hx,21.2);g.lineTo(hx-1.2,19);g.fill()}
  // bottom hint bar
  if(hints){const bg=g.createLinearGradient(0,VH-12,0,VH);bg.addColorStop(0,'rgba(6,3,10,0)');bg.addColorStop(.4,'rgba(6,3,10,.9)');g.fillStyle=bg;g.fillRect(0,VH-12,VW,12);txt(hints,VW-8,VH-3,'#a89cb8','right',3.8)}}
 const HK=(pad,kb)=>padOn?pad:kb;

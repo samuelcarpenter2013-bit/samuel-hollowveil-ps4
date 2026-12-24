@@ -24,7 +24,6 @@ static int fb_index;
 static int64_t flip_arg;
 static FILE* logf;
 static int pad_live;          /* controllers currently reporting, for the on-screen readout */
-static char dbg_line[96];     /* readout line, refreshed once a second */
 static void fb_rect(uint32_t* dst, int x, int y, int w, int h, uint32_t c);
 static void fb_text(uint32_t* dst, int x, int y, int s, const char* t, uint32_t c);
 
@@ -112,21 +111,6 @@ void plat_present(const uint32_t* argb, int w, int h, int stride) {
             const uint32_t* src = (const uint32_t*)((const uint8_t*)argb + ((y * fy) >> 16) * stride);
             uint32_t* d = dst + (size_t)y * FB_W;
             for(int x = 0, u = 0; x < outw; x++, u += fx) d[x] = src[u >> 16] | 0xff000000u;
-        }
-    }
-    /* temporary diagnostics, top-left: controllers seen and frame rate */
-    {
-        static double last_t; static int frames_n;
-        double now = sceKernelGetProcessTime() / 1000.0;
-        frames_n++;
-        if(last_t == 0) last_t = now;
-        if(now - last_t >= 1000) {
-            snprintf(dbg_line, sizeof dbg_line, "DEBUG  PADS %d  FPS %d  GAME %d MS", pad_live, (int)(frames_n * 1000 / (now - last_t)), (int)hvr_game_ms);
-            frames_n = 0; last_t = now;
-        }
-        if(dbg_line[0]) {
-            fb_rect(dst, 8, 8, 760, 30, 0xff101010u);
-            fb_text(dst, 16, 16, 3, dbg_line, pad_live ? 0xff9fe6a0u : 0xffff8080u);
         }
     }
     flip_arg++;

@@ -18,6 +18,8 @@ function worldPass(fn){const M=g;worldMode();g=WG;WG.setTransform(1,0,0,1,0,0);W
 
 const ART={};
 function lightSprite(){if(ART.light)return ART.light;const [c,x]=cv(64,64),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return ART.light=c}
+// light sprites pre-scaled to each radius, so lights are stamped 1:1 every frame instead of resampled
+function lightAt(r){const k='L'+r;if(ART[k])return ART[k];const [c,x]=cv(r*2,r*2);x.imageSmoothingEnabled=true;x.drawImage(lightSprite(),0,0,r*2,r*2);return ART[k]=c}
 function glowSprite(col){const k='g'+col;if(ART[k])return ART[k];const [c,x]=cv(64,64),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,col+'cc');gr.addColorStop(.35,col+'55');gr.addColorStop(1,col+'00');x.fillStyle=gr;x.fillRect(0,0,64,64);return ART[k]=c}
 function glow(x,y,r,col,a=1){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=a;g.drawImage(glowSprite(col),x-r,y-r,r*2,r*2);g.restore()}
 
@@ -84,13 +86,13 @@ function drawTileOn(x,tx,ty){const c=tileAt(tx,ty),X=tx*T,Y=ty*T,th=TH,sol=c=='#
  if(c=='^'){x.fillStyle='#120c1a';x.fillRect(X,Y+13,16,3);for(let i=0;i<4;i++){const h=9+(i%2)*3;x.fillStyle='#e8ecff';x.beginPath();x.moveTo(X+i*4,Y+16);x.lineTo(X+i*4+2,Y+16-h);x.lineTo(X+i*4+2,Y+16);x.fill();x.fillStyle='#6a6f94';x.beginPath();x.moveTo(X+i*4+2,Y+16);x.lineTo(X+i*4+2,Y+16-h);x.lineTo(X+i*4+4,Y+16);x.fill()}}
  if(c=='='){const iron=CD.theme=='foundry'||CD.theme=='spire',w=iron?'#4a4250':'#5e3c24',wl=iron?'#7a7086':'#8a5a35';x.fillStyle='#0a0612';x.fillRect(X,Y,16,5);x.fillStyle=w;x.fillRect(X,Y+.5,16,4);x.fillStyle=wl;x.fillRect(X,Y+.5,16,1);x.fillStyle='#0006';x.fillRect(X+(tx%2?11:3),Y+1,1,3.5);
   if(tileAt(tx-1,ty)!='='||tileAt(tx+1,ty)!='='){x.fillStyle=w;const sx=tileAt(tx-1,ty)!='='?X+1:X+13;x.fillRect(sx,Y+4,2,5);x.fillRect(sx-1,Y+8,4,1.5)}}}
-function buildStatic(){const [c,x]=cv(MW*32,MH*32);x.scale(2,2);
+function buildStatic(){const [c,x]=cv(MW*T,MH*T);
  // hanging chains and cobwebs, behind the stone
  for(let ty=1;ty<MH;ty++)for(let tx=0;tx<MW;tx++){if(solidT(tx,ty-1)&&!solidT(tx,ty)&&tileAt(tx,ty)=='.'&&rnd(tx*31+ty*7)>.93){let len=0;while(len<6&&!solidT(tx,ty+len)&&tileAt(tx,ty+len)=='.')len++;len=Math.min(len-1,2+Math.floor(rnd(tx+ty)*4));
    x.strokeStyle='rgba(20,14,30,.9)';x.lineWidth=1;for(let i=0;i<len*4;i++){x.beginPath();x.ellipse(tx*T+8,ty*T+i*4+2,i%2?.6:1.4,2.2,0,0,7);x.stroke()}}
   if(solidT(tx,ty-1)&&solidT(tx-1,ty)&&!solidT(tx,ty)&&rnd(tx*5+ty*11)>.7){x.strokeStyle='rgba(200,200,230,.18)';x.lineWidth=.5;for(let k=1;k<4;k++){x.beginPath();x.moveTo(tx*T,ty*T+k*4);x.quadraticCurveTo(tx*T+k*2,ty*T+k*2,tx*T+k*4,ty*T);x.stroke()}for(let k=0;k<3;k++){x.beginPath();x.moveTo(tx*T,ty*T);x.lineTo(tx*T+12-k*4,ty*T+k*5);x.stroke()}}}
  for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++)drawTileOn(x,tx,ty);STATIC=c}
-function rebuildTile(tx,ty){const x=STATIC.getContext('2d');x.save();x.setTransform(2,0,0,2,0,0);for(let j=ty-1;j<=ty+1;j++)for(let i=tx-1;i<=tx+1;i++){x.clearRect(i*T,j*T-3,T,T+6)}for(let j=ty-2;j<=ty+2;j++)for(let i=tx-1;i<=tx+1;i++)if(j>=0&&j<MH&&i>=0&&i<MW)drawTileOn(x,i,j);x.restore()}
+function rebuildTile(tx,ty){const x=STATIC.getContext('2d');x.save();x.setTransform(1,0,0,1,0,0);for(let j=ty-1;j<=ty+1;j++)for(let i=tx-1;i<=tx+1;i++){x.clearRect(i*T,j*T-3,T,T+6)}for(let j=ty-2;j<=ty+2;j++)for(let i=tx-1;i<=tx+1;i++)if(j>=0&&j<MH&&i>=0&&i<MW)drawTileOn(x,i,j);x.restore()}
 
 // ---------------- dynamic world pieces ----------------
 function drawLiquids(cx,cy){const x0=Math.floor(cx/T),x1=x0+21,y0=Math.floor(cy/T),y1=y0+13,lq=TH.liquid;
@@ -121,7 +123,7 @@ function drawWorldObjects(){
 function drawHints(){if(!CD.hints)return;for(const [hx,hy,s] of CD.hints){const X=hx*T,Y=hy*T,d=Math.abs(me.x-X);const a=clamp(1-(d-60)/80,0,1)*.9;if(a<=0)continue;g.globalAlpha=a;txt(s,X,Y,'#e8e4ff','center',5);g.globalAlpha=1}}
 
 // ---------------- actors ----------------
-function drawSpr(name,pose,i,x,fy,face,o={}){const [S]=SPRITES[name],img=spr(name,pose,i,o.mode||''),w=S.n/2;g.save();g.globalAlpha=o.a??1;g.translate(Math.round(x*4)/4,Math.round(fy*4)/4);if(o.rot)g.rotate(o.rot);g.scale(face*(o.sx||1),o.sy||1);g.drawImage(img,-S.foot[0]/2,-S.foot[1]/2,w,w);g.restore()}
+function drawSpr(name,pose,i,x,fy,face,o={}){const [S]=SPRITES[name],img=spr(name,pose,i,o.mode||''),w=S.n/2;g.save();g.globalAlpha=o.a??1;{const q=WPASS?1:4;g.translate(Math.round(x*q)/q,Math.round(fy*q)/q)}if(o.rot)g.rotate(o.rot);g.scale(face*(o.sx||1),o.sy||1);g.drawImage(img,-S.foot[0]/2,-S.foot[1]/2,w,w);g.restore()}
 function heroPose(p){if(deadT)return ['hurt',0];if(p.heal)return ['heal',(tick>>3)&1];if(p.hurtT>8)return ['hurt',0];if(p.cast>6)return ['cast',0];
  if(p.atk){const M={h1:['atk1a','atk1b'],h2:['atk2a','atk2b'],h3:['atk3a','atk3b'],up:['upa','upb'],down:['dna','dnb']}[p.atkK];return [M[p.atk>p.atkHit?0:1],0]}
  if(p.dash)return ['dash',0];if(p.wall)return ['wall',0];if(!p.on)return [p.vy<-.4?'rise':'fall',0];if(Math.abs(p.vx)>.4)return ['run',(p.walk>>2)%8];return ['idle',(tick>>4)%4]}
@@ -193,7 +195,7 @@ function drawWeather(){const w=TH.weather;for(const q of WX){const X=((q.x-cam.x
 const [LC,lx]=cv(WVW,WVH);
 function drawLighting(cx,cy){const th=TH,b=body();let amb=th.amb;if(CD.theme=='spire'&&boss&&boss.phase==2)amb+=.12;
  lx.globalCompositeOperation='source-over';lx.clearRect(0,0,VW,VH);lx.fillStyle=th.amc;lx.globalAlpha=amb;lx.fillRect(0,0,VW,VH);lx.globalAlpha=1;lx.globalCompositeOperation='destination-out';
- const L=(x,y,r,a=1)=>{x-=cx;y-=cy;if(x<-r||x>VW+r||y<-r||y>VH+r)return;lx.globalAlpha=a;lx.drawImage(lightSprite(),x-r,y-r,r*2,r*2)};
+ const L=(x,y,r,a=1)=>{x-=cx;y-=cy;if(x<-r||x>VW+r||y<-r||y>VH+r)return;const rr=Math.max(2,Math.round(r));lx.globalAlpha=a;lx.drawImage(lightAt(rr),Math.round(x)-rr,Math.round(y)-rr)};
  L(b.x,b.y-4,host?60:veil?50:84,.95);for(const o of torches)L(o.x,o.y,64+Math.sin(tick/4+o.x)*3,.9);for(const o of lanterns)L(o.x,o.y,40,.7);for(const s of shrines)L(s.x,s.y,s.lit?70:30,s.lit?.9:.4);
  for(const s of stones)L(s.x,s.y,26,.5);for(const s of shots)L(s.x,s.y,s.k=='pillar'?60:24,.8);for(const f of foes)if(f.kind=='w')L(f.x,f.y,44,.7);
  if(boss)L(boss.x,boss.y,boss.id=='colossus'?90:60,.7);if(exitPos&&CS.shard)L(exitPos.x,exitPos.y,60,.8);
@@ -206,15 +208,15 @@ function vignette(){let v=ART.vig;if(!v){let q;[v,q]=cv(VW,VH);const gr=q.create
 
 // ---------------- scene ----------------
 let flashW=0;
-function drawScene(){const cx=Math.round(cam.x*2)/2,cy=Math.round(cam.y*2)/2;g.save();
- let sx=0,sy=0;if(shake){shake--;sx=(rnd(tick)-.5)*shake*.35;sy=(rnd(tick+9)-.5)*shake*.35}g.translate(sx,sy);
+function drawScene(){const cx=Math.round(cam.x),cy=Math.round(cam.y);g.save();
+ let sx=0,sy=0;if(shake){shake--;sx=Math.round((rnd(tick)-.5)*shake*.35);sy=Math.round((rnd(tick+9)-.5)*shake*.35)}g.translate(sx,sy);
  const [sky,far,mid]=bgLayers(CD.theme);g.drawImage(sky,0,0,VW,VH);
  const vspan=Math.max(1,MH*T-VH),vk=(cy-vspan)/vspan;
- for(const [img,sp,dy] of [[far,.14,26],[mid,.32,40]]){const off=((cx*sp)%VW+VW)%VW,y=clamp(-(cy-vspan)*sp*.2,0,dy);g.drawImage(img,-off,y,VW,VH);g.drawImage(img,VW-off,y,VW,VH)}
+ for(const [img,sp,dy] of [[far,.14,26],[mid,.32,40]]){const off=Math.round(((cx*sp)%VW+VW)%VW),y=Math.round(clamp(-(cy-vspan)*sp*.2,0,dy));g.drawImage(img,-off,y,VW,VH);g.drawImage(img,VW-off,y,VW,VH)}
  if(TH.storm&&tick%400<6&&tick%400!=2){g.fillStyle='rgba(255,200,220,.18)';g.fillRect(0,0,VW,VH)}
  if(CD.theme=='stair')for(let i=0;i<6;i++){const x=((i*70+tick*.4)%420)-50,y=40+Math.sin(tick/50+i)*14+i*8,w=Math.sin(tick/6+i)*2;g.strokeStyle='rgba(20,8,14,.8)';g.lineWidth=1;g.beginPath();g.moveTo(x-3,y-w);g.lineTo(x,y);g.lineTo(x+3,y-w);g.stroke()}
  g.save();g.translate(-cx,-cy);
- g.drawImage(STATIC,cx*2,cy*2,VW*2,VH*2,cx,cy,VW,VH);
+ g.drawImage(STATIC,cx,cy,VW,VH,cx,cy,VW,VH);
  drawGates();drawWorldObjects();drawHints();
  for(const f of foes)if(f!==host)drawFoe(f);if(boss)drawBoss(boss);if(host)drawFoe(host);
  drawFx();if(!host)drawHero();drawShots();drawLiquids(cx,cy);drawParts();

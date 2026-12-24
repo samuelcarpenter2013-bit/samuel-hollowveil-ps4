@@ -106,7 +106,7 @@ function readDev(dev){const key=dev.t=='kb'?'kb':'p'+dev.i;let n;
    tabL:b(4),tabR:b(5),ok:b(0),back:b(1)}}
  const pv=DEVPREV[key]||{};for(const k of Object.keys(n))n[k+'P']=n[k]&&!pv[k];DEVPREV[key]=n;return n}
 const allDevs=()=>{const d=[{t:'kb'}];const ps=navigator.getGamepads?navigator.getGamepads():[];for(let i=0;i<ps.length;i++)if(ps[i])d.push({t:'pad',i});return d};
-const devKey=d=>d.t=='kb'?'kb':d.t=='pad'?'p'+d.i:'any';
+const devKey=d=>d.t=='kb'?'kb':d.t=='pad'?'p'+d.i:d.t=='bot'?'bot'+d.n:'any';
 {const _ri=readInput;readInput=function(){const n=_ri();if(!MP()||state=='chars')return n;
  const m=readDev(PL[0].dev);for(const P of PL.slice(1)){P.in=readDev(P.dev);for(const k of ['pauseP','mapP'])if(P.in[k])m[k]=true}
  if(capT>0)for(const k in m)m[k]=false;return m}}
