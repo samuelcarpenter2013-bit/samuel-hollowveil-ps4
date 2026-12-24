@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Publish a release with this version tag (for example v1.04). Leave empty to just build.'
+        required: false
+        default: ''
 
 jobs:
   test-engine:
@@ -55,11 +60,12 @@ jobs:
           name: HollowVeil-Collection-PS4
           path: IV0000-HLWV00006_00-HOLLOWVEILCOLL00.pkg
 
-  # Pushing a version tag (for example v1.05) publishes a GitHub Release: the PS4 package from the job above,
+  # Pushing a version tag (for example v1.05), or running this workflow by hand with a release tag filled in,
+  # publishes a GitHub Release: the PS4 package from the job above,
   # the Mac app, the cover, icon and screenshots in release/media, and the notes in release/notes/<tag>.md.
   release:
     name: Publish release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != '')
     needs: [test-engine, ps4]
     runs-on: ubuntu-latest
     permissions:
@@ -71,8 +77,10 @@ jobs:
           name: HollowVeil-Collection-PS4
           path: dist-pkg
       - name: Gather the files
+        env:
+          INPUT_TAG: ${{ github.event.inputs.release_tag }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${INPUT_TAG:-$GITHUB_REF_NAME}"
           mkdir dist
           cp dist-pkg/*.pkg "dist/HollowVeil-Collection-${TAG}-PS4.pkg"
           cp game/HollowVeil.html mac/HollowVeil.app/Contents/Resources/game.html
@@ -83,8 +91,10 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ github.event.inputs.release_tag }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${INPUT_TAG:-$GITHUB_REF_NAME}"
           NOTES="release/notes/${TAG}.md"
           [ -f "$NOTES" ] || { echo "HollowVeil Collection ${TAG}" > /tmp/notes.md; NOTES=/tmp/notes.md; }
-          gh release create "$TAG" dist/* --title "HollowVeil Collection ${TAG#v}" --notes-file "$NOTES" --repo "$GITHUB_REPOSITORY"
+          # when run by hand the tag doesn't exist yet: create it on the commit that was just built
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "HollowVeil Collection ${TAG#v}" --notes-file "$NOTES" --repo "$GITHUB_REPOSITORY"
