@@ -118,7 +118,7 @@ static JSValue n_stats(JSContext* ctx, JSValueConst t, int argc, JSValueConst* a
     JS_SetPropertyStr(ctx, o, "audioNodes", JS_NewInt32(ctx, hvr_audio_node_count()));
     JSMemoryUsage mu; JS_ComputeMemoryUsage(JS_GetRuntime(ctx), &mu);
     JS_SetPropertyStr(ctx, o, "jsMem", JS_NewInt64(ctx, mu.memory_used_size));
-    { extern int hvr_rumbles __attribute__((weak)); if(&hvr_rumbles) JS_SetPropertyStr(ctx, o, "rumbles", JS_NewInt32(ctx, hvr_rumbles)); }
+    { extern int hvr_rumbles; JS_SetPropertyStr(ctx, o, "rumbles", JS_NewInt32(ctx, hvr_rumbles)); }
     return o;
 }
 static JSValue n_clock(JSContext* ctx, JSValueConst t, int argc, JSValueConst* argv) { return JS_NewFloat64(ctx, plat_real_ms()); }

@@ -258,11 +258,12 @@ static void pads_refresh(void) {
 
 /* rumble: set the motors, and switch them off again when the time is up (checked as pads are read) */
 static double rumble_end[HVR_PADS];
+int hvr_rumbles;
 static uint8_t m255(float v) { return (uint8_t)(v <= 0 ? 0 : v >= 1 ? 255 : v * 255.f); }
 void plat_rumble(int i, float strong, float weak, int ms) {
     if(i < 0 || i >= HVR_PADS || slots[i].handle <= 0) return;
     OrbisPadVibeParam v = { m255(strong), m255(weak) };
-    scePadSetVibration(slots[i].handle, &v);
+    scePadSetVibration(slots[i].handle, &v); hvr_rumbles++;
     rumble_end[i] = (strong > 0 || weak > 0) ? plat_real_ms() + (ms < 16 ? 16 : ms > 3000 ? 3000 : ms) : 0;
 }
 static void rumble_tick(void) {
