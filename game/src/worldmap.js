@@ -94,7 +94,7 @@ function paintWorldMap(){const S=2,[c,x]=cv(WW*S,WH*S);x.scale(S,S);
   F(cx-14,by-34,28,3,'#1c0810');F(cx-10,by-62,20,2.5,'#1c0810');for(const d of [-12,10]){x.fillStyle='#1c0810';x.beginPath();x.moveTo(cx+d,by-34);x.lineTo(cx+d+1,by-44);x.lineTo(cx+d+2,by-34);x.fill()}
   F(cx-4,by-12,8,12,'#060204')};
  [L1,L2,L3,L4,L5,L6].forEach((f,i)=>f(WN[i][0],WN[i][1]-6));
- for(const st of STOPS)if(st.sp){const [ax,ay]=posS(st.s),[bx,by]=st.sp,n=Math.ceil(Math.hypot(bx-ax,by-ay)/6);for(let k=1;k<n;k++){const px=lerp(ax,bx,k/n),py=lerp(ay,by,k/n);if(wet(px,py)){F(px-3,py-1.2,6,2.4,'#3a2618');F(px-3,py-1.2,6,.6,'#6a4a2a')}else{F(px-1.2,py-.4,2.4,1.6,'rgba(0,0,0,.5)');F(px-1.2,py-1,2.4,1.6,'#5a5048')}}}
+ for(const st of STOPS)if(st.sp&&!st.x){const [ax,ay]=posS(st.s),[bx,by]=st.sp,n=Math.ceil(Math.hypot(bx-ax,by-ay)/6);for(let k=1;k<n;k++){const px=lerp(ax,bx,k/n),py=lerp(ay,by,k/n);if(wet(px,py)){F(px-3,py-1.2,6,2.4,'#3a2618');F(px-3,py-1.2,6,.6,'#6a4a2a')}else{F(px-1.2,py-.4,2.4,1.6,'rgba(0,0,0,.5)');F(px-1.2,py-1,2.4,1.6,'#5a5048')}}}
  {const [cx,cy]=SIDEPTS[0],by=cy-6;x.fillStyle='#1a120c';x.beginPath();x.moveTo(cx-30,by+4);x.lineTo(cx-10,by-26);x.lineTo(cx+6,by-18);x.lineTo(cx+28,by+4);x.fill();F(cx-8,by-14,16,18,'#0a0604');
   F(cx-10,by-16,2,20,'#6a4a2a');F(cx+8,by-16,2,20,'#6a4a2a');F(cx-12,by-17,22,2.5,'#7a5a32');F(cx-1,by-30,2,14,'#5a3a20');F(cx-6,by-30,12,1.5,'#5a3a20');for(let k=0;k<5;k++)F(cx-14+k*7,by+5,5,.8,'#8a8a90')}
  {const [cx,cy]=SIDEPTS[1],by=cy-6;for(const [dx,h] of [[-16,24],[14,30],[0,20]]){F(cx+dx-1,by-h,2.5,h,'#0a1410');x.strokeStyle='#1e3a26';x.lineWidth=.7;for(let k=0;k<7;k++){x.beginPath();x.moveTo(cx+dx,by-h);x.quadraticCurveTo(cx+dx+(k-3)*4,by-h-3,cx+dx+(k-3)*5,by-h+14+rnd(k+dx)*8);x.stroke()}}
@@ -147,7 +147,7 @@ function worldLive(top){const t=tick;
 const STOPS=[{s:0,i:0},{s:.5,b:6},{s:.75,b:9,sp:SIDEPTS[0]},{s:1,i:1},{s:1.5,b:10,sp:SIDEPTS[1]},{s:2,i:2},{s:2.5,b:7},{s:3,i:3},{s:3.5,b:8},{s:3.75,b:11,sp:SIDEPTS[2]},{s:4,i:4},{s:4.5,b:12,sp:SIDEPTS[3]},{s:5,i:5}];
 let wOff=0,wSpur=null,wCamY=0;
 const posS=s=>s>=WN.length-1?WN[WN.length-1]:bez(Math.floor(s),s-Math.floor(s));
-for(const st of STOPS)if(st.sp){const [ax,ay]=posS(st.s),[bx,by]=st.sp;for(let k=0;k<=1;k+=.04)PATHPTS.push([lerp(ax,bx,k),lerp(ay,by,k)])}
+for(const st of STOPS)if(st.sp&&!st.x){const [ax,ay]=posS(st.s),[bx,by]=st.sp;for(let k=0;k<=1;k+=.04)PATHPTS.push([lerp(ax,bx,k),lerp(ay,by,k)])}
 const stopOpen=(st,top)=>st.x?st.x.open(top):st.i!=null?st.i<=top:bonusOpen(st.b,top);
 function stopHere(){const i=STOPS.findIndex(st=>CD&&CD.bonus?st.b===CH:st.i===mainOf(CH));return i<0?0:i}
 function worldNode(i,top,C){const [x,y]=WN[i],known=i<=top,here=i==C&&!CD.bonus,done=i<top||i<C,sel=STOPS[wSel].i===i;
@@ -181,15 +181,15 @@ function sideNode(x,y,open,done,here,st,t){R(x-6,y-1.5,12,4,'rgba(0,0,0,.5)');
 function drawWorldMap(){if(!worldPaint)worldPaint=paintWorldMap();
  const top=topNow(),C=curMain();
  const T=STOPS[wSel];let moving=false;const ox=(()=>{const [a]=posS(wPos);return a})();
- if(wSpur&&wSpur!==T){wOff=Math.max(0,wOff-.045);moving=true;if(!wOff)wSpur=null}
- else{const d=T.s-wPos;if(Math.abs(d)>.002){wPos+=Math.sign(d)*Math.min(Math.abs(d),.03);moving=true}else{wPos=T.s;if(T.sp&&wOff<1){wSpur=T;wOff=Math.min(1,wOff+.045);moving=true}}}
- let [hx,hy]=posS(wPos);if(wSpur){hx=lerp(hx,wSpur.sp[0],wOff);hy=lerp(hy,wSpur.sp[1],wOff)}
+ if(wSpur&&wSpur!==T){wOff=Math.max(0,wOff-(wSpur.x?.022:.045));moving=true;if(!wOff)wSpur=null}
+ else{const d=T.s-wPos;if(Math.abs(d)>.002){wPos+=Math.sign(d)*Math.min(Math.abs(d),.03);moving=true}else{wPos=T.s;if(T.sp&&wOff<1){if(!wOff&&T.x)sfx('swoop');wSpur=T;wOff=Math.min(1,wOff+(T.x?.022:.045));moving=true}}}
+ let [hx,hy]=posS(wPos),lift=0;if(wSpur){const e=wSpur.x?ease(wOff):wOff;hx=lerp(hx,wSpur.sp[0],e);hy=lerp(hy,wSpur.sp[1],e);if(wSpur.x)lift=Math.sin(Math.PI*wOff)*Math.min(34,8+Math.hypot(wSpur.sp[0]-posS(wPos)[0],wSpur.sp[1]-posS(wPos)[1])*.25)}
  if(moving){const dx=hx-(drawWorldMap.lx??hx);if(Math.abs(dx)>.05)wFace=Math.sign(dx)}drawWorldMap.lx=hx;
  const tc=clamp(hx-VW/2,0,WW-VW),tcy=clamp(hy-VH*.48,0,WH-VH);wCam=mapT<3?tc:lerp(wCam,tc,.1);wCamY=mapT<3?tcy:lerp(wCamY,tcy,.1);mapT++;
  g.save();g.translate(-Math.round(wCam*4)/4,-Math.round(wCamY*4)/4);
  g.drawImage(worldPaint,0,0,WW,WH);worldLive(top);
  for(let i=0;i<WN.length;i++)worldNode(i,top,C);STOPS.forEach((st,k)=>{if(st.x)isleNode(st,k,top);else if(st.b!=null)bonusNode(st,k,top)});
- drawSpr(HSPR,moving?'run':'idle',moving?(tick>>2)%8:(tick>>4)%4,hx,hy-1+Math.sin(tick/12)*.3,wFace,{sx:.62,sy:.62});
+ if(lift>.5){g.globalAlpha=.35*(1-lift/60);g.fillStyle='#000';g.beginPath();g.ellipse(hx,hy+1,5-lift/14,1.6,0,0,7);g.fill();g.globalAlpha=1;const fl=Math.sin(tick/3),wy=hy-lift-8;g.fillStyle='rgba(216,200,255,.85)';for(const s of [-1,1]){g.beginPath();g.moveTo(hx,wy);g.quadraticCurveTo(hx+s*6,wy-4-fl*3,hx+s*10,wy-1-fl*4);g.quadraticCurveTo(hx+s*6,wy+1,hx,wy+2);g.fill()}glow(hx,wy,10,'#c070ff',.35);if(tick%3==0)parts&&0}drawSpr(HSPR,moving&&lift<.5?'run':lift>.5?'fall':'idle',moving?(tick>>2)%8:(tick>>4)%4,hx,hy-lift-1+Math.sin(tick/12)*.3,wFace,{sx:.62,sy:.62});
  g.restore();
  const hg=g.createLinearGradient(0,0,0,30);hg.addColorStop(0,'rgba(5,3,9,.95)');hg.addColorStop(1,'rgba(5,3,9,0)');g.fillStyle=hg;g.fillRect(0,0,VW,30);
  if(wCam>4)txt('◀',6,92,'rgba(232,220,196,.6)','center',5);if(wCam<WW-VW-4)txt('▶',VW-6,92,'rgba(232,220,196,.6)','center',5);if(wCamY>4)txt('▲',VW/2,34,'rgba(232,220,196,.5)','center',5);if(wCamY<WH-VH-4)txt('▼',VW/2,136,'rgba(232,220,196,.5)','center',5);

@@ -5,9 +5,9 @@
 // or Remastered, comes back here.
 const VERSIONS=[
  {id:'classic',name:'CLASSIC',tag:'THE ORIGINAL',lines:['Where it all began.','Four chapters of','pure pixel platforming.']},
- {id:'newest',name:'NEWEST',tag:'VERSION 2.3  ·  RECOMMENDED',lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
+ {id:'newest',name:'INFINITE',tag:'VERSION 2.3  ·  RECOMMENDED',lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
  {id:'remastered',name:'REMASTERED',tag:'VERSION 1.3',lines:['The remaster as','it first shipped.','Forms, co-op, bosses.']}];
-const COLLECTION_BUILD='1.06';// shown on the selector, so you can tell which build is installed
+const COLLECTION_BUILD='1.07';// shown on the selector, so you can tell which build is installed
 let VS={sel:1,t:0,go:null,booted:false};
 try{const v=localStorage.getItem('hollowveil-version');const i=VERSIONS.findIndex(q=>q.id==v);if(i>=0)VS.sel=i}catch(e){}
 function versionsOpen(){state='versions';VS.t=0;VS.go=null;fadeA=1;fadeTo=0;songName='';if(AC)playSong('title')}
@@ -100,7 +100,7 @@ function versionCard(i,X,Y,W,H,big){const v=VERSIONS[i],on=i==VS.sel,t=tick;
   if(fadeA>0&&fadeCb)R(0,0,VW,VH,`rgba(0,0,0,${fadeA})`);return}
  _rn()}}
 // the title menu: CHANGE VERSION
-MENUDESC.version='Play Classic, Remastered or this, the newest version.';
+MENUDESC.version='Play Classic, Remastered or Infinite (this one).';
 {const _mi=menuItems;menuItems=function(){const r=_mi();if(sub=='main'&&state=='title'){r.splice(r.length,0,['CHANGE VERSION','version'])}return r}}
 {const _mn=menuInput;menuInput=function(k){if(state=='title'&&sub=='main'&&k.okP){const it=menuItems()[menuSel];if(it&&it[1]=='version'){sfx('select');fade(()=>{versionsOpen();fadeIn()});return}}_mn(k)}}
 // HollowVeil Classic is chosen here now, not from the title menu

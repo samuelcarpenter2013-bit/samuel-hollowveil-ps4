@@ -38,13 +38,25 @@ function arcLay(m,seed,seg,W=ARC_W,tail=null){const R=arcRng(seed),ri=(a,b)=>a+M
    const n=ri(7,10);ground(x,x+n,gy);const ph=ri(2,3),pw=ri(1,2),px=x+3;m.fill(px,gy-ph,pw,ph,R()<.3?'x':'#');route.push([px,gy-1-ph]);x+=n;route.push([x-1,gy-1])}
   else if(r<.92){// a strip of floor spikes
    const n=ri(7,10),k=Math.min(3,ri(1,2+Math.floor(d/4)));ground(x,x+n,gy);m.fill(x+3,gy,k,1,'^');route.push([x+2,gy-1]);x+=n;route.push([x-1,gy-1])}
+  else if(r<.95&&d>=1){const pick2=R();
+   if(pick2<.4){// a wide spike pit, crossed on a gliding platform
+    const g=ri(7,9);m.fill(x,gy+3,g,ARC_H-gy-3,'#');m.fill(x,gy+2,g,1,'^');m.set(x+Math.floor(g/2),gy,'M');route.push([x-1,gy-1],[x+g/2,gy-1]);x+=g;ground(x,x+3,gy);route.push([x+1,gy-1]);x+=3}
+   else if(pick2<.7&&gy>=15){// a cliff too high to jump, with a lift beside it
+    const g2=gy-6;ground(x,x+4,gy);m.set(x+2,gy-3,'V');route.push([x+2,gy-1]);ground(x+4,x+10,g2);route.push([x+5,g2-1]);gy=g2;x+=10;route.push([x-1,gy-1])}
+   else{// a pit with a pair of turning platforms over it
+    const g=8;m.fill(x,gy+3,g,ARC_H-gy-3,'#');m.fill(x,gy+2,g,1,'^');m.set(x+4,gy-2,'O');route.push([x-1,gy-1],[x+4,gy-5]);x+=g;ground(x,x+3,gy);route.push([x+1,gy-1]);x+=3}}
   else{// a guarded gauntlet
    const n=ri(10,14);ground(x,x+n,gy);foe(x+3,gy);foe(x+n-3,gy);if(d>=5)foe(x+Math.floor(n/2),gy);x+=n;route.push([x-1,gy-1])}}
  if(tail){tail.lay(m,x,gy,route,ground);return route}
  ground(x,W,gy);m.set(W-6,gy-5,'t');m.set(W-5,gy-1,'>');m.fill(W-2,0,2,ARC_H,'#');route.push([W-4.5,gy-1]);
  return route}
 // can a stretch be crossed? stand cells + walk/jump/fall reach, from the start to the gate
-function arcSolvable(g){const H=g.length,W=g[0].length,sol=c=>c=='#'||c=='x',bad=c=>c=='^'||c=='~';
+function arcSolvable(g0){const H=g0.length,W=g0[0].length,sol=c=>c=='#'||c=='x',bad=c=>c=='^'||c=='~';
+ const g=g0.map(r=>r.slice()),put=(x,y)=>{if(y>=0&&y<H&&x>=0&&x<W&&g[y][x]=='.')g[y][x]='='};
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=g0[y][x];
+  if(c=='M')for(let k=-4;k<=4;k++)put(x+k,y);
+  if(c=='V')for(const dy of [-3,-2,0,2,3])for(const k of [-1,0,1])put(x+k,y+dy);
+  if(c=='O')for(const [a,b] of [[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,-2],[-2,2],[2,2]])for(const k of [-1,0,1])put(x+a+k,y+b)}
  const stand=(x,y)=>y>0&&y<H-1&&!sol(g[y][x])&&!bad(g[y][x])&&(sol(g[y+1][x])||g[y+1][x]=='='||g[y+1][x]=='F');
  let sx=-1,sy=-1,ex=-1,ey=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(g[y][x]=='S'){sx=x;sy=y}if(g[y][x]=='>'){ex=x;ey=y}}
  if(sx<0||ex<0)return false;const seen=new Set([sx+','+sy]),q=[[sx,sy]];

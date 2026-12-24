@@ -55,7 +55,7 @@ function stepOther(P,k){withP(P,()=>{
  if(host)hostUpdate(k);else playerUpdate(k.wheel&&!P.down?{}:k);
  if(host){me.x=host.x;me.y=host.y;me.vx=0;me.vy=0}
  if(!host&&!P.down){if(hazardAt(me)||me.y>MH*T+30)hazardHit(me);
-  else if(me.on&&!blocked(me,me.x,me.y)&&[-me.hw,me.hw].every(d=>solidP(me.x+d,me.y+me.hh+3)))me.safe={x:me.x,y:me.y}}
+  else if(me.on&&!me.ride&&!blocked(me,me.x,me.y)&&[-me.hw,me.hw].every(d=>solidP(me.x+d,me.y+me.hh+3))&&![-me.hw,0,me.hw].some(d=>['^','~'].includes(tileP(me.x+d,me.y+me.hh+3))))me.safe={x:me.x,y:me.y}}
  if(host&&host.y>MH*T+30)killFoe(host);
  if(P.down)return;
  interact(k);arenaClamp();

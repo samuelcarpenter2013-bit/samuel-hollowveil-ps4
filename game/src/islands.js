@@ -17,11 +17,11 @@ const ISLES=[
   open:()=>true,here:()=>CD&&CD.bonus&&CH==WILDS0+i,status:()=>CX.bonus.includes(WILDS0+i)?'CLEARED':'NOT YET CLEARED',go:()=>startChapter(WILDS0+i,false)})),
  {k:'beyond',kind:'BEYOND THE DOOR',title:'THE PALE SHORE',sub:'Three chapters, after the end',col:'#e8f0ff',
   open:()=>beyondOpen(),here:()=>CD&&CD.post,status:()=>CX.ended2?'THE TALE IS WHOLE':'THE LAST STORY',lockMsg:'SHROUDED  —  FINISH THE STORY TO OPEN IT',go:()=>{CX.beyond=true;saveX();startChapter(POST0,false)}}];
-// place them in a scattered row and hang each off the nearest point of the road
-ISLES.forEach((I,i)=>{I.x=40+i*(WW-80)/(ISLES.length-1);I.y=ISLE_Y[i%2]+((i*37)%9)-4;
- let best=0,bd=1e9;for(let s=0;s<=WN.length-1;s+=.01){const [px]=posS(s),d=Math.abs(px-I.x);if(d<bd){bd=d;best=s}}
- const st={s:Math.min(WN.length-1-.001,best+.0007*i+.0003),sp:[I.x,I.y-6],x:I};if(I.b!=null)st.b=I.b;STOPS.push(st);
- const [ax,ay]=posS(st.s);for(let k=0;k<=1;k+=.03)PATHPTS.push([lerp(ax,I.x,k),lerp(ay,I.y-6,k)])});
+// scattered around the old kingdom, out in the sea: no road reaches them, you fly there from the nearest point
+const ISLE_AT={arcade:[62,58],rush:[318,46],surv:[604,36],builder:[206,300],wild0:[34,350],wild1:[128,398],wild2:[296,372],wild3:[478,302],wild4:[574,372],wild5:[408,414],beyond:[540,424]};
+ISLES.forEach((I,i)=>{[I.x,I.y]=ISLE_AT[I.k];
+ let best=0,bd=1e9;for(let s=0;s<=WN.length-1;s+=.01){const [px,py]=posS(s),d=Math.hypot(px-I.x,py-I.y);if(d<bd){bd=d;best=s}}
+ const st={s:Math.min(WN.length-1-.001,best+.0007*i+.0003),sp:[I.x,I.y-6],x:I};if(I.b!=null)st.b=I.b;STOPS.push(st)});
 STOPS.sort((a,b)=>a.s-b.s);
 // ---- painting the islands, once, into the map ----
 function isleLand(x,I,dy=0){const r=I.rx||24;x.beginPath();for(const [ox,oy,a,b] of [[0,0,r,r*.42],[-r*.5,r*.08,r*.55,r*.36],[r*.55,-r*.04,r*.5,r*.34],[r*.1,-r*.18,r*.5,r*.3]]){x.moveTo(I.x+ox+a,I.y+oy+dy);x.ellipse(I.x+ox,I.y+oy+dy,a,b,0,0,7)}}
@@ -77,7 +77,8 @@ function paintIsle(x,I){const cx=I.x,cy=I.y,F=(px,py,w,h,c)=>{x.fillStyle=c;x.fi
 {const _pw=paintWorldMap;paintWorldMap=function(){const c=_pw(),x=c.getContext('2d');x.save();x.setTransform(2,0,0,2,0,0);
  // a few wave lines and the name of the sea
  for(let i=0;i<160;i++){const px=rnd(i*2.7+3)*WW,py=330+rnd(i*4.9)*(WH-335);x.fillStyle=`rgba(110,70,160,${.05+rnd(i)*.1})`;x.fillRect(px,py,3+rnd(i+2)*5,.5)}
- x.globalAlpha=.35;x.font='italic 600 9px '+FSERIF;x.textAlign='center';x.fillStyle='#c8b8e8';x.fillText('T H E   F A R   I S L E S',WW/2,346);x.globalAlpha=1;
+ // a ring of ripples round each island, so they read as out at sea
+ for(const I of ISLES){for(let k=0;k<3;k++){x.strokeStyle=`rgba(150,110,210,${.16-k*.045})`;x.lineWidth=.6;x.beginPath();x.ellipse(I.x,I.y+4,32+k*7,9+k*2.5,0,0,7);x.stroke()}}
  for(const I of ISLES)paintIsle(x,I);x.restore();return c}}
 // ---- live parts: names, locks, where you are ----
 function isleNode(st,k,top){const I=st.x,open=I.open(top),here=I.here(),t=tick,x=I.x,y=I.y;

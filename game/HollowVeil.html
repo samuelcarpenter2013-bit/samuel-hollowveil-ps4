@@ -921,7 +921,7 @@ function update(k){tick++;if(toastT)toastT--;if(hurtFlash)hurtFlash--;if(bannerT
  if(boss)bossUpdate(boss);
  shotsUpdate();partsUpdate();
  if(!host&&!deadT){if(hazardAt(me)||me.y>MH*T+30)hazardHit(me);
-  else if(me.on&&!blocked(me,me.x,me.y)&&[-me.hw,me.hw].every(d=>solidP(me.x+d,me.y+me.hh+3))&&![-20,0,20].some(d=>['^','~'].includes(tileP(me.x+d,me.y+me.hh+3)))&&!foes.some(f=>Math.abs(f.x-me.x)<40&&Math.abs(f.y-me.y)<30))me.safe={x:me.x,y:me.y}}
+  else if(me.on&&!me.ride&&!blocked(me,me.x,me.y)&&[-me.hw,me.hw].every(d=>solidP(me.x+d,me.y+me.hh+3))&&![-20,0,20].some(d=>['^','~'].includes(tileP(me.x+d,me.y+me.hh+3)))&&!foes.some(f=>Math.abs(f.x-me.x)<40&&Math.abs(f.y-me.y)<30))me.safe={x:me.x,y:me.y}}
  if(host&&host.y>MH*T+30)killFoe(host);
  interact(k);arenaUpdate();arenaClamp();
  for(const r of respawnQ)if(--r.t==0){const f=spawnFoe(...r.o);f.spawnT=30;burst(f.x,f.y,'#c9a0ff',16,1.6,30,0,true)}respawnQ=respawnQ.filter(r=>r.t>0);
@@ -1432,7 +1432,7 @@ function paintWorldMap(){const S=2,[c,x]=cv(WW*S,WH*S);x.scale(S,S);
   F(cx-14,by-34,28,3,'#1c0810');F(cx-10,by-62,20,2.5,'#1c0810');for(const d of [-12,10]){x.fillStyle='#1c0810';x.beginPath();x.moveTo(cx+d,by-34);x.lineTo(cx+d+1,by-44);x.lineTo(cx+d+2,by-34);x.fill()}
   F(cx-4,by-12,8,12,'#060204')};
  [L1,L2,L3,L4,L5,L6].forEach((f,i)=>f(WN[i][0],WN[i][1]-6));
- for(const st of STOPS)if(st.sp){const [ax,ay]=posS(st.s),[bx,by]=st.sp,n=Math.ceil(Math.hypot(bx-ax,by-ay)/6);for(let k=1;k<n;k++){const px=lerp(ax,bx,k/n),py=lerp(ay,by,k/n);if(wet(px,py)){F(px-3,py-1.2,6,2.4,'#3a2618');F(px-3,py-1.2,6,.6,'#6a4a2a')}else{F(px-1.2,py-.4,2.4,1.6,'rgba(0,0,0,.5)');F(px-1.2,py-1,2.4,1.6,'#5a5048')}}}
+ for(const st of STOPS)if(st.sp&&!st.x){const [ax,ay]=posS(st.s),[bx,by]=st.sp,n=Math.ceil(Math.hypot(bx-ax,by-ay)/6);for(let k=1;k<n;k++){const px=lerp(ax,bx,k/n),py=lerp(ay,by,k/n);if(wet(px,py)){F(px-3,py-1.2,6,2.4,'#3a2618');F(px-3,py-1.2,6,.6,'#6a4a2a')}else{F(px-1.2,py-.4,2.4,1.6,'rgba(0,0,0,.5)');F(px-1.2,py-1,2.4,1.6,'#5a5048')}}}
  {const [cx,cy]=SIDEPTS[0],by=cy-6;x.fillStyle='#1a120c';x.beginPath();x.moveTo(cx-30,by+4);x.lineTo(cx-10,by-26);x.lineTo(cx+6,by-18);x.lineTo(cx+28,by+4);x.fill();F(cx-8,by-14,16,18,'#0a0604');
   F(cx-10,by-16,2,20,'#6a4a2a');F(cx+8,by-16,2,20,'#6a4a2a');F(cx-12,by-17,22,2.5,'#7a5a32');F(cx-1,by-30,2,14,'#5a3a20');F(cx-6,by-30,12,1.5,'#5a3a20');for(let k=0;k<5;k++)F(cx-14+k*7,by+5,5,.8,'#8a8a90')}
  {const [cx,cy]=SIDEPTS[1],by=cy-6;for(const [dx,h] of [[-16,24],[14,30],[0,20]]){F(cx+dx-1,by-h,2.5,h,'#0a1410');x.strokeStyle='#1e3a26';x.lineWidth=.7;for(let k=0;k<7;k++){x.beginPath();x.moveTo(cx+dx,by-h);x.quadraticCurveTo(cx+dx+(k-3)*4,by-h-3,cx+dx+(k-3)*5,by-h+14+rnd(k+dx)*8);x.stroke()}}
@@ -1485,7 +1485,7 @@ function worldLive(top){const t=tick;
 const STOPS=[{s:0,i:0},{s:.5,b:6},{s:.75,b:9,sp:SIDEPTS[0]},{s:1,i:1},{s:1.5,b:10,sp:SIDEPTS[1]},{s:2,i:2},{s:2.5,b:7},{s:3,i:3},{s:3.5,b:8},{s:3.75,b:11,sp:SIDEPTS[2]},{s:4,i:4},{s:4.5,b:12,sp:SIDEPTS[3]},{s:5,i:5}];
 let wOff=0,wSpur=null,wCamY=0;
 const posS=s=>s>=WN.length-1?WN[WN.length-1]:bez(Math.floor(s),s-Math.floor(s));
-for(const st of STOPS)if(st.sp){const [ax,ay]=posS(st.s),[bx,by]=st.sp;for(let k=0;k<=1;k+=.04)PATHPTS.push([lerp(ax,bx,k),lerp(ay,by,k)])}
+for(const st of STOPS)if(st.sp&&!st.x){const [ax,ay]=posS(st.s),[bx,by]=st.sp;for(let k=0;k<=1;k+=.04)PATHPTS.push([lerp(ax,bx,k),lerp(ay,by,k)])}
 const stopOpen=(st,top)=>st.x?st.x.open(top):st.i!=null?st.i<=top:bonusOpen(st.b,top);
 function stopHere(){const i=STOPS.findIndex(st=>CD&&CD.bonus?st.b===CH:st.i===mainOf(CH));return i<0?0:i}
 function worldNode(i,top,C){const [x,y]=WN[i],known=i<=top,here=i==C&&!CD.bonus,done=i<top||i<C,sel=STOPS[wSel].i===i;
@@ -1519,15 +1519,15 @@ function sideNode(x,y,open,done,here,st,t){R(x-6,y-1.5,12,4,'rgba(0,0,0,.5)');
 function drawWorldMap(){if(!worldPaint)worldPaint=paintWorldMap();
  const top=topNow(),C=curMain();
  const T=STOPS[wSel];let moving=false;const ox=(()=>{const [a]=posS(wPos);return a})();
- if(wSpur&&wSpur!==T){wOff=Math.max(0,wOff-.045);moving=true;if(!wOff)wSpur=null}
- else{const d=T.s-wPos;if(Math.abs(d)>.002){wPos+=Math.sign(d)*Math.min(Math.abs(d),.03);moving=true}else{wPos=T.s;if(T.sp&&wOff<1){wSpur=T;wOff=Math.min(1,wOff+.045);moving=true}}}
- let [hx,hy]=posS(wPos);if(wSpur){hx=lerp(hx,wSpur.sp[0],wOff);hy=lerp(hy,wSpur.sp[1],wOff)}
+ if(wSpur&&wSpur!==T){wOff=Math.max(0,wOff-(wSpur.x?.022:.045));moving=true;if(!wOff)wSpur=null}
+ else{const d=T.s-wPos;if(Math.abs(d)>.002){wPos+=Math.sign(d)*Math.min(Math.abs(d),.03);moving=true}else{wPos=T.s;if(T.sp&&wOff<1){if(!wOff&&T.x)sfx('swoop');wSpur=T;wOff=Math.min(1,wOff+(T.x?.022:.045));moving=true}}}
+ let [hx,hy]=posS(wPos),lift=0;if(wSpur){const e=wSpur.x?ease(wOff):wOff;hx=lerp(hx,wSpur.sp[0],e);hy=lerp(hy,wSpur.sp[1],e);if(wSpur.x)lift=Math.sin(Math.PI*wOff)*Math.min(34,8+Math.hypot(wSpur.sp[0]-posS(wPos)[0],wSpur.sp[1]-posS(wPos)[1])*.25)}
  if(moving){const dx=hx-(drawWorldMap.lx??hx);if(Math.abs(dx)>.05)wFace=Math.sign(dx)}drawWorldMap.lx=hx;
  const tc=clamp(hx-VW/2,0,WW-VW),tcy=clamp(hy-VH*.48,0,WH-VH);wCam=mapT<3?tc:lerp(wCam,tc,.1);wCamY=mapT<3?tcy:lerp(wCamY,tcy,.1);mapT++;
  g.save();g.translate(-Math.round(wCam*4)/4,-Math.round(wCamY*4)/4);
  g.drawImage(worldPaint,0,0,WW,WH);worldLive(top);
  for(let i=0;i<WN.length;i++)worldNode(i,top,C);STOPS.forEach((st,k)=>{if(st.x)isleNode(st,k,top);else if(st.b!=null)bonusNode(st,k,top)});
- drawSpr(HSPR,moving?'run':'idle',moving?(tick>>2)%8:(tick>>4)%4,hx,hy-1+Math.sin(tick/12)*.3,wFace,{sx:.62,sy:.62});
+ if(lift>.5){g.globalAlpha=.35*(1-lift/60);g.fillStyle='#000';g.beginPath();g.ellipse(hx,hy+1,5-lift/14,1.6,0,0,7);g.fill();g.globalAlpha=1;const fl=Math.sin(tick/3),wy=hy-lift-8;g.fillStyle='rgba(216,200,255,.85)';for(const s of [-1,1]){g.beginPath();g.moveTo(hx,wy);g.quadraticCurveTo(hx+s*6,wy-4-fl*3,hx+s*10,wy-1-fl*4);g.quadraticCurveTo(hx+s*6,wy+1,hx,wy+2);g.fill()}glow(hx,wy,10,'#c070ff',.35);if(tick%3==0)parts&&0}drawSpr(HSPR,moving&&lift<.5?'run':lift>.5?'fall':'idle',moving?(tick>>2)%8:(tick>>4)%4,hx,hy-lift-1+Math.sin(tick/12)*.3,wFace,{sx:.62,sy:.62});
  g.restore();
  const hg=g.createLinearGradient(0,0,0,30);hg.addColorStop(0,'rgba(5,3,9,.95)');hg.addColorStop(1,'rgba(5,3,9,0)');g.fillStyle=hg;g.fillRect(0,0,VW,30);
  if(wCam>4)txt('◀',6,92,'rgba(232,220,196,.6)','center',5);if(wCam<WW-VW-4)txt('▶',VW-6,92,'rgba(232,220,196,.6)','center',5);if(wCamY>4)txt('▲',VW/2,34,'rgba(232,220,196,.5)','center',5);if(wCamY<WH-VH-4)txt('▼',VW/2,136,'rgba(232,220,196,.5)','center',5);
@@ -2008,6 +2008,55 @@ SIDEPTS.push([300,292]);WBLOB.push([300,288,60,36],[302,244,36,36]);
 STOPS.splice(STOPS.findIndex(s=>s.s==2)+1,0,{s:2.25,b:CHAPTERS.length-1,sp:SIDEPTS[4]});
 {const st=STOPS.find(s=>s.sp===SIDEPTS[4]),[ax,ay]=posS(st.s),[bx,by]=st.sp;for(let k=0;k<=1;k+=.04)PATHPTS.push([lerp(ax,bx,k),lerp(ay,by,k)])}
 
+// ===== moving and rotating platforms =====
+// Map letters: M = a platform sliding side to side (3 tiles each way), V = one rising and falling (3 tiles each
+// way), O = the hub of two platforms turning round it (3 tiles out). They are objects, not tiles: anyone who
+// lands on one from above stands on it and is carried along; jump off as usual, or drop through with down + jump.
+// The level builder has all three, and Infinite Arcade and the new chapters use them.
+let MOVERS=[];
+const MV_W=40,MV_H=6,MV_R=3*16;
+function setupMovers(){MOVERS=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const c=map[y][x];if(c!='M'&&c!='V'&&c!='O')continue;map[y][x]='.';
+ const cx=x*T+8,top=y*T,ph=rnd(x*3.7+y)*6.28;
+ if(c=='M')MOVERS.push({k:'h',ax:cx,ay:top,a:ph,sp:6.283/260});
+ else if(c=='V')MOVERS.push({k:'v',ax:cx,ay:top,a:ph,sp:6.283/240});
+ else for(const o of [0,2.094,4.189])MOVERS.push({k:'r',ax:cx,ay:top+8,a:o,sp:6.283/420,hub:o==0})}
+ for(const m of MOVERS){moverPlace(m);m.px=m.x;m.py=m.y}}
+function moverPlace(m){if(m.k=='h'){m.x=m.ax+Math.sin(m.a)*MV_R-MV_W/2;m.y=m.ay}else if(m.k=='v'){m.x=m.ax-MV_W/2;m.y=m.ay+Math.sin(m.a)*MV_R}else{m.x=m.ax+Math.cos(m.a)*MV_R-MV_W/2;m.y=m.ay+Math.sin(m.a)*MV_R}}
+{const _lc=loadChapter;loadChapter=function(i,keep){_lc(i,keep);setupMovers()}}
+const mvBodies=()=>typeof partyBodies=='function'?partyBodies():[host||me];
+const mvOver=(b,m)=>b.x+b.hw*.6>m.x&&b.x-b.hw*.6<m.x+MV_W;
+{const _up=update;update=function(k){
+ // move first, carrying whoever is standing on each platform
+ for(const m of MOVERS){m.px=m.x;m.py=m.y;m.a+=m.sp;moverPlace(m);const dx=m.x-m.px,dy=m.y-m.py;
+  for(const b of mvBodies())if(b&&b.ride===m){if(mvOver(b,m)&&!blocked(b,b.x+dx,m.y-b.hh-.5)){b.x+=dx;b.y=m.y-b.hh-.5}else b.ride=null}}
+ _up(k);
+ // then land anyone falling onto one
+ for(const b of mvBodies()){if(!b)continue;let on=null;
+  if(!(b.drop>0)&&(b.vy||0)>=0)for(const m of MOVERS){const feet=b.y+b.hh,prevTop=m.py;
+   if(mvOver(b,m)&&feet>=m.y-1.5&&feet<=m.y+Math.max(6,(b.vy||0)+3)&&feet-(b.vy||0)<=Math.max(m.y,prevTop)+2){on=m;break}}
+  if(on){const land=!b.ride&&(b.vy||0)>3;b.y=on.y-b.hh-.5;b.vy=0;b.on=true;b.coy=7;b.dj=true;b.airDash=true;b.ride=on;
+   if(land&&b===me){b.land=8;sfx('land')}}
+  else if(b.ride&&!(b.ride&&mvOver(b,b.ride)&&Math.abs(b.y+b.hh-b.ride.y)<3))b.ride=null}}}
+// down + jump drops through, like a beam
+{const _pu=playerUpdate;playerUpdate=function(k){const p=me;if(p&&p.ride&&k&&k.d&&k.jumpP){p.ride=null;p.drop=12;p.y+=2;p.on=false;p.coy=0}_pu(k)}}
+// ---- drawing ----
+function drawMovers(){if(!MOVERS.length)return;const iron=['foundry','spire','mines','lastdoor'].includes(CD.theme),body=iron?'#4a4250':'#5e3c24',lite=iron?'#8a80a0':'#8a5a35',rune=TH.accent||'#c9a0ff';
+ for(const m of MOVERS)if(m.k=='r'&&m.hub){// the hub and its spokes
+  const o=MOVERS.find(q=>q!==m&&q.k=='r'&&q.ax==m.ax&&q.ay==m.ay);g.strokeStyle='rgba(20,14,30,.9)';g.lineWidth=2;
+  for(const q of [m,o])if(q){g.beginPath();g.moveTo(m.ax,m.ay);g.lineTo(q.x+MV_W/2,q.y+2);g.stroke()}
+  g.strokeStyle=lite;g.lineWidth=.6;for(const q of [m,o])if(q){g.beginPath();g.moveTo(m.ax,m.ay);g.lineTo(q.x+MV_W/2,q.y+2);g.stroke()}
+  g.fillStyle='#120c18';g.beginPath();g.arc(m.ax,m.ay,6,0,7);g.fill();g.strokeStyle=lite;g.lineWidth=1;g.beginPath();g.arc(m.ax,m.ay,5,0,7);g.stroke();
+  g.save();g.translate(m.ax,m.ay);g.rotate(m.a);R(-.6,-4,1.2,8,rune);R(-4,-.6,8,1.2,rune);g.restore();glow(m.ax,m.ay,10,rune,.35)}
+ for(const m of MOVERS){const X=Math.round(m.x*WS)/WS,Y=Math.round(m.y*WS)/WS;
+  // the rail or chain it follows
+  if(m.k=='h'){g.fillStyle='rgba(10,6,16,.55)';g.fillRect(m.ax-MV_R-MV_W/2,m.ay+2,MV_R*2+MV_W,1)}
+  if(m.k=='v'){g.fillStyle='rgba(10,6,16,.55)';g.fillRect(m.ax-.5,m.ay-MV_R,1,MV_R*2+MV_H)}
+  R(X,Y,MV_W,MV_H,'#0a0612');R(X+.5,Y+.5,MV_W-1,MV_H-1.5,body);R(X+.5,Y+.5,MV_W-1,1,lite);
+  for(let i=1;i<4;i++)R(X+i*10,Y+1.5,.6,MV_H-2.5,'rgba(0,0,0,.35)');
+  R(X+MV_W/2-2,Y+2,4,1.4,rune);glow(X+MV_W/2,Y+3,8,rune,.25);
+  if(m.k!='r'){R(X+2,Y+MV_H-.5,2,2.5,body);R(X+MV_W-4,Y+MV_H-.5,2,2.5,body)}}}
+{const _dw=drawWorldObjects;drawWorldObjects=function(){_dw();drawMovers()}}
+
 // ---------------- pause menu: a tabbed field map in the style of a modern open-world game ----------------
 const PTABS=['MAP','WORLD','EQUIP','STATS','GAME','SETTINGS'];
 let pMode='slot',pSlot=0,pGrid=0,eqMsg='',eqMsgT=0;
@@ -2475,7 +2524,7 @@ function stepOther(P,k){withP(P,()=>{
  if(host)hostUpdate(k);else playerUpdate(k.wheel&&!P.down?{}:k);
  if(host){me.x=host.x;me.y=host.y;me.vx=0;me.vy=0}
  if(!host&&!P.down){if(hazardAt(me)||me.y>MH*T+30)hazardHit(me);
-  else if(me.on&&!blocked(me,me.x,me.y)&&[-me.hw,me.hw].every(d=>solidP(me.x+d,me.y+me.hh+3)))me.safe={x:me.x,y:me.y}}
+  else if(me.on&&!me.ride&&!blocked(me,me.x,me.y)&&[-me.hw,me.hw].every(d=>solidP(me.x+d,me.y+me.hh+3))&&![-me.hw,0,me.hw].some(d=>['^','~'].includes(tileP(me.x+d,me.y+me.hh+3))))me.safe={x:me.x,y:me.y}}
  if(host&&host.y>MH*T+30)killFoe(host);
  if(P.down)return;
  interact(k);arenaClamp();
@@ -3532,13 +3581,25 @@ function arcLay(m,seed,seg,W=ARC_W,tail=null){const R=arcRng(seed),ri=(a,b)=>a+M
    const n=ri(7,10);ground(x,x+n,gy);const ph=ri(2,3),pw=ri(1,2),px=x+3;m.fill(px,gy-ph,pw,ph,R()<.3?'x':'#');route.push([px,gy-1-ph]);x+=n;route.push([x-1,gy-1])}
   else if(r<.92){// a strip of floor spikes
    const n=ri(7,10),k=Math.min(3,ri(1,2+Math.floor(d/4)));ground(x,x+n,gy);m.fill(x+3,gy,k,1,'^');route.push([x+2,gy-1]);x+=n;route.push([x-1,gy-1])}
+  else if(r<.95&&d>=1){const pick2=R();
+   if(pick2<.4){// a wide spike pit, crossed on a gliding platform
+    const g=ri(7,9);m.fill(x,gy+3,g,ARC_H-gy-3,'#');m.fill(x,gy+2,g,1,'^');m.set(x+Math.floor(g/2),gy,'M');route.push([x-1,gy-1],[x+g/2,gy-1]);x+=g;ground(x,x+3,gy);route.push([x+1,gy-1]);x+=3}
+   else if(pick2<.7&&gy>=15){// a cliff too high to jump, with a lift beside it
+    const g2=gy-6;ground(x,x+4,gy);m.set(x+2,gy-3,'V');route.push([x+2,gy-1]);ground(x+4,x+10,g2);route.push([x+5,g2-1]);gy=g2;x+=10;route.push([x-1,gy-1])}
+   else{// a pit with a pair of turning platforms over it
+    const g=8;m.fill(x,gy+3,g,ARC_H-gy-3,'#');m.fill(x,gy+2,g,1,'^');m.set(x+4,gy-2,'O');route.push([x-1,gy-1],[x+4,gy-5]);x+=g;ground(x,x+3,gy);route.push([x+1,gy-1]);x+=3}}
   else{// a guarded gauntlet
    const n=ri(10,14);ground(x,x+n,gy);foe(x+3,gy);foe(x+n-3,gy);if(d>=5)foe(x+Math.floor(n/2),gy);x+=n;route.push([x-1,gy-1])}}
  if(tail){tail.lay(m,x,gy,route,ground);return route}
  ground(x,W,gy);m.set(W-6,gy-5,'t');m.set(W-5,gy-1,'>');m.fill(W-2,0,2,ARC_H,'#');route.push([W-4.5,gy-1]);
  return route}
 // can a stretch be crossed? stand cells + walk/jump/fall reach, from the start to the gate
-function arcSolvable(g){const H=g.length,W=g[0].length,sol=c=>c=='#'||c=='x',bad=c=>c=='^'||c=='~';
+function arcSolvable(g0){const H=g0.length,W=g0[0].length,sol=c=>c=='#'||c=='x',bad=c=>c=='^'||c=='~';
+ const g=g0.map(r=>r.slice()),put=(x,y)=>{if(y>=0&&y<H&&x>=0&&x<W&&g[y][x]=='.')g[y][x]='='};
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=g0[y][x];
+  if(c=='M')for(let k=-4;k<=4;k++)put(x+k,y);
+  if(c=='V')for(const dy of [-3,-2,0,2,3])for(const k of [-1,0,1])put(x+k,y+dy);
+  if(c=='O')for(const [a,b] of [[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,-2],[-2,2],[2,2]])for(const k of [-1,0,1])put(x+a+k,y+b)}
  const stand=(x,y)=>y>0&&y<H-1&&!sol(g[y][x])&&!bad(g[y][x])&&(sol(g[y+1][x])||g[y+1][x]=='='||g[y+1][x]=='F');
  let sx=-1,sy=-1,ex=-1,ey=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(g[y][x]=='S'){sx=x;sy=y}if(g[y][x]=='>'){ex=x;ey=y}}
  if(sx<0||ex<0)return false;const seen=new Set([sx+','+sy]),q=[[sx,sy]];
@@ -3638,11 +3699,11 @@ const ISLES=[
   open:()=>true,here:()=>CD&&CD.bonus&&CH==WILDS0+i,status:()=>CX.bonus.includes(WILDS0+i)?'CLEARED':'NOT YET CLEARED',go:()=>startChapter(WILDS0+i,false)})),
  {k:'beyond',kind:'BEYOND THE DOOR',title:'THE PALE SHORE',sub:'Three chapters, after the end',col:'#e8f0ff',
   open:()=>beyondOpen(),here:()=>CD&&CD.post,status:()=>CX.ended2?'THE TALE IS WHOLE':'THE LAST STORY',lockMsg:'SHROUDED  —  FINISH THE STORY TO OPEN IT',go:()=>{CX.beyond=true;saveX();startChapter(POST0,false)}}];
-// place them in a scattered row and hang each off the nearest point of the road
-ISLES.forEach((I,i)=>{I.x=40+i*(WW-80)/(ISLES.length-1);I.y=ISLE_Y[i%2]+((i*37)%9)-4;
- let best=0,bd=1e9;for(let s=0;s<=WN.length-1;s+=.01){const [px]=posS(s),d=Math.abs(px-I.x);if(d<bd){bd=d;best=s}}
- const st={s:Math.min(WN.length-1-.001,best+.0007*i+.0003),sp:[I.x,I.y-6],x:I};if(I.b!=null)st.b=I.b;STOPS.push(st);
- const [ax,ay]=posS(st.s);for(let k=0;k<=1;k+=.03)PATHPTS.push([lerp(ax,I.x,k),lerp(ay,I.y-6,k)])});
+// scattered around the old kingdom, out in the sea: no road reaches them, you fly there from the nearest point
+const ISLE_AT={arcade:[62,58],rush:[318,46],surv:[604,36],builder:[206,300],wild0:[34,350],wild1:[128,398],wild2:[296,372],wild3:[478,302],wild4:[574,372],wild5:[408,414],beyond:[540,424]};
+ISLES.forEach((I,i)=>{[I.x,I.y]=ISLE_AT[I.k];
+ let best=0,bd=1e9;for(let s=0;s<=WN.length-1;s+=.01){const [px,py]=posS(s),d=Math.hypot(px-I.x,py-I.y);if(d<bd){bd=d;best=s}}
+ const st={s:Math.min(WN.length-1-.001,best+.0007*i+.0003),sp:[I.x,I.y-6],x:I};if(I.b!=null)st.b=I.b;STOPS.push(st)});
 STOPS.sort((a,b)=>a.s-b.s);
 // ---- painting the islands, once, into the map ----
 function isleLand(x,I,dy=0){const r=I.rx||24;x.beginPath();for(const [ox,oy,a,b] of [[0,0,r,r*.42],[-r*.5,r*.08,r*.55,r*.36],[r*.55,-r*.04,r*.5,r*.34],[r*.1,-r*.18,r*.5,r*.3]]){x.moveTo(I.x+ox+a,I.y+oy+dy);x.ellipse(I.x+ox,I.y+oy+dy,a,b,0,0,7)}}
@@ -3698,7 +3759,8 @@ function paintIsle(x,I){const cx=I.x,cy=I.y,F=(px,py,w,h,c)=>{x.fillStyle=c;x.fi
 {const _pw=paintWorldMap;paintWorldMap=function(){const c=_pw(),x=c.getContext('2d');x.save();x.setTransform(2,0,0,2,0,0);
  // a few wave lines and the name of the sea
  for(let i=0;i<160;i++){const px=rnd(i*2.7+3)*WW,py=330+rnd(i*4.9)*(WH-335);x.fillStyle=`rgba(110,70,160,${.05+rnd(i)*.1})`;x.fillRect(px,py,3+rnd(i+2)*5,.5)}
- x.globalAlpha=.35;x.font='italic 600 9px '+FSERIF;x.textAlign='center';x.fillStyle='#c8b8e8';x.fillText('T H E   F A R   I S L E S',WW/2,346);x.globalAlpha=1;
+ // a ring of ripples round each island, so they read as out at sea
+ for(const I of ISLES){for(let k=0;k<3;k++){x.strokeStyle=`rgba(150,110,210,${.16-k*.045})`;x.lineWidth=.6;x.beginPath();x.ellipse(I.x,I.y+4,32+k*7,9+k*2.5,0,0,7);x.stroke()}}
  for(const I of ISLES)paintIsle(x,I);x.restore();return c}}
 // ---- live parts: names, locks, where you are ----
 function isleNode(st,k,top){const I=st.x,open=I.open(top),here=I.here(),t=tick,x=I.x,y=I.y;
@@ -3709,6 +3771,221 @@ function isleNode(st,k,top){const I=st.x,open=I.open(top),here=I.here(),t=tick,x
  if(I.wild!=null&&CX.bonus.includes(I.b))txt('✦',x+18,y-12,'#ffd27a','center',4);
  if(STOPS[wSel]===st)selMark(x,y-6);
  txt(open?I.title:'? ? ?',x,y+16,open?mix(I.col,'#ffffff',.4):'#5a5068','center',3.2)}
+
+// ===== the Infinite Arcade showpiece =====
+// While INFINITE ARCADE is highlighted in a menu, an arcade cabinet stands beside the list: a tiny endless runner
+// plays on its screen, a neon infinity sign keeps bursting out of it, and weapons and abilities float round it in
+// orbit, passing in front of and behind it. Its island on the world map carries a small one of its own.
+const ASHOW_ITEMS=['sword','bow','staff','scythe','shield','ember','storm','frost','grave','void','star'];
+function infinityPath(cx,cy,a){g.beginPath();for(let i=0;i<=64;i++){const t=i/64*6.283,d=1+Math.sin(t)**2;const x=cx+a*Math.cos(t)/d,y=cy+a*Math.sin(t)*Math.cos(t)/d;i?g.lineTo(x,y):g.moveTo(x,y)}g.closePath()}
+function drawInfinity(cx,cy,a,alpha=1){g.save();g.globalAlpha=alpha;g.lineCap='round';g.lineJoin='round';
+ g.globalCompositeOperation='lighter';infinityPath(cx,cy,a);g.strokeStyle='rgba(255,74,160,.35)';g.lineWidth=a*.34;g.stroke();
+ infinityPath(cx,cy,a);g.strokeStyle='rgba(127,246,255,.55)';g.lineWidth=a*.18;g.stroke();g.globalCompositeOperation='source-over';
+ infinityPath(cx,cy,a);g.strokeStyle='#f0ffff';g.lineWidth=Math.max(.6,a*.07);g.stroke();
+ // a spark running round it
+ const t=tick/18,d=1+Math.sin(t)**2;R(cx+a*Math.cos(t)/d-.8,cy+a*Math.sin(t)*Math.cos(t)/d-.8,1.6,1.6,'#ffffff');g.restore()}
+function drawShowItem(id,x,y,s,rot){g.save();g.translate(x,y);g.rotate(rot);g.scale(s,s);
+ switch(id){
+ case 'sword':R(-.6,-7,1.2,10,'#d8e0f0');R(-.6,-7,.5,10,'#ffffff');R(-3,2.5,6,1.2,'#c9a046');R(-.7,3.6,1.4,3,'#5a3a24');break;
+ case 'bow':g.strokeStyle='#a87a4a';g.lineWidth=1.4;g.beginPath();g.arc(-2,0,7,-1.2,1.2);g.stroke();g.strokeStyle='#e8e0d0';g.lineWidth=.4;g.beginPath();g.moveTo(.6,-6.5);g.lineTo(.6,6.5);g.stroke();R(-6,-.3,9,.6,'#d8c8a0');break;
+ case 'staff':R(-.6,-6,1.2,13,'#6a4a2a');g.fillStyle='#7ff6ff';g.beginPath();g.moveTo(0,-11);g.lineTo(2.2,-7.5);g.lineTo(0,-5);g.lineTo(-2.2,-7.5);g.fill();break;
+ case 'scythe':R(-.6,-7,1.2,14,'#4a3a3a');g.fillStyle='#ff3a5a';g.beginPath();g.moveTo(.6,-7);g.quadraticCurveTo(7,-7,8,-1);g.quadraticCurveTo(5,-5,.6,-4.5);g.fill();break;
+ case 'shield':g.fillStyle='#5a6a8a';g.beginPath();g.moveTo(-5,-5);g.lineTo(5,-5);g.lineTo(5,1);g.quadraticCurveTo(0,7,0,7);g.quadraticCurveTo(0,7,-5,1);g.fill();R(-.6,-4,1.2,9,'#c9a046');R(-4,-1.5,8,1.2,'#c9a046');break;
+ default:g.restore();g.save();g.translate(x,y);if(typeof sigil=='function'&&FORMS[id]){glow(0,0,9*s,FORMS[id].col,.4);sigil(id,0,0,s*.9)}}
+ g.restore()}
+function drawArcadeShow(cx,cy,S=1){const t=tick;
+ // items in orbit: those behind the cabinet first
+ const orbit=ASHOW_ITEMS.map((id,i)=>{const a=t/90+i*6.283/ASHOW_ITEMS.length;return {id,a,x:cx+Math.cos(a)*58*S,y:cy-4*S+Math.sin(a)*16*S+Math.sin(t/20+i)*3*S,z:Math.sin(a)}});
+ for(const o of orbit)if(o.z<0){g.globalAlpha=.55;drawShowItem(o.id,o.x,o.y,S*(.8+o.z*.15),Math.sin(t/30+o.a)*.4);g.globalAlpha=1}
+ // the cabinet
+ const W=40*S,H=74*S,X=cx-W/2,Y=cy-H/2+8*S;glow(cx,cy,60*S,'#7a2aa0',.35);
+ g.fillStyle='#120a1e';g.beginPath();g.moveTo(X,Y+H);g.lineTo(X,Y+10*S);g.lineTo(X+4*S,Y);g.lineTo(X+W-4*S,Y);g.lineTo(X+W,Y+10*S);g.lineTo(X+W,Y+H);g.fill();
+ R(X,Y+H-2*S,W,2*S,'#2a1a3a');R(X+1*S,Y+10*S,1*S,H-12*S,'#3a2a5a');R(X+W-2*S,Y+10*S,1*S,H-12*S,'#3a2a5a');
+ // the marquee
+ R(X+3*S,Y+2*S,W-6*S,8*S,'#2a0a2a');const mq=g.createLinearGradient(X,0,X+W,0);mq.addColorStop(0,'#ff4aa0');mq.addColorStop(1,'#7ff6ff');g.fillStyle=mq;g.globalAlpha=.75+.25*Math.sin(t/10);g.fillRect(X+4*S,Y+3*S,W-8*S,6*S);g.globalAlpha=1;
+ txt('ARCADE',cx,Y+7.6*S,'#1a0420','center',3.6*S,FPIX,null);
+ // the screen: a tiny endless runner
+ const sx=X+5*S,sy=Y+14*S,sw=W-10*S,sh=26*S;R(sx-1*S,sy-1*S,sw+2*S,sh+2*S,'#05030a');g.save();g.beginPath();g.rect(sx,sy,sw,sh);g.clip();
+ R(sx,sy,sw,sh,'#0a1428');for(let i=0;i<6;i++){const px=sx+((i*13-t*.6)%(sw+12)+sw+12)%(sw+12)-6,ph=4+(i*7)%6;R(px,sy+sh-ph*S*.7,8*S,ph*S*.7,'#22406a')}
+ const gy=sy+sh-4*S;R(sx,gy,sw,4*S,'#3a6a9a');for(let i=0;i<5;i++){const px=sx+((i*14-t*1.2)%(sw+10)+sw+10)%(sw+10)-5;R(px,gy-3*S,1.5*S,3*S,'#ff4aa0')}
+ const hop=Math.abs(Math.sin(t/14))*7*S;R(sx+sw*.35,gy-5*S-hop,3*S,5*S,'#7ff6ff');R(sx+sw*.35+1*S,gy-4*S-hop,1*S,1*S,'#0a1428');
+ g.restore();R(sx,sy,sw,1*S,'rgba(255,255,255,.12)');
+ // controls
+ R(X+3*S,Y+43*S,W-6*S,8*S,'#2a1a3a');R(X+8*S,Y+45*S,1.2*S,3*S,'#8a8098');g.fillStyle='#ff4a5e';g.beginPath();g.arc(X+8.6*S,Y+45*S,1.6*S,0,7);g.fill();
+ for(let i=0;i<3;i++){g.fillStyle=['#7ff6ff','#ffd27a','#ff4aa0'][i];g.beginPath();g.arc(X+20*S+i*5*S,Y+47*S,1.5*S,0,7);g.fill()}
+ R(X+12*S,Y+56*S,W-24*S,3*S,'#05030a');R(X+13*S,Y+57*S,W-26*S,1*S,'#ffd27a');
+ // the infinity sign bursting out of the screen: it swells, rises and fades, again and again
+ const ph=(t%120)/120,rise=ph*22*S,sc=(6+ph*14)*S,al=ph<.15?ph/.15:Math.max(0,1-(ph-.55)/.45);
+ drawInfinity(cx,sy+sh/2-rise,sc,al);drawInfinity(cx,sy+sh/2-2*S,6*S,.5+.2*Math.sin(t/8));
+ for(let i=0;i<8;i++){const a=i*.785+t/40,r=(ph*26+i%3*3)*S;g.globalAlpha=al*.8;R(cx+Math.cos(a)*r,sy+sh/2-rise+Math.sin(a)*r*.6,1*S,1*S,i%2?'#7ff6ff':'#ff4aa0');g.globalAlpha=1}
+ // and the items in front
+ for(const o of orbit)if(o.z>=0)drawShowItem(o.id,o.x,o.y,S*(.85+o.z*.2),Math.sin(t/30+o.a)*.4)}
+// in the menus: beside the list while INFINITE ARCADE is highlighted
+{const _dt=drawTitleScreen;drawTitleScreen=function(){_dt();if(state!='title'||(sub!='main'&&sub!='extras'))return;const it=menuItems()[menuSel];if(!it||it[1]!='arcade')return;
+ g.save();R(200,22,120,112,'rgba(4,2,8,.35)');drawArcadeShow(258,74,1);g.restore()}}
+// on the map: a small one floating above the island
+{const _in=isleNode;isleNode=function(st,k,top){if(st.x&&st.x.k=='arcade'){g.save();drawArcadeShow(st.x.x,st.x.y-42,.3);g.restore()}_in(st,k,top)}}
+
+// ===== more of the main story: four new chapters, built around the moving platforms =====
+// I·B follows Chapter I; II·C follows II·B; IV·C follows IV·B; V·C follows V·B. Each is laid by the generator
+// from a fixed seed (so it is always the same), must hold at least two moving or turning platforms, and ends in
+// a guarded arena before the gate. Like the other story parts they are appended to CHAPTERS, so saves keep working.
+const STORY3=[
+ {num:'I·B',title:'THE LANTERN WARD',sub:'Where the crypt keepers lit the way for the dead',theme:'crypt',music:'crypt',parent:0,seed:7101,seg:1,
+  intro:[['N','Below the sealed crypt, a ward of hanging lanterns. Their platforms still drift on the old chains.'],['hero','The keepers rode these down to tend the graves. Nobody has tended them since.'],['raven','Then the dead have been waiting a long time. Mind your step.']],
+  lore:['A KEEPER\'S LOGBOOK: "THE LAMPS MUST NEVER ALL GO OUT. IF THEY DO, SOMETHING NOTICES."','THE CHAINS ARE STILL OILED. SOMEONE HAS BEEN COMING DOWN HERE.'],
+  label:'THE KEEPERS STIR',after:[['hero','The lanterns are burning brighter. Something down here wanted them lit.'],['raven','Or wanted you to light them. Come on. The stair is waiting.']]},
+ {num:'II·C',title:'THE CHAIN BRIDGES',sub:'Where the stair breaks, the wheels still turn',theme:'stair',music:'stair',parent:1,seed:7203,seg:3,
+  intro:[['N','Past the rookery the stair simply stops. Great wheels turn in the gap, their platforms sweeping round.'],['raven','Corvin had them built so no army could climb. Time the wheels, or fall.'],['hero','He always did love a puzzle with no good answer.']],
+  lore:['A MASON\'S MARK ON A SPOKE: SEVEN TURNS TO THE TOP. NO ONE COUNTED THE ONES THAT FELL.','THE WHEELS NEVER STOP. THE CHAINS ARE WARM TO THE TOUCH.'],
+  label:'THE BRIDGE GUARD WAKES',after:[['raven','The library is on the far side. Or what the water left of it.'],['hero','Then let us see what Corvin wanted drowned.']]},
+ {num:'IV·C',title:'THE BELLOWS',sub:'The foundry breathes, and its lifts ride the breath',theme:'foundry',music:'foundry',parent:3,seed:7409,seg:5,
+  intro:[['N','The foundry\'s great bellows heave in the dark. Lifts ride up and down the shafts on their breath.'],['hero','Every lift here was built to carry iron, not people.'],['raven','Then be iron. Hold on, and don\'t look at the fire.']],
+  lore:['A FOREMAN\'S CHALK TALLY: TWELVE SHIFTS, TWELVE LIFTS, ELEVEN MEN.','THE BELLOWS BREATHE IN TIME WITH SOMETHING FAR BELOW.'],
+  label:'THE FURNACE GUARD HOLDS',after:[['hero','Something below was keeping time for the whole foundry.'],['raven','Then it knows we are coming. Good. Let it worry.']]},
+ {num:'V·C',title:'THE HANGING CHOIR',sub:'Singers once rode these platforms up to the spire',theme:'spire',music:'spire',parent:4,seed:7517,seg:7,
+  intro:[['N','The choir sang on platforms that rose and turned around the spire, so the song filled every height.'],['raven','No one has sung here since the Regent fell silent.'],['hero','Then we will be the only sound. Up, Sable. All the way up.']],
+  lore:['A HYMN SHEET, THE LAST VERSE CROSSED OUT AND REWRITTEN IN A CHILD\'S HAND.','THE PLATFORMS STILL MOVE IN TIME WITH A SONG NO ONE IS SINGING.'],
+  label:'THE CHOIR\'S LAST GUARD',after:[['raven','The Regent\'s hall is above us. This is the last of the climb.'],['hero','Then let us finish it.']]}];
+const STORY3_0=CHAPTERS.length;
+STORY3.forEach(d=>{const W=150;
+ const ch={num:d.num,title:d.title,sub:d.sub,theme:d.theme,music:d.music,w:W,h:ARC_H,act:1,parent:d.parent,hints:[],lore:d.lore,intro:d.intro,after:d.after,arenas:[],seed:d.seed,
+  build(m){const self=this;self.arenas=[];
+   self.route=arcLay(m,self.seed,d.seg,W,{len:64,lay(m,x,gy,route,ground){
+    ground(x,W,gy);m.set(x+2,gy-1,'r');const a0=x+6,a1=x+36;
+    for(let y=gy-4;y<gy;y++){m.set(a0,y,'|');m.set(a1,y,'|')}m.fill(a0+6,gy-3,4,1,'=');m.fill(a1-10,gy-3,4,1,'=');m.set(a0+15,gy-6,'M');
+    m.set(a0-2,gy-5,'t');m.set(a1+2,gy-5,'t');m.set(a1+4,gy-1,'H');m.set(a1+8,gy-1,'>');m.fill(a1+11,0,W-a1-11,ARC_H,'#');
+    const P=['a','d','b','w',...(d.seg>=3?['e','k']:[]),...(d.seg>=5?['z','y','c']:[]),...(d.seg>=7?['n','q']:[])],R=arcRng(d.seed+7),pk=()=>P[Math.floor(R()*P.length)];
+    const Wv=n=>Array.from({length:n},(_,i)=>{const k=pk(),fx=a0+4+Math.floor((i+.5)*(a1-a0-8)/n);return [k,fx,k=='w'||k=='y'?gy-5:gy-1]});
+    self.arenas=[{x0:a0,x1:a1,top:gy-14,bot:gy,gates:[[a0,gy-4,4],[a1,gy-4,4]],label:d.label,waves:[Wv(2+Math.floor(d.seg/3)),Wv(3+Math.floor(d.seg/3)),[...Wv(2+Math.floor(d.seg/3)),[d.seg>=5?'q':'c',a0+15,gy-1]]]}];
+    route.push([a0+15,gy-1],[a1+8.5,gy-1])}})}};
+ // keep the fixed seed only if the land holds at least two moving or turning platforms and can be crossed
+ for(let k=0;k<40;k++){const g=buildMap(ch);const n=g.flat().filter(c=>c=='M'||c=='V'||c=='O').length;if(n>=3&&arcSolvable(g.map(r=>r.map(c=>c=='|'?'.':c))))break;ch.seed+=101}
+ CHAPTERS.push(ch)});
+// the first lore stone near the start of each
+{const _b=buildMap;buildMap=function(cd){const g=_b(cd);if(cd.act&&cd.seed&&STORY3.some(s=>s.num==cd.num)){for(let y=1;y<cd.h-1;y++)if(g[y][14]=='.'&&g[y+1][14]=='#'){g[y][14]='r';break}}return g}}
+// the story's order: a chapter can now have several parts after it
+const PARTS_AFTER={};
+for(let p=0;p<MAINN;p++){const L=[];if(ACT_AFTER[p]!=null)L.push(ACT_AFTER[p]);STORY3.forEach((d,k)=>{if(d.parent==p)(d.parent==0?L.unshift(STORY3_0+k):L.push(STORY3_0+k))});if(L.length)PARTS_AFTER[p]=L}
+{const _n=nextOf;nextOf=function(i){const c=CHAPTERS[i];
+ if(c&&!c.act&&!c.post&&!c.mode&&!c.bonus&&PARTS_AFTER[i])return PARTS_AFTER[i][0];
+ if(c&&c.act){const L=PARTS_AFTER[c.parent]||[],j=L.indexOf(i);if(j>=0)return j+1<L.length?L[j+1]:c.parent+1}
+ return _n(i)}}
+TOTAL_CHESTS=0;for(const c of CHAPTERS){if(c.edit||c.mode)continue;const mm=buildMap(c);for(const r of mm)for(const ch of r)if(ch=='H')TOTAL_CHESTS++}
+
+// ===== the final battle, told like a film =====
+// Everything here is drawn with shapes and glows (no pictures to load), so it costs nothing at start-up.
+// Opening: the camera finds death's door in the sky, then the Regent kneeling with his jar.
+// Half-way: the door tears wider and a memory plays out. The last blow slows time, the jar falls and breaks.
+// After the last words: the Archmage walks into the door, it shuts, and a candle is lit at dawn.
+const FIN={rift:0,riftX:0,riftY:0,said:{}};
+function finIsFinal(){return boss&&boss.id=='corvin'&&arena&&arena.final==1}
+function finRift(x,y,s){if(s<=0)return;const t=tick/60;
+ glow(x,y,70*s,'#8a3aff',.55);glow(x,y,34*s,'#ff3a8a',.35);
+ g.save();g.translate(x,y);
+ for(let i=0;i<10;i++){const a=i*.628+t*.3,L=(38+12*Math.sin(t*1.7+i))*s;g.strokeStyle=`rgba(190,120,255,${.35*s})`;g.lineWidth=1;g.beginPath();g.moveTo(Math.cos(a)*16*s,Math.sin(a)*24*s);
+  g.quadraticCurveTo(Math.cos(a+.4)*L*.7,Math.sin(a+.4)*L,Math.cos(a+.2)*L,Math.sin(a+.2)*L*1.3);g.stroke()}
+ g.fillStyle=`rgba(216,150,255,${.9*s})`;g.beginPath();g.ellipse(0,0,20*s,32*s,0,0,7);g.fill();
+ g.fillStyle='#08020f';g.beginPath();g.ellipse(0,0,17*s,29*s,0,0,7);g.fill();
+ for(let i=0;i<14;i++){const a=t*(i%2?1:-1)*.8+i*.45,r=(6+((i*7)%11))*s;R(Math.cos(a)*r*.6-.5,Math.sin(a)*r-.5,1,1,'#e8c8ff')}
+ for(let i=0;i<4;i++){const k=((t*.6+i/4)%1),a=k*(1-k)*4;g.globalAlpha=a*.55*s;R(-1+Math.sin(i*2.1+t)*8*s,-20*s+k*40*s,2,3,'#ffffff')}
+ g.globalAlpha=1;g.restore()}
+function finJar(a){glow(a.x,a.y-3,10,'#bfefff',.7);R(a.x-2.5,a.y-6,5,6,'rgba(190,230,255,.55)');R(a.x-2,a.y-7.5,4,1.5,'#8a7a6a');R(a.x-1,a.y-4,2,2,'#ffffff')}
+// the door hangs in the sky over the whole last fight, and grows when he does
+{const _dw=drawWorldObjects;drawWorldObjects=function(){if(finIsFinal()&&state!='cut'){const s=boss.dead?1.25:boss.phase==2?1.15:.85;FIN.rift=lerp(FIN.rift||s,s,.03);finRift(FIN.riftX,FIN.riftY,FIN.rift)}_dw()}}
+{const _dp=drawParts;drawParts=function(){if(CUT&&CUT.rift>0)finRift(FIN.riftX,FIN.riftY,CUT.rift);_dp()}}
+function finCap(C,s,t,d){C.cap={s,a:Math.max(0,Math.min(1,t/14,(d-t)/14))}}
+function finRumble(s,w,ms){try{rumble(rumblePad(),s,w,ms)}catch(e){}}
+
+// ---- the opening ----
+{const _cb=cutBoss;cutBoss=function(b){if(!(b.id=='corvin'&&arena&&arena.final==1))return _cb(b);
+ const x=b.x,y0=b.y,a=arena;FIN.riftX=(a.x0+a.x1)/2*T;FIN.riftY=(a.top+3.5)*T;FIN.said={};const jar={x:x+7*(b.face||-1),y:y0+b.hh-4,draw:finJar};
+ return [
+  {d:1,f:C=>{C.cam=[FIN.riftX,FIN.riftY+30];C.camK=1;C.hide=false;C.rift=0;C.act=[jar];b.ghost=1}},
+  {d:80,f:(C,t,k)=>{C.rift=ease(k)*1.1;if(t==0){sfx('tele');finRumble(.3,.6,500)}if(t%20==0)shake=Math.max(shake,3);finCap(C,'Above the spire, death\'s door hangs open.',t,80)}},
+  {d:70,f:(C,t,k)=>{C.camK=.035;C.cam=[lerp(FIN.riftX,x,ease(k)),lerp(FIN.riftY+30,y0,ease(k))];finCap(C,'Beneath it, the Regent keeps his vigil.',t,70);b.ghost=1-k*.8}},
+  {d:60,f:(C,t,k)=>{b.ghost=.2*(1-k);C.cap=null;if(t%4==0)parts.push({x:jar.x+(rnd(tick)-.5)*6,y:jar.y-4,vx:0,vy:-.5,g:0,t:30,m:30,c:'#bfefff',glow:true,s:1})}},
+  {d:44,f:(C,t,k)=>{b.ghost=0;if(t==4){sfx('roar');C.flash=9;shake=18;finRumble(1,.8,450);burst(x,y0,'#ff3a5a',30,2.6,34,0,true)}C.title={n:'THE LAST GUARDIAN',t:'REGENT CORVIN',s:'The Boy Who Was Told No',a:Math.min(1,t/10)}}},
+  {d:40,f:(C,t,k)=>{C.title.a=1-k}},
+  {d:10,f:C=>{C.title=null;C.lbT=0}}]}}
+// he no longer needs a second name card after the film shows it
+{const _c=card;card=function(a,b){if(finIsFinal()&&boss&&boss.phase==1&&a=='REGENT CORVIN')return;_c(a,b)}}
+
+// ---- half-way: the door tears wider, and a memory ----
+let FMEM=0;
+function finMemory(){if(FMEM<=0)return;const a=FMEM,cx=VW/2,cy=VH/2+8;g.globalAlpha=a;
+ R(0,0,VW,VH,'#120a06');const gr=g.createRadialGradient(cx-30,cy-10,4,cx-30,cy-10,140);gr.addColorStop(0,'rgba(255,190,110,.35)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,VW,VH);
+ // a bed, a sick girl, her brother holding her hand, a tall figure at the door turning away
+ R(cx-70,cy+14,62,5,'#3a2416');R(cx-70,cy+19,3,10,'#3a2416');R(cx-11,cy+19,3,10,'#3a2416');R(cx-68,cy+8,58,6,'#c8b89a');R(cx-66,cy+4,12,6,'#e8dcc4');
+ R(cx-62,cy+3,6,5,'#6a4a3a');R(cx-56,cy+7,40,3,'#8a6a5a');
+ R(cx-4,cy+5,8,14,'#2a1a12');R(cx-3,cy-2,6,7,'#2a1a12');R(cx-8,cy+9,6,2,'#2a1a12');
+ R(cx+58,cy-26,26,56,'rgba(255,220,160,.12)');R(cx+64,cy-18,9,40,'#1a100a');R(cx+65,cy-26,7,9,'#1a100a');R(cx+62,cy-10,13,30,'#1a100a');R(cx+73,cy-6,2,34,'#5a4a3a');
+ glow(cx-78,cy+6,18+Math.sin(tick/7)*2,'#ffb060',.8);R(cx-79,cy+6,2,8,'#efe6d8');
+ g.globalAlpha=1}
+{const _dc=drawCut;drawCut=function(){finMemory();_dc()}}
+{const _pc=bossPhaseCheck;bossPhaseCheck=function(){const was=boss&&boss.phase;_pc();
+ if(!(was==1&&boss.phase==2&&finIsFinal()&&state=='story'))return;const sc=script,th=storyThen,b=boss;
+ playCut([
+  {d:1,f:C=>{C.cam=[FIN.riftX,FIN.riftY+40];C.camK=.06;C.hide=false;C.rift=FIN.rift||.9;C.act=[]}},
+  {d:60,f:(C,t,k)=>{C.rift=lerp(.9,1.5,ease(k));if(t%6==0){shake=Math.max(shake,6);finRumble(.6,.6,120)}if(t==0)sfx('slamBig');finCap(C,'The door tears wider.',t,60)}},
+  {d:16,f:(C,t,k)=>{C.cap=null;FMEM=k;C.flash=t==0?10:C.flash}},
+  {d:90,f:(C,t)=>finCap(C,'Three hundred winters ago, a girl named Wren lay dying.',t,90)},
+  {d:90,f:(C,t)=>finCap(C,'Her brother begged the Archmage to open the Veil for her.',t,90)},
+  {d:90,f:(C,t)=>finCap(C,'Vael said no. The dead must stay where they fall.',t,90)},
+  {d:80,f:(C,t)=>finCap(C,'Corvin never forgave the word.',t,80)},
+  {d:18,f:(C,t,k)=>{C.cap=null;FMEM=1-k;if(t==0){C.flash=10;sfx('roar');finRumble(1,1,500)}}},
+  {d:30,f:(C,t,k)=>{C.cam=[b.x,b.y];C.camK=.12;C.rift=lerp(1.5,1.15,k)}}],
+  ()=>{FMEM=0;FIN.rift=1.15;talk(sc,th)},{hide:false,cleanup:()=>{FMEM=0}})}}
+
+// ---- what he says while you fight ----
+{const _bu=bossUpdate;bossUpdate=function(b){
+ if(b.id=='corvin'&&arena&&arena.final==1){const f=b.hp/b.max,L=FIN.said;
+  if(!b.dead&&!b.intro){if(f<.82&&!L.a){L.a=1;say('CORVIN: You taught me the Veil, Father. Look what I made of it.',200)}
+   else if(f<.3&&!L.b){L.b=1;say('CORVIN: She is RIGHT THERE. Why can\'t you hear her?',200)}
+   else if(f<.12&&!L.c){L.c=1;say('CORVIN: Not again... please, not again...',200)}}
+  // the end of the fight: take over before the usual last words
+  if(b.dead&&b.at==89&&!b.fin){b.fin=1;b.at=90;const a=arena;_bu(b);finDeath(b,a);return}}
+ _bu(b)}}
+{const _bd=bossDefeat;bossDefeat=function(){_bd();if(finIsFinal()){hitStop(70);finRumble(1,1,900);sfx('slamBig')}}}
+function finDeath(b,a){const jar={x:b.x+6*(b.face||-1),y:b.y+b.hh-14,vy:0,draw:finJar},rv=raven(b.x+160,b.y-90);
+ playCut([
+  {d:1,f:C=>{C.cam=[b.x,b.y];C.camK=.06;C.hide=false;C.rift=FIN.rift||1.2;C.act=[jar,rv]}},
+  {d:40,f:(C,t,k)=>{jar.vy+=.2;jar.y=Math.min(b.y+b.hh-2,jar.y+jar.vy);if(jar.y>=b.y+b.hh-2&&!jar.br){jar.br=1;sfx('clang');C.flash=6;burst(jar.x,jar.y-3,'#bfefff',22,1.8,30,.06,true)}if(jar.br)jar.draw=()=>{}}},
+  {d:50,f:(C,t,k)=>{C.rift=lerp(1.2,1.4,k);if(t%10==0)shake=Math.max(shake,3);finCap(C,'The jar is empty. It was always empty.',t,50)}},
+  {d:60,f:(C,t,k)=>{C.cap=null;rv.x=lerp(b.x+160,b.x+24,ease(k));rv.y=lerp(b.y-90,b.y-6,ease(k));rv.i=(tick>>2)%4;if(t==0)sfx('swoop')}}],
+  ()=>{const out=(a.outro||[]).slice(0,a.outro.length-2);talk(out,()=>{state='play';finEnding(a)})},{hide:false})}
+
+// ---- the ending: he walks into the door, and it shuts ----
+let FCANDLE=0;
+{const _dc=drawCut;drawCut=function(){if(FCANDLE>0){const a=FCANDLE;g.globalAlpha=a;R(0,0,VW,VH,'#05030a');const cx=VW/2,cy=VH/2+14;
+  const gr=g.createLinearGradient(0,0,0,VH);gr.addColorStop(0,'rgba(40,30,70,0)');gr.addColorStop(1,`rgba(255,170,110,${.18*Math.min(1,a*1.5)})`);g.fillStyle=gr;g.fillRect(0,0,VW,VH);
+  R(cx-22,cy-70,44,84,'#0c0814');R(cx-26,cy+14,52,4,'#1a1424');glow(cx,cy+2,26+Math.sin(tick/6)*2,'#ffb060',.9);R(cx-1.5,cy+2,3,10,'#efe6d8');R(cx-.5,cy-1+Math.sin(tick/5)*.5,1,3,'#fff2c0');
+  R(cx-20,cy+2,4,12,'#2a1a2a');R(cx-21,cy-3,6,6,'#2a1a2a');R(cx+12,cy+8,5,4,'#1a1020');R(cx+16,cy+7,3,2,'#1a1020');g.globalAlpha=1}_dc()}}
+function finEnding(a){const fy=me.y+me.hh,hx=me.x,hero=partyActors(fy,hx).slice(0,1).map(h=>(h.a=1,h)),h=hero[0],dx=FIN.riftX,dy=FIN.riftY;
+ playCut([
+  {d:1,f:C=>{C.cam=[(hx+dx)/2,fy-40];C.camK=.05;C.hide=true;C.rift=FIN.rift||1.3;C.act=hero}},
+  {d:Math.max(30,Math.min(110,Math.abs(dx-hx)*1.2)),f:(C,t,k)=>{h.x=lerp(hx,dx,k);h.pose='run';h.i=(tick>>2)%8;h.face=sgn(dx-hx)||1}},
+  {d:80,f:(C,t,k)=>{C.cam=[dx,dy+20];h.pose='veil';h.y=lerp(fy,dy+12,ease(k));h.glow='#c070ff';h.ga=.7;h.a=1-k*.7;if(t%3==0)parts.push({x:h.x+(rnd(tick)-.5)*10,y:h.y-6,vx:0,vy:-.8,g:0,t:24,m:24,c:'#d890ff',glow:true,s:1.2});
+   finCap(C,'The Archmage walked into the dark, his staff held high.',t,80)}},
+  {d:40,f:(C,t,k)=>{h.a=.3*(1-k);C.rift=lerp(1.3,1.6,k);C.cap=null}},
+  {d:30,f:(C,t,k)=>{C.rift=1.6*(1-ease(k));if(t==29){C.flash=12;sfx('slamBig');shake=26;finRumble(1,1,900)}}},
+  {d:70,f:(C,t,k)=>{C.rift=0;finCap(C,'And the door shut behind him.',t,70)}},
+  {d:30,f:(C,t,k)=>{C.cap=null;FCANDLE=k}},
+  {d:110,f:(C,t)=>finCap(C,'At dawn, a man and a raven lit a candle at the foot of the tower.',t,110)},
+  {d:90,f:(C,t)=>finCap(C,'It has never gone out.',t,90)},
+  {d:20,f:(C,t,k)=>{C.cap=null}}],
+  ()=>{FCANDLE=0;finishArena(a)},{cleanup:()=>{FCANDLE=0}})}
+
+// ---- a fuller story for the last fight ----
+{const A=CHAPTERS[MAINN-1].arenas.find(x=>x.final==1);if(A){
+ A.intro=[['king','Father. Three hundred years too late, but you came.'],['hero','I came because the dead are clawing through your door, Corvin.'],
+  ['king','You came because someone woke you. Not because you missed me.'],['king','Do you remember the night Wren was dying? I begged you to open the Veil. Just once. Just for her.'],
+  ['hero','I told you the dead must stay where they fall.'],['king','So I tore it open myself. Let every mother hold her child again. Let my sister have her morning!'],
+  ['king','I have her voice in a jar. It says my name. All night long, it says my name.'],['hero','That is an echo wearing her voice.'],['king','Then you\'ll die calling her a liar.']];
+ A.p2talk=[['king','Every shard I gathered, every soul I spent... all of it for ONE voice!'],['king','You will not take her from me TWICE!'],
+  ['raven','He\'s torn the door wider! Vael, his shadow is too strong to wear. Break him... but please. Don\'t kill my brother.'],['hero','...Your brother?']];
+ const o=A.outro,i=o.findIndex(l=>l[1].startsWith('I slept for three hundred years'));
+ if(i>=0)o.splice(i+1,0,['king','Father... I\'m sorry. For all of it.'],['hero','So am I, son. So am I.'])}}
 
 function CLASSIC_BOOT(document,requestAnimationFrame,AudioContext,CLS){let onkeydown,onkeyup,onpointerdown,onblur;
 
@@ -7351,7 +7628,7 @@ boot();
 // or Remastered, comes back here.
 const VERSIONS=[
  {id:'classic',name:'CLASSIC',tag:'THE ORIGINAL',lines:['Where it all began.','Four chapters of','pure pixel platforming.']},
- {id:'newest',name:'NEWEST',tag:'VERSION 2.3  ·  RECOMMENDED',lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
+ {id:'newest',name:'INFINITE',tag:'VERSION 2.3  ·  RECOMMENDED',lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
  {id:'remastered',name:'REMASTERED',tag:'VERSION 1.3',lines:['The remaster as','it first shipped.','Forms, co-op, bosses.']}];
 const COLLECTION_BUILD='1.06';// shown on the selector, so you can tell which build is installed
 let VS={sel:1,t:0,go:null,booted:false};
@@ -7446,7 +7723,7 @@ function versionCard(i,X,Y,W,H,big){const v=VERSIONS[i],on=i==VS.sel,t=tick;
   if(fadeA>0&&fadeCb)R(0,0,VW,VH,`rgba(0,0,0,${fadeA})`);return}
  _rn()}}
 // the title menu: CHANGE VERSION
-MENUDESC.version='Play Classic, Remastered or this, the newest version.';
+MENUDESC.version='Play Classic, Remastered or Infinite (this one).';
 {const _mi=menuItems;menuItems=function(){const r=_mi();if(sub=='main'&&state=='title'){r.splice(r.length,0,['CHANGE VERSION','version'])}return r}}
 {const _mn=menuInput;menuInput=function(k){if(state=='title'&&sub=='main'&&k.okP){const it=menuItems()[menuSel];if(it&&it[1]=='version'){sfx('select');fade(()=>{versionsOpen();fadeIn()});return}}_mn(k)}}
 // HollowVeil Classic is chosen here now, not from the title menu
@@ -7456,6 +7733,7 @@ MENUDESC.version='Play Classic, Remastered or this, the newest version.';
 // From the title menu: LEVEL EDITOR. Your work is kept between sessions, and there are three save slots.
 const ED_TILES=[
  ['#','STONE'],['x','CRACKED STONE'],['=','BEAM  ·  JUMP UP THROUGH IT'],['F','FALLING PLATFORM'],['^','SPIKES'],['~','DEADLY LIQUID'],
+ ['M','MOVING PLATFORM  ·  SIDE TO SIDE'],['V','MOVING PLATFORM  ·  UP AND DOWN'],['O','TURNING PLATFORMS  ·  THE HUB'],
  ['S','START'],['>','GATE  ·  THE WAY OUT'],['C','CANDLE SHRINE'],['t','TORCH'],
  ['a','SWORDSMAN'],['b','ARCHER'],['e','SHIELDBEARER'],['c','BRUTE'],['d','HOUND'],['w','WISP'],
  ['k','ASH KNIGHT'],['y','VEIL STALKER'],['n','BOMBARDIER'],['q','IRON SENTINEL'],['z','GRAVE HOUND']];
@@ -7532,7 +7810,8 @@ function editStep(k){if(EDV.msgT>0)EDV.msgT--;
 
 // ---- drawing ----
 const ED_CELL=8,ED_TOP=16,ED_BOT=12;
-const ED_FOE={a:'#ff9aa8',b:'#ffd27a',e:'#9fb4ff',c:'#ff7a50',d:'#c9a0ff',w:'#7ff6ff'};
+const ED_FOE={a:'#ff9aa8',b:'#ffd27a',e:'#9fb4ff',c:'#ff7a50',d:'#c9a0ff',w:'#7ff6ff',
+ k:'#ff5a2a',y:'#b070ff',n:'#ffb347',q:'#8aa8d0',z:'#8affc8'};// the newer foes, in their in-game tints
 function edTile(c,X,Y,s,th){const liq={water:'#2a5a9a',lava:'#ff6a20',veil:'#2a0a3a'}[th.liquid]||'#2a5a9a';
  if(c=='#'){R(X,Y,s,s,th.stone);R(X,Y,s,1,th.top)}
  else if(c=='x'){R(X,Y,s,s,th.stone);g.strokeStyle='#0a0612';g.lineWidth=.6;g.beginPath();g.moveTo(X+1,Y+2);g.lineTo(X+4,Y+5);g.lineTo(X+3,Y+7);g.moveTo(X+4,Y+5);g.lineTo(X+7,Y+4);g.stroke()}
@@ -7540,6 +7819,8 @@ function edTile(c,X,Y,s,th){const liq={water:'#2a5a9a',lava:'#ff6a20',veil:'#2a0
  else if(c=='F'){R(X,Y,s,3,'#b07a40');R(X+1,Y+3,s-2,1,'#5a3a20')}
  else if(c=='^'){g.fillStyle='#d8d0e8';g.beginPath();for(let i=0;i<2;i++){g.moveTo(X+i*4,Y+s);g.lineTo(X+i*4+2,Y+2);g.lineTo(X+i*4+4,Y+s)}g.fill()}
  else if(c=='~'){R(X,Y+1,s,s-1,liq);R(X,Y+1,s,1,'rgba(255,255,255,.35)')}
+ else if(c=='M'||c=='V'){R(X,Y+2,s,2.4,'#b07a40');R(X,Y+2,s,.6,'#e0b070');g.fillStyle='#ffd27a';const m=s/2;if(c=='M'){g.beginPath();g.moveTo(X+.5,Y+6);g.lineTo(X+2.5,Y+5);g.lineTo(X+2.5,Y+7);g.fill();g.beginPath();g.moveTo(X+s-.5,Y+6);g.lineTo(X+s-2.5,Y+5);g.lineTo(X+s-2.5,Y+7);g.fill()}else{R(X+m-.4,Y+4.5,.8,3,'#ffd27a');g.beginPath();g.moveTo(X+m,Y-.2);g.lineTo(X+m-1.4,Y+1.6);g.lineTo(X+m+1.4,Y+1.6);g.fill()}}
+ else if(c=='O'){g.strokeStyle='#e0b070';g.lineWidth=.6;g.beginPath();g.arc(X+s/2,Y+s/2,s/2-.6,0,7);g.stroke();R(X+s/2-.6,Y+s/2-.6,1.2,1.2,'#ffd27a');R(X,Y+s/2-.5,2,1,'#b07a40');R(X+s-2,Y+s/2-.5,2,1,'#b07a40')}
  else if(c=='S'){R(X+2,Y+1,4,7,'#7ff6ff');txt('S',X+4,Y+6.5,'#0a0612','center',4,FPIX,null)}
  else if(c=='>'){R(X+1,Y,6,8,'#05030a');g.strokeStyle='#ffd27a';g.lineWidth=.8;g.strokeRect(X+1.4,Y+.4,5.2,7.6)}
  else if(c=='C'){R(X+3,Y+3,2,5,'#efe6d8');R(X+3.4,Y+1,1.2,2,'#ffb040')}
@@ -7689,7 +7970,7 @@ function startChapter(i,fromSave){fade(()=>{if(fromSave){const s=loadSave();CS={
  if(fromSave)go();else playCut(introCut(),()=>talk(CD.intro,go))})}
 function nextChapter(){const n=nextOf(CH);if(n>=CHAPTERS.length)return;sfx('select');fade(()=>{CS=newProgress();loadChapter(n);save();fadeIn();playSong(CD.music);playCut(introCut(),()=>talk(CD.intro,()=>{state='play';banner=['CHAPTER '+CD.num,CD.title,CD.sub];bannerT=260}))});state='trans'}
 function menuItems(){const s=loadSave();if(sub=='main')return [['PLAY','files'],['CONTROLS','ctrl'],['SETTINGS','set']];
- if(sub=='chap'){const top=s?s.top:0,L=[];for(let i=0;i<=Math.min(top,MAINN-1);i++){L.push([CHAPTERS[i].num+'  ·  '+CHAPTERS[i].title,'ch'+i]);const a=ACT_AFTER[i];if(a!=null&&(top>i||s&&s.ch==a))L.push([CHAPTERS[a].num+'  ·  '+CHAPTERS[a].title,'ch'+a])}return [...L,['BACK','back']]}
+ if(sub=='chap'){const top=s?s.top:0,L=[];for(let i=0;i<=Math.min(top,MAINN-1);i++){L.push([CHAPTERS[i].num+'  ·  '+CHAPTERS[i].title,'ch'+i]);const As=(typeof PARTS_AFTER!='undefined'&&PARTS_AFTER[i])||(ACT_AFTER[i]!=null?[ACT_AFTER[i]]:[]);for(const a of As)if(top>i||s&&s.ch==a)L.push([CHAPTERS[a].num+'  ·  '+CHAPTERS[a].title,'ch'+a])}return [...L,['BACK','back']]}
  if(sub=='bonus'){const top=s?s.top:0;return [...CHAPTERS.slice(BONUS0).map((c,i)=>BONUS0+i).filter(i=>bonusOpen(i,top)).map(i=>[CHAPTERS[i].num+'  '+CHAPTERS[i].title,'b'+i]),['BACK','back']]}
  if(sub=='opt'||sub=='popt')return [['MUSIC   '+'◆'.repeat(OPT.music)+'◇'.repeat(10-OPT.music),'mus'],['SOUND   '+'◆'.repeat(OPT.sfx)+'◇'.repeat(10-OPT.sfx),'sfx'],['SCREEN SHAKE   '+(OPT.shake?'ON':'OFF'),'shk'],['BACK','back']];
  if(sub=='pause')return [['RESUME','res'],['MAP','map'],['RETURN TO LAST SHRINE','shr'],['CONTROLS','pctrl'],['OPTIONS','popt'],['QUIT TO TITLE','quit']];return []}

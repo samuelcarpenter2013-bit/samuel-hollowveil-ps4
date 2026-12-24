@@ -2,6 +2,7 @@
 // From the title menu: LEVEL EDITOR. Your work is kept between sessions, and there are three save slots.
 const ED_TILES=[
  ['#','STONE'],['x','CRACKED STONE'],['=','BEAM  ·  JUMP UP THROUGH IT'],['F','FALLING PLATFORM'],['^','SPIKES'],['~','DEADLY LIQUID'],
+ ['M','MOVING PLATFORM  ·  SIDE TO SIDE'],['V','MOVING PLATFORM  ·  UP AND DOWN'],['O','TURNING PLATFORMS  ·  THE HUB'],
  ['S','START'],['>','GATE  ·  THE WAY OUT'],['C','CANDLE SHRINE'],['t','TORCH'],
  ['a','SWORDSMAN'],['b','ARCHER'],['e','SHIELDBEARER'],['c','BRUTE'],['d','HOUND'],['w','WISP'],
  ['k','ASH KNIGHT'],['y','VEIL STALKER'],['n','BOMBARDIER'],['q','IRON SENTINEL'],['z','GRAVE HOUND']];
@@ -78,7 +79,8 @@ function editStep(k){if(EDV.msgT>0)EDV.msgT--;
 
 // ---- drawing ----
 const ED_CELL=8,ED_TOP=16,ED_BOT=12;
-const ED_FOE={a:'#ff9aa8',b:'#ffd27a',e:'#9fb4ff',c:'#ff7a50',d:'#c9a0ff',w:'#7ff6ff'};
+const ED_FOE={a:'#ff9aa8',b:'#ffd27a',e:'#9fb4ff',c:'#ff7a50',d:'#c9a0ff',w:'#7ff6ff',
+ k:'#ff5a2a',y:'#b070ff',n:'#ffb347',q:'#8aa8d0',z:'#8affc8'};// the newer foes, in their in-game tints
 function edTile(c,X,Y,s,th){const liq={water:'#2a5a9a',lava:'#ff6a20',veil:'#2a0a3a'}[th.liquid]||'#2a5a9a';
  if(c=='#'){R(X,Y,s,s,th.stone);R(X,Y,s,1,th.top)}
  else if(c=='x'){R(X,Y,s,s,th.stone);g.strokeStyle='#0a0612';g.lineWidth=.6;g.beginPath();g.moveTo(X+1,Y+2);g.lineTo(X+4,Y+5);g.lineTo(X+3,Y+7);g.moveTo(X+4,Y+5);g.lineTo(X+7,Y+4);g.stroke()}
@@ -86,6 +88,8 @@ function edTile(c,X,Y,s,th){const liq={water:'#2a5a9a',lava:'#ff6a20',veil:'#2a0
  else if(c=='F'){R(X,Y,s,3,'#b07a40');R(X+1,Y+3,s-2,1,'#5a3a20')}
  else if(c=='^'){g.fillStyle='#d8d0e8';g.beginPath();for(let i=0;i<2;i++){g.moveTo(X+i*4,Y+s);g.lineTo(X+i*4+2,Y+2);g.lineTo(X+i*4+4,Y+s)}g.fill()}
  else if(c=='~'){R(X,Y+1,s,s-1,liq);R(X,Y+1,s,1,'rgba(255,255,255,.35)')}
+ else if(c=='M'||c=='V'){R(X,Y+2,s,2.4,'#b07a40');R(X,Y+2,s,.6,'#e0b070');g.fillStyle='#ffd27a';const m=s/2;if(c=='M'){g.beginPath();g.moveTo(X+.5,Y+6);g.lineTo(X+2.5,Y+5);g.lineTo(X+2.5,Y+7);g.fill();g.beginPath();g.moveTo(X+s-.5,Y+6);g.lineTo(X+s-2.5,Y+5);g.lineTo(X+s-2.5,Y+7);g.fill()}else{R(X+m-.4,Y+4.5,.8,3,'#ffd27a');g.beginPath();g.moveTo(X+m,Y-.2);g.lineTo(X+m-1.4,Y+1.6);g.lineTo(X+m+1.4,Y+1.6);g.fill()}}
+ else if(c=='O'){g.strokeStyle='#e0b070';g.lineWidth=.6;g.beginPath();g.arc(X+s/2,Y+s/2,s/2-.6,0,7);g.stroke();R(X+s/2-.6,Y+s/2-.6,1.2,1.2,'#ffd27a');R(X,Y+s/2-.5,2,1,'#b07a40');R(X+s-2,Y+s/2-.5,2,1,'#b07a40')}
  else if(c=='S'){R(X+2,Y+1,4,7,'#7ff6ff');txt('S',X+4,Y+6.5,'#0a0612','center',4,FPIX,null)}
  else if(c=='>'){R(X+1,Y,6,8,'#05030a');g.strokeStyle='#ffd27a';g.lineWidth=.8;g.strokeRect(X+1.4,Y+.4,5.2,7.6)}
  else if(c=='C'){R(X+3,Y+3,2,5,'#efe6d8');R(X+3.4,Y+1,1.2,2,'#ffb040')}

@@ -96,7 +96,7 @@ function update(k){tick++;if(toastT)toastT--;if(hurtFlash)hurtFlash--;if(bannerT
  if(boss)bossUpdate(boss);
  shotsUpdate();partsUpdate();
  if(!host&&!deadT){if(hazardAt(me)||me.y>MH*T+30)hazardHit(me);
-  else if(me.on&&!blocked(me,me.x,me.y)&&[-me.hw,me.hw].every(d=>solidP(me.x+d,me.y+me.hh+3))&&![-20,0,20].some(d=>['^','~'].includes(tileP(me.x+d,me.y+me.hh+3)))&&!foes.some(f=>Math.abs(f.x-me.x)<40&&Math.abs(f.y-me.y)<30))me.safe={x:me.x,y:me.y}}
+  else if(me.on&&!me.ride&&!blocked(me,me.x,me.y)&&[-me.hw,me.hw].every(d=>solidP(me.x+d,me.y+me.hh+3))&&![-20,0,20].some(d=>['^','~'].includes(tileP(me.x+d,me.y+me.hh+3)))&&!foes.some(f=>Math.abs(f.x-me.x)<40&&Math.abs(f.y-me.y)<30))me.safe={x:me.x,y:me.y}}
  if(host&&host.y>MH*T+30)killFoe(host);
  interact(k);arenaUpdate();arenaClamp();
  for(const r of respawnQ)if(--r.t==0){const f=spawnFoe(...r.o);f.spawnT=30;burst(f.x,f.y,'#c9a0ff',16,1.6,30,0,true)}respawnQ=respawnQ.filter(r=>r.t>0);
