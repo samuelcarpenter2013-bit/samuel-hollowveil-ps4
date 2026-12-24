@@ -107,9 +107,11 @@ function wheelDir(k){if(k.u&&!k.d)return 0;if(k.d&&k.r)return 1;if(k.d&&k.l)retu
 function setForm(id){if(id==CX.form)return;if(!CX.powers.includes(id)){sfx('deny');say('THAT POWER SLEEPS  —  '+FORMS[id].how,160);return}
  CX.form=id;saveX();sfx('select');burst(me.x,me.y,FORMS[id].col,24,2,30,0,true);say(FORMS[id].name+'  ·  '+FORMS[id].sub,100)}
 // the form wheel opens around the character using it: same size for everyone, P1 included
-function drawWheel(){for(const P of MP()?PL:[CUR])if(P.ent)withP(P,()=>{if(wheelOpen)drawWheelAround(P)})}
-function drawWheelAround(P){const mp=MP(),b=host||me,a=Math.min(1,(wheelT||6)/6),RX=42,RY=30;
- const cx=clamp((b.x-cam.x)*UVW/WVW,RX+18,VW-RX-18),cy=clamp((b.y-6-cam.y)*UVH/WVH,RY+20,VH-RY-(mp&&PL.length>2?44:24)),low=cy>VH/2-6;
+function drawWheel(){const split=typeof splitOn=='function'&&splitOn(),rects=split?viewRects(PL.length):null;
+ for(const P of MP()?PL:[CUR])if(P.ent)withP(P,()=>{if(wheelOpen)drawWheelAround(P,split?rects[PL.indexOf(P)]:null)})}
+function drawWheelAround(P,box){const mp=MP(),b=host||me,a=Math.min(1,(wheelT||6)/6),RX=42,RY=30;
+ // the same full-size wheel for every player: around them on a shared screen, in the middle of their own view when split
+ const cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW/WVW,RX+18,VW-RX-18),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH/WVH,RY+20,VH-RY-(mp&&PL.length>2?44:24)),low=box?box[1]+box[3]/2>VH/2:cy>VH/2-6;
  g.globalAlpha=a;const bg=g.createRadialGradient(cx,cy,RY,cx,cy,RX+46);bg.addColorStop(0,'rgba(6,2,12,.62)');bg.addColorStop(1,'rgba(6,2,12,0)');g.fillStyle=bg;g.fillRect(cx-RX-50,cy-RX-50,RX*2+100,RX*2+100);
  const ring=(rx,ry)=>{g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,7);g.stroke()};
  g.strokeStyle='rgba(232,220,196,.2)';g.lineWidth=6;ring(RX,RY);g.strokeStyle=mp?PCOL[P.i]:'rgba(201,164,106,.55)';g.lineWidth=.6;ring(RX+4,RY+4);
@@ -121,8 +123,10 @@ function drawWheelAround(P){const mp=MP(),b=host||me,a=Math.min(1,(wheelT||6)/6)
   txt(has?F.name:'? ? ?',x,i==0?y-r-3.5:y+r+6,on?'#fff7ea':has?'#c8bcd8':'#5a5068','center',on?4.4:3.8)});
  // what you're about to pick, under the wheel
  const F=FORMS[sel],has=CX.powers.includes(sel),ly=low?cy-RY-29:cy+RY+30,strong=typeof DEFS!='undefined'?DEFS.filter(d=>mult(ATYPE[sel],d)>1):[],info=has?(strong.length?'STRONG VS '+strong.join(' · '):F.sub):'NOT YET AWAKENED',w=Math.max(84,info.length*3.3+18);
- R(cx-w/2,ly-8,w,15,'rgba(8,4,14,.85)');R(cx-w/2,ly-8,w,.6,has?F.col:'#5a5068');
- serif(has?F.name:'SEALED',cx,ly-.5,7,'#fff7ea');txt(info,cx,ly+5.5,has?F.col:'#7a7088','center',3.4);
+ // in a split view the label goes beside the wheel, so it stays inside that player's own view
+ const side=box&&box[2]>=VW-1,lx=side?Math.min(box[0]+box[2]-w/2-4,cx+RX+20+w/2):cx,lyy=side?cy+2:ly;
+ R(lx-w/2,lyy-8,w,15,'rgba(8,4,14,.85)');R(lx-w/2,lyy-8,w,.6,has?F.col:'#5a5068');
+ serif(has?F.name:'SEALED',lx,lyy-.5,7,'#fff7ea');txt(info,lx,lyy+5.5,has?F.col:'#7a7088','center',3.4);
  if(P===PL[0]&&!mp)txt(padOn?'STICK TO AIM  ·  RELEASE L2 TO CHOOSE':'ARROWS TO AIM  ·  RELEASE TAB  ·  OR 1-4',VW/2,VH-3,'#9a90a8','center',3.8);
  g.globalAlpha=1}
 function wrapTxt(s,x,y,w,lh,c,sz,al='center'){g.font=sz+'px '+FPIX;const words=s.split(' ');let line='',yy=y;for(const wd of words){const t=line?line+' '+wd:wd;if(g.measureText(t).width>w&&line){txt(line,x,yy,c,al,sz);line=wd;yy+=lh}else line=t}if(line)txt(line,x,yy,c,al,sz);return yy}
@@ -248,4 +252,4 @@ function drawXHUD(){
  if(WAYPT&&WAYPT.ch==CH){const sx=(WAYPT.x-cam.x)*UVW/WVW,sy=(WAYPT.y-cam.y)*UVH/WVH,on=sx>8&&sx<VW-8&&sy>8&&sy<VH-8,dist=Math.round(Math.hypot(me.x-WAYPT.x,me.y-WAYPT.y)/T);
   if(on){const b=Math.sin(tick/8)*2;g.fillStyle='#ff4aa0';g.beginPath();g.moveTo(sx,sy-10+b);g.lineTo(sx+4,sy-15+b);g.lineTo(sx,sy-20+b);g.lineTo(sx-4,sy-15+b);g.fill();txt(dist+'M',sx,sy-23+b,'#ffd0e8','center',3.6)}
   else{const a=Math.atan2(sy-VH/2,sx-VW/2),ex=clamp(VW/2+Math.cos(a)*200,10,VW-10),ey=clamp(VH/2+Math.sin(a)*200,14,VH-14);g.save();g.translate(ex,ey);g.rotate(a);g.fillStyle='#ff4aa0';g.beginPath();g.moveTo(6,0);g.lineTo(-3,-4);g.lineTo(-1,0);g.lineTo(-3,4);g.fill();g.restore();txt(dist+'M',ex,ey+(ey>VH/2?-7:10),'#ffd0e8','center',3.6)}}
- if(wheelOpen)drawWheel()}
+ drawWheel()}

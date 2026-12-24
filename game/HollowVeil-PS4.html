@@ -1662,9 +1662,11 @@ function wheelDir(k){if(k.u&&!k.d)return 0;if(k.d&&k.r)return 1;if(k.d&&k.l)retu
 function setForm(id){if(id==CX.form)return;if(!CX.powers.includes(id)){sfx('deny');say('THAT POWER SLEEPS  —  '+FORMS[id].how,160);return}
  CX.form=id;saveX();sfx('select');burst(me.x,me.y,FORMS[id].col,24,2,30,0,true);say(FORMS[id].name+'  ·  '+FORMS[id].sub,100)}
 // the form wheel opens around the character using it: same size for everyone, P1 included
-function drawWheel(){for(const P of MP()?PL:[CUR])if(P.ent)withP(P,()=>{if(wheelOpen)drawWheelAround(P)})}
-function drawWheelAround(P){const mp=MP(),b=host||me,a=Math.min(1,(wheelT||6)/6),RX=42,RY=30;
- const cx=clamp((b.x-cam.x)*UVW/WVW,RX+18,VW-RX-18),cy=clamp((b.y-6-cam.y)*UVH/WVH,RY+20,VH-RY-(mp&&PL.length>2?44:24)),low=cy>VH/2-6;
+function drawWheel(){const split=typeof splitOn=='function'&&splitOn(),rects=split?viewRects(PL.length):null;
+ for(const P of MP()?PL:[CUR])if(P.ent)withP(P,()=>{if(wheelOpen)drawWheelAround(P,split?rects[PL.indexOf(P)]:null)})}
+function drawWheelAround(P,box){const mp=MP(),b=host||me,a=Math.min(1,(wheelT||6)/6),RX=42,RY=30;
+ // the same full-size wheel for every player: around them on a shared screen, in the middle of their own view when split
+ const cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW/WVW,RX+18,VW-RX-18),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH/WVH,RY+20,VH-RY-(mp&&PL.length>2?44:24)),low=box?box[1]+box[3]/2>VH/2:cy>VH/2-6;
  g.globalAlpha=a;const bg=g.createRadialGradient(cx,cy,RY,cx,cy,RX+46);bg.addColorStop(0,'rgba(6,2,12,.62)');bg.addColorStop(1,'rgba(6,2,12,0)');g.fillStyle=bg;g.fillRect(cx-RX-50,cy-RX-50,RX*2+100,RX*2+100);
  const ring=(rx,ry)=>{g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,7);g.stroke()};
  g.strokeStyle='rgba(232,220,196,.2)';g.lineWidth=6;ring(RX,RY);g.strokeStyle=mp?PCOL[P.i]:'rgba(201,164,106,.55)';g.lineWidth=.6;ring(RX+4,RY+4);
@@ -1676,8 +1678,10 @@ function drawWheelAround(P){const mp=MP(),b=host||me,a=Math.min(1,(wheelT||6)/6)
   txt(has?F.name:'? ? ?',x,i==0?y-r-3.5:y+r+6,on?'#fff7ea':has?'#c8bcd8':'#5a5068','center',on?4.4:3.8)});
  // what you're about to pick, under the wheel
  const F=FORMS[sel],has=CX.powers.includes(sel),ly=low?cy-RY-29:cy+RY+30,strong=typeof DEFS!='undefined'?DEFS.filter(d=>mult(ATYPE[sel],d)>1):[],info=has?(strong.length?'STRONG VS '+strong.join(' · '):F.sub):'NOT YET AWAKENED',w=Math.max(84,info.length*3.3+18);
- R(cx-w/2,ly-8,w,15,'rgba(8,4,14,.85)');R(cx-w/2,ly-8,w,.6,has?F.col:'#5a5068');
- serif(has?F.name:'SEALED',cx,ly-.5,7,'#fff7ea');txt(info,cx,ly+5.5,has?F.col:'#7a7088','center',3.4);
+ // in a split view the label goes beside the wheel, so it stays inside that player's own view
+ const side=box&&box[2]>=VW-1,lx=side?Math.min(box[0]+box[2]-w/2-4,cx+RX+20+w/2):cx,lyy=side?cy+2:ly;
+ R(lx-w/2,lyy-8,w,15,'rgba(8,4,14,.85)');R(lx-w/2,lyy-8,w,.6,has?F.col:'#5a5068');
+ serif(has?F.name:'SEALED',lx,lyy-.5,7,'#fff7ea');txt(info,lx,lyy+5.5,has?F.col:'#7a7088','center',3.4);
  if(P===PL[0]&&!mp)txt(padOn?'STICK TO AIM  ·  RELEASE L2 TO CHOOSE':'ARROWS TO AIM  ·  RELEASE TAB  ·  OR 1-4',VW/2,VH-3,'#9a90a8','center',3.8);
  g.globalAlpha=1}
 function wrapTxt(s,x,y,w,lh,c,sz,al='center'){g.font=sz+'px '+FPIX;const words=s.split(' ');let line='',yy=y;for(const wd of words){const t=line?line+' '+wd:wd;if(g.measureText(t).width>w&&line){txt(line,x,yy,c,al,sz);line=wd;yy+=lh}else line=t}if(line)txt(line,x,yy,c,al,sz);return yy}
@@ -1803,7 +1807,7 @@ function drawXHUD(){
  if(WAYPT&&WAYPT.ch==CH){const sx=(WAYPT.x-cam.x)*UVW/WVW,sy=(WAYPT.y-cam.y)*UVH/WVH,on=sx>8&&sx<VW-8&&sy>8&&sy<VH-8,dist=Math.round(Math.hypot(me.x-WAYPT.x,me.y-WAYPT.y)/T);
   if(on){const b=Math.sin(tick/8)*2;g.fillStyle='#ff4aa0';g.beginPath();g.moveTo(sx,sy-10+b);g.lineTo(sx+4,sy-15+b);g.lineTo(sx,sy-20+b);g.lineTo(sx-4,sy-15+b);g.fill();txt(dist+'M',sx,sy-23+b,'#ffd0e8','center',3.6)}
   else{const a=Math.atan2(sy-VH/2,sx-VW/2),ex=clamp(VW/2+Math.cos(a)*200,10,VW-10),ey=clamp(VH/2+Math.sin(a)*200,14,VH-14);g.save();g.translate(ex,ey);g.rotate(a);g.fillStyle='#ff4aa0';g.beginPath();g.moveTo(6,0);g.lineTo(-3,-4);g.lineTo(-1,0);g.lineTo(-3,4);g.fill();g.restore();txt(dist+'M',ex,ey+(ey>VH/2?-7:10),'#ffd0e8','center',3.6)}}
- if(wheelOpen)drawWheel()}
+ drawWheel()}
 
 // ---------------- four new regions off the main road ----------------
 Object.assign(THEMES,{
@@ -2784,7 +2788,7 @@ function miniHUD(P,[x,y,w,h]){const e=P.ent;if(!e)return;const half=w<VW;
 function splitOverlay(){
  if(boss&&!boss.intro&&!boss.dead){const w=200,x=VW/2-w/2,y=VH-9;R(x-1,y-1,w+2,5,'#0a0612');R(x,y,w,3,'#2a0a14');R(x,y,w*boss.hp/boss.max,3,boss.phase==2?'#d04aff':'#e0344e');serif(boss.name,VW/2,y-2.5,5.5,'#f3ead8')}
  if(toastT){g.globalAlpha=Math.min(1,toastT/20);const w=Math.min(300,toast.length*3.6+20);R(VW/2-w/2,VH/2-6,w,11,'rgba(5,3,10,.8)');txt(toast,VW/2,VH/2+1.5,'#f4eeff','center',5);g.globalAlpha=1}
- drawCard();if(wheelOpen)drawWheel();
+ drawCard();drawWheel();
  if(deadT){const a=Math.min(1,deadT/60);R(0,0,VW,VH,`rgba(0,0,0,${a*.7})`);g.globalAlpha=a;serif('YOU ALL FELL',VW/2,VH/2,16,'#efe6d8');g.globalAlpha=1}}
 // everyone uncovers the map as they explore, and the overview keeps up
 {const _rt=revealTick;revealTick=function(){_rt();if(MP()&&revT%4==0)for(const P of PL)if(P!==CUR&&P.ent)withP(P,reveal)}}
@@ -7546,6 +7550,20 @@ function ambTick(){if(!AC||AC.state!='running'||state!='play'||!TH||OPT.amb===0|
   if(k=='hum'&&r()<1/200)sweep('sine',55,55,3.4,.016*a);
   if(k=='water'&&r()<1/150)noise(1.6,.02*a,'lowpass',500,250,0,1,.3)}}
 {const _up=update;update=function(k){_up(k);ambTick()}}
+
+// ===== multiplayer: everyone is pulled into a fight when its doors seal =====
+// When a boss fight (or a sealed wave arena) starts, every other player is drawn to whoever started it, in a
+// little row beside them inside the arena, with a flash, on one screen or split. Players who were possessing a
+// foe are pulled out of it first. A player who was down comes back with one mask so they can fight.
+function gatherPlayers(a){if(!MP()||!a)return;const lead=bodyOf(CUR)||me;if(!lead)return;const [L,Rr]=arenaBounds(a),side=lead.x<(L+Rr)/2?1:-1;let k=0;
+ for(const P of PL){if(P===CUR||!P.ent)continue;k++;
+  withP(P,()=>{if(host){try{release()}catch(e){}}
+   const x=clamp(lead.x+side*k*16,L+12,Rr-12),y=lead.y+lead.hh-me.hh;burst(me.x,me.y,'#c9a0ff',14,1.6,24,0,true);
+   Object.assign(me,{x,y,vx:0,vy:0,inv:Math.max(me.inv||0,60)});me.safe={x,y};if(P.down){P.down=0;me.hp=Math.max(me.hp,1)}
+   veil=0;burst(x,y,'#e0c8ff',18,1.8,28,0,true)});
+  if(P.cam&&typeof camFor=='function')camFor(P,true)}
+ if(k){sfx('tele');say(k==1?'YOUR FRIEND IS DRAWN IN':'YOUR FRIENDS ARE DRAWN IN',90)}}
+{const _sa=startArena;startArena=function(a){_sa(a);try{gatherPlayers(a)}catch(e){console.error(e)}}}
 
 // ===== input, game flow, saving, main loop =====
 let state='title',sub='press',menuSel=0,fadeA=1,fadeTo=0,fadeCb=null,endT=0;

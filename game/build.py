@@ -3,7 +3,7 @@
 #   HollowVeil-PS4.html  console build, without the level editor
 import os
 D=os.path.dirname(os.path.abspath(__file__))
-order=['slots','util','art','art_boss','audio','data','game','game2','game3','render','ui','map','worldmap','extras','regions','puzzles','pause','title','anim','chars','binds','coop','files','cut','split','types','story2','modmp','party','specials','gfx','gfx2','beyond','titlebg','arcade','wilds','classic','versions','editor','feel','main','diag']
+order=['slots','util','art','art_boss','audio','data','game','game2','game3','render','ui','map','worldmap','extras','regions','puzzles','pause','title','anim','chars','binds','coop','files','cut','split','types','story2','modmp','party','specials','gfx','gfx2','beyond','titlebg','arcade','wilds','classic','versions','editor','feel','gather','main','diag']
 def classic_boot():
     # the original game (before the remaster), wrapped so it runs inside this one: its own canvas, loop and keys
     h=open(f'{D}/classic/Hollowveil-original.html').read()

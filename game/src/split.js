@@ -40,7 +40,7 @@ function miniHUD(P,[x,y,w,h]){const e=P.ent;if(!e)return;const half=w<VW;
 function splitOverlay(){
  if(boss&&!boss.intro&&!boss.dead){const w=200,x=VW/2-w/2,y=VH-9;R(x-1,y-1,w+2,5,'#0a0612');R(x,y,w,3,'#2a0a14');R(x,y,w*boss.hp/boss.max,3,boss.phase==2?'#d04aff':'#e0344e');serif(boss.name,VW/2,y-2.5,5.5,'#f3ead8')}
  if(toastT){g.globalAlpha=Math.min(1,toastT/20);const w=Math.min(300,toast.length*3.6+20);R(VW/2-w/2,VH/2-6,w,11,'rgba(5,3,10,.8)');txt(toast,VW/2,VH/2+1.5,'#f4eeff','center',5);g.globalAlpha=1}
- drawCard();if(wheelOpen)drawWheel();
+ drawCard();drawWheel();
  if(deadT){const a=Math.min(1,deadT/60);R(0,0,VW,VH,`rgba(0,0,0,${a*.7})`);g.globalAlpha=a;serif('YOU ALL FELL',VW/2,VH/2,16,'#efe6d8');g.globalAlpha=1}}
 // everyone uncovers the map as they explore, and the overview keeps up
 {const _rt=revealTick;revealTick=function(){_rt();if(MP()&&revT%4==0)for(const P of PL)if(P!==CUR&&P.ent)withP(P,reveal)}}
