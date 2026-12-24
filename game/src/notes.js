@@ -1,5 +1,6 @@
 // ===== patch notes: press OPTIONS on the version selector and a scroll unrolls with the build number and what changed =====
 const PATCHNOTES=[
+ {v:'2.15',date:'DEC 2026',fixes:[],added:['Mod menu: INFINITE ITEMS (one of every item, never running out), INFINITE SPECIALS, ALWAYS CRIT, BLIND VEIL SEERS and ENDLESS GLIMMER.','Mod menu: UNLOCK EVERYTHING, MAX OUT THE GAME, +1000 GLIMMER, FILL THE BAG, RESTOCK THE SPECIALS and GO TO THE HOME ISLAND.']},
  {v:'2.14',date:'DEC 2026',fixes:['Updater: downloads stopped with a 404. GitHub hands release files over from another server, and the console kept asking the first one; it now follows each redirect itself.','Updater: it no longer offers the version you already have (it checks both the release and the package\'s own version).','Updater: clearer messages when something goes wrong.'],added:[]},
  {v:'2.13',date:'DEC 2026',fixes:[],added:['The bag is three pages of 4 slots (up, right, down, left); R1 goes to the next page. Anything that no longer fits is sold back for half its price.']},
  {v:'2.12',date:'DEC 2026',fixes:['The updater no longer checks GitHub every time the game starts.'],added:['Updates live in their own panel: press △ on the version selector, then choose CHECK FOR UPDATES.']},

@@ -23,8 +23,9 @@ const ITEMS={
 const ITEM_IDS=Object.keys(ITEMS),STACK=5;
 let ZAPS=[],FREEZE=0;
 function bagAdd(id){cxHome();for(const s of CX.bag)if(s&&s.id==id&&s.n<STACK){s.n++;return true}const i=CX.bag.findIndex(s=>!s);if(i<0)return false;CX.bag[i]={id,n:1};return true}
-function bagUse(i){cxHome();const s=CX.bag[i];if(!s){sfx('deny');say('AN EMPTY SLOT',70);return}const it=ITEMS[s.id],no=it.use();if(no){sfx('deny');say(no,100);return}
- s.n--;if(s.n<=0)CX.bag[i]=null;saveX();say(it.name,90)}
+let BAG_INF=null;function BAG(){if(typeof MOD!='undefined'&&MOD.items){if(!BAG_INF)BAG_INF=[...ITEM_IDS.map(id=>({id,n:99,inf:1})),null,null];return BAG_INF}return CX.bag}
+function bagUse(i){cxHome();const s=BAG()[i];if(!s){sfx('deny');say('AN EMPTY SLOT',70);return}const it=ITEMS[s.id],no=it.use();if(no){sfx('deny');say(no,100);return}
+ if(!s.inf){s.n--;if(s.n<=0)CX.bag[i]=null;saveX()}say(it.name,90)}
 // ---------------- what the items and upgrades do ----------------
 {const _hf=hurtFoe;hurtFoe=function(f,n,fromX,src={}){if(me&&!src.item){n+=CX&&CX.up?CX.up.edge||0:0;if(me.bTonic>0)n*=2}return _hf(f,n,fromX,src)}}
 {const _hb=hurtBoss;hurtBoss=function(n,fromX,src={}){if(me&&!src.item){n+=CX&&CX.up?CX.up.edge||0:0;if(me.bTonic>0)n*=2}return _hb(n,fromX,src)}}
@@ -81,14 +82,14 @@ function itemIcon(id,x,y,s=1){const c=(ITEMS[id]||{}).col||'#fff';g.save();g.tra
  const cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW*WZ/WVW,RX+20,VW-RX-20),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH*WZ/WVH,RY+24,VH-RY-36);
  g.globalAlpha=a;const bg=g.createRadialGradient(cx,cy,RY*.6,cx,cy,RX+40);bg.addColorStop(0,'rgba(10,6,4,.6)');bg.addColorStop(1,'rgba(10,6,4,0)');g.fillStyle=bg;g.fillRect(cx-RX-46,cy-RX-46,RX*2+92,RX*2+92);
  g.strokeStyle='rgba(255,210,122,.18)';g.lineWidth=5;g.beginPath();g.ellipse(cx,cy,RX*e,RY*e,0,0,7);g.stroke();
- for(let j=0;j<BAG_PAGE;j++){const idx=pg*BAG_PAGE+j,an=BAG_ANG(j),x=cx+Math.cos(an)*RX*e,y=cy+Math.sin(an)*RY*e-fl*4,on=idx==me.invSel,s=CX.bag[idx],r=on?10:8;
+ for(let j=0;j<BAG_PAGE;j++){const idx=pg*BAG_PAGE+j,an=BAG_ANG(j),x=cx+Math.cos(an)*RX*e,y=cy+Math.sin(an)*RY*e-fl*4,on=idx==me.invSel,s=BAG()[idx],r=on?10:8;
   if(on)glow(x,y,22,s?ITEMS[s.id].col:'#8a7a6a',.7);g.fillStyle='#0f0a08';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle=on?'#ffd27a':s?'#8a6a40':'#3a2e24';g.lineWidth=on?1.2:.7;g.beginPath();g.arc(x,y,r,0,7);g.stroke();
-  if(s){itemIcon(s.id,x,y,on?1.2:.95);if(s.n>1)txt('×'+s.n,x+r-1,y+r,'#fff7ea','center',3.2)}else R(x-.5,y-.5,1,1,'#3a2e24')}
+  if(s){itemIcon(s.id,x,y,on?1.2:.95);if(s.inf)txt('∞',x+r-1,y+r,'#ffd27a','center',3.6);else if(s.n>1)txt('×'+s.n,x+r-1,y+r,'#fff7ea','center',3.2)}else R(x-.5,y-.5,1,1,'#3a2e24')}
  // the page you are on
  for(let p=0;p<BAG_PAGES;p++){const px=cx-8+p*8,py=cy-RY-20;g.fillStyle=p==pg?'#ffd27a':'#3a2e24';g.beginPath();g.arc(px,py,2,0,7);g.fill()}
  txt('PAGE '+(pg+1)+' / '+BAG_PAGES+'   ·   '+(padOn?'R1':'E')+' NEXT PAGE',cx,cy-RY-12,'#ffd27a','center',3.4);
  // the middle: what's in the chosen slot
- const s=CX.bag[me.invSel],it=s&&ITEMS[s.id];
+ const s=BAG()[me.invSel],it=s&&ITEMS[s.id];
  const ly=cy+RY+16,w=Math.max(96,(it?it.desc.length:16)*3.1+16);R(cx-w/2,ly-8,w,22,'rgba(10,6,4,.88)');R(cx-w/2,ly-8,w,.6,'#ffd27a');
  txt(it?it.name:'AN EMPTY SLOT',cx,ly-1.5,it?'#fff7ea':'#8a7a6a','center',4.2);txt(it?it.desc:'Buy things on the Home Island.',cx,ly+4.5,'#c8bcd8','center',3.2);
  txt(padOn?'STICK PICK  ·  R1 PAGE  ·  LET GO OF L2 TO USE  ·  R2 POWERS':'ARROWS PICK  ·  E PAGE  ·  LET GO OF TAB TO USE  ·  SHIFT POWERS',cx,ly+11,'#8a7a98','center',3);

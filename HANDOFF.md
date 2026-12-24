@@ -66,3 +66,4 @@ Branch `wip-editor-and-story`. `main` is unchanged and still has the last PS4 fi
 - 2.12: updater is manual only: △ on the selector opens the UPDATES side panel (UPK slide); ✕ there checks, then downloads/installs. No check at boot.
 - 2.13: bag = 12 slots, 3 pages of 4 (BAG_PAGE/BAG_PAGES, compass up/right/down/left); old 16-slot bags are compacted, overflow sold back for half price.
 - 2.14: net_ps4.c open_req() follows redirects manually (auto-redirect off via cast; Location parsed from sceHttpGetAllResponseHeaders; new connection per hop) — GitHub release downloads gave 404 before. updater.js refuses same/older versions (tag and asset file name), clearer errors.
+- 2.15: mods2.js (after manaorbs): MOD items/charges/crit/blind/glim; actions unlockall, maxout, glimmer, fillbag, restock, home. home.js BAG() returns a virtual infinite bag when MOD.items.

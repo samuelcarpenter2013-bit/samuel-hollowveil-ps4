@@ -4108,8 +4108,9 @@ const ITEMS={
 const ITEM_IDS=Object.keys(ITEMS),STACK=5;
 let ZAPS=[],FREEZE=0;
 function bagAdd(id){cxHome();for(const s of CX.bag)if(s&&s.id==id&&s.n<STACK){s.n++;return true}const i=CX.bag.findIndex(s=>!s);if(i<0)return false;CX.bag[i]={id,n:1};return true}
-function bagUse(i){cxHome();const s=CX.bag[i];if(!s){sfx('deny');say('AN EMPTY SLOT',70);return}const it=ITEMS[s.id],no=it.use();if(no){sfx('deny');say(no,100);return}
- s.n--;if(s.n<=0)CX.bag[i]=null;saveX();say(it.name,90)}
+let BAG_INF=null;function BAG(){if(typeof MOD!='undefined'&&MOD.items){if(!BAG_INF)BAG_INF=[...ITEM_IDS.map(id=>({id,n:99,inf:1})),null,null];return BAG_INF}return CX.bag}
+function bagUse(i){cxHome();const s=BAG()[i];if(!s){sfx('deny');say('AN EMPTY SLOT',70);return}const it=ITEMS[s.id],no=it.use();if(no){sfx('deny');say(no,100);return}
+ if(!s.inf){s.n--;if(s.n<=0)CX.bag[i]=null;saveX()}say(it.name,90)}
 // ---------------- what the items and upgrades do ----------------
 {const _hf=hurtFoe;hurtFoe=function(f,n,fromX,src={}){if(me&&!src.item){n+=CX&&CX.up?CX.up.edge||0:0;if(me.bTonic>0)n*=2}return _hf(f,n,fromX,src)}}
 {const _hb=hurtBoss;hurtBoss=function(n,fromX,src={}){if(me&&!src.item){n+=CX&&CX.up?CX.up.edge||0:0;if(me.bTonic>0)n*=2}return _hb(n,fromX,src)}}
@@ -4166,14 +4167,14 @@ function itemIcon(id,x,y,s=1){const c=(ITEMS[id]||{}).col||'#fff';g.save();g.tra
  const cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW*WZ/WVW,RX+20,VW-RX-20),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH*WZ/WVH,RY+24,VH-RY-36);
  g.globalAlpha=a;const bg=g.createRadialGradient(cx,cy,RY*.6,cx,cy,RX+40);bg.addColorStop(0,'rgba(10,6,4,.6)');bg.addColorStop(1,'rgba(10,6,4,0)');g.fillStyle=bg;g.fillRect(cx-RX-46,cy-RX-46,RX*2+92,RX*2+92);
  g.strokeStyle='rgba(255,210,122,.18)';g.lineWidth=5;g.beginPath();g.ellipse(cx,cy,RX*e,RY*e,0,0,7);g.stroke();
- for(let j=0;j<BAG_PAGE;j++){const idx=pg*BAG_PAGE+j,an=BAG_ANG(j),x=cx+Math.cos(an)*RX*e,y=cy+Math.sin(an)*RY*e-fl*4,on=idx==me.invSel,s=CX.bag[idx],r=on?10:8;
+ for(let j=0;j<BAG_PAGE;j++){const idx=pg*BAG_PAGE+j,an=BAG_ANG(j),x=cx+Math.cos(an)*RX*e,y=cy+Math.sin(an)*RY*e-fl*4,on=idx==me.invSel,s=BAG()[idx],r=on?10:8;
   if(on)glow(x,y,22,s?ITEMS[s.id].col:'#8a7a6a',.7);g.fillStyle='#0f0a08';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle=on?'#ffd27a':s?'#8a6a40':'#3a2e24';g.lineWidth=on?1.2:.7;g.beginPath();g.arc(x,y,r,0,7);g.stroke();
-  if(s){itemIcon(s.id,x,y,on?1.2:.95);if(s.n>1)txt('×'+s.n,x+r-1,y+r,'#fff7ea','center',3.2)}else R(x-.5,y-.5,1,1,'#3a2e24')}
+  if(s){itemIcon(s.id,x,y,on?1.2:.95);if(s.inf)txt('∞',x+r-1,y+r,'#ffd27a','center',3.6);else if(s.n>1)txt('×'+s.n,x+r-1,y+r,'#fff7ea','center',3.2)}else R(x-.5,y-.5,1,1,'#3a2e24')}
  // the page you are on
  for(let p=0;p<BAG_PAGES;p++){const px=cx-8+p*8,py=cy-RY-20;g.fillStyle=p==pg?'#ffd27a':'#3a2e24';g.beginPath();g.arc(px,py,2,0,7);g.fill()}
  txt('PAGE '+(pg+1)+' / '+BAG_PAGES+'   ·   '+(padOn?'R1':'E')+' NEXT PAGE',cx,cy-RY-12,'#ffd27a','center',3.4);
  // the middle: what's in the chosen slot
- const s=CX.bag[me.invSel],it=s&&ITEMS[s.id];
+ const s=BAG()[me.invSel],it=s&&ITEMS[s.id];
  const ly=cy+RY+16,w=Math.max(96,(it?it.desc.length:16)*3.1+16);R(cx-w/2,ly-8,w,22,'rgba(10,6,4,.88)');R(cx-w/2,ly-8,w,.6,'#ffd27a');
  txt(it?it.name:'AN EMPTY SLOT',cx,ly-1.5,it?'#fff7ea':'#8a7a6a','center',4.2);txt(it?it.desc:'Buy things on the Home Island.',cx,ly+4.5,'#c8bcd8','center',3.2);
  txt(padOn?'STICK PICK  ·  R1 PAGE  ·  LET GO OF L2 TO USE  ·  R2 POWERS':'ARROWS PICK  ·  E PAGE  ·  LET GO OF TAB TO USE  ·  SHIFT POWERS',cx,ly+11,'#8a7a98','center',3);
@@ -8214,7 +8215,7 @@ const VERSIONS=[
  {id:'classic',name:'CLASSIC',tag:'THE ORIGINAL',lines:['Where it all began.','Four chapters of','pure pixel platforming.']},
  {id:'newest',name:'INFINITE',get tag(){return 'VERSION '+COLLECTION_BUILD+'  ·  RECOMMENDED'},lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
  {id:'remastered',name:'REMASTERED',tag:'VERSION 1.3',lines:['The remaster as','it first shipped.','Forms, co-op, bosses.']}];
-const COLLECTION_BUILD='2.14';// shown on the selector, so you can tell which build is installed
+const COLLECTION_BUILD='2.15';// shown on the selector, so you can tell which build is installed
 let VS={sel:1,t:0,go:null,booted:false};
 try{const v=localStorage.getItem('hollowveil-version');const i=VERSIONS.findIndex(q=>q.id==v);if(i>=0)VS.sel=i}catch(e){}
 function versionsOpen(){state='versions';VS.t=0;VS.go=null;fadeA=1;fadeTo=0;songName='';if(AC)playSong('title')}
@@ -8315,6 +8316,8 @@ MENUDESC.version='Play Classic, Remastered or Infinite (this one).';
 
 // ===== patch notes: press OPTIONS on the version selector and a scroll unrolls with the build number and what changed =====
 const PATCHNOTES=[
+ {v:'2.15',date:'DEC 2026',fixes:[],added:['Mod menu: INFINITE ITEMS (one of every item, never running out), INFINITE SPECIALS, ALWAYS CRIT, BLIND VEIL SEERS and ENDLESS GLIMMER.','Mod menu: UNLOCK EVERYTHING, MAX OUT THE GAME, +1000 GLIMMER, FILL THE BAG, RESTOCK THE SPECIALS and GO TO THE HOME ISLAND.']},
+ {v:'2.14',date:'DEC 2026',fixes:['Updater: downloads stopped with a 404. GitHub hands release files over from another server, and the console kept asking the first one; it now follows each redirect itself.','Updater: it no longer offers the version you already have (it checks both the release and the package\'s own version).','Updater: clearer messages when something goes wrong.'],added:[]},
  {v:'2.13',date:'DEC 2026',fixes:[],added:['The bag is three pages of 4 slots (up, right, down, left); R1 goes to the next page. Anything that no longer fits is sold back for half its price.']},
  {v:'2.12',date:'DEC 2026',fixes:['The updater no longer checks GitHub every time the game starts.'],added:['Updates live in their own panel: press △ on the version selector, then choose CHECK FOR UPDATES.']},
  {v:'2.11',date:'DEC 2026',fixes:['The patch notes could scroll past the end into a blank page, and lines far down never faded in.'],added:['An updater: the version selector checks GitHub for a newer release; on PS4 it downloads and installs it for you (△ to check again).','The version selector has its own music now, instead of the main menu tune.','These patch notes now cover every build of HollowVeil, back to the very first one.']},
@@ -8639,6 +8642,39 @@ function orbTargets(){return MP()?PL.filter(P=>P.ent&&!P.down).map(P=>P.ent):me?
 // the hit chain, while it lasts
 {const _dh=drawHUD;drawHUD=function(){_dh();if(!me||MP()||state!='play')return;const c=chainOf();if(c<3)return;const a=Math.min(1,me.chainT/20);g.globalAlpha=a;
  txt(c+' HIT CHAIN',VW/2,30,c>=12?'#ffe07a':c>=6?'#7ff6ff':'#c9b8ff','center',4.6);R(VW/2-20,33,40*me.chainT/110,.8,'#7ff6ff');g.globalAlpha=1}}
+
+// ===== the mod menu, brought up to date with everything new =====
+Object.assign(MOD,{items:0,charges:0,crit:0,blind:0,glim:0});
+MODITEMS.splice(MODITEMS.findIndex(m=>m[0]=='act:heal'),0,
+ ['items','INFINITE ITEMS','Your bag holds one of every item, and none ever run out.'],
+ ['charges','INFINITE SPECIALS','The three ○ charges never run out.'],
+ ['crit','ALWAYS CRIT','Every hit lands as a critical hit.'],
+ ['blind','BLIND VEIL SEERS','Veil Seers can never see through your veil.'],
+ ['glim','ENDLESS GLIMMER','Glimmer never runs low: buy whatever you like.']);
+MODITEMS.splice(MODITEMS.findIndex(m=>m[0]=='act:reset'),0,
+ ['act:unlockall','UNLOCK EVERYTHING','Every chapter, trial, side area, form and Beyond the Door.'],
+ ['act:maxout','MAX OUT THE GAME','Everything unlocked, every upgrade and heart, a full bag, and all the glimmer.'],
+ ['act:glimmer','+1000 GLIMMER','A heavy purse, from nowhere.'],
+ ['act:fillbag','FILL THE BAG','Every slot full: five of each item.'],
+ ['act:restock','RESTOCK THE SPECIALS','Every shop\'s SPECIALS tab can be bought from again now.'],
+ ['act:home','GO TO THE HOME ISLAND','Straight home, from anywhere.']);
+function unlockAll(){CX.powers=[...ALLFORMS];CX.ended=true;CX.beyond=true;const s=loadSave()||{ch:curMain(),shrine:-1,lit:[],cleared:[],shard:false};s.top=MAINN-1;try{localStorage.setItem('hollowveil-r',JSON.stringify(s))}catch(e){}saveX()}
+{const _ma=modAct;modAct=function(id){const a=id.slice(4);cxHome();
+ if(a=='unlockall'){unlockAll();modMsg='EVERYTHING IS OPEN'}
+ else if(a=='maxout'){unlockAll();CX.masks=10;CX.up.mask=5;CX.up.edge=2;CX.up.soles=2;CX.glim=Math.max(CX.glim,99999);
+  for(let b=BONUS0;b<CHAPTERS.length;b++){const c=CHAPTERS[b];if((c.bonus||c.side)&&!CX.bonus.includes(b))CX.bonus.push(b)}
+  CX.bag=ITEM_IDS.slice(0,CX.bagN).map(id=>({id,n:STACK}));while(CX.bag.length<CX.bagN)CX.bag.push({id:ITEM_IDS[CX.bag.length%ITEM_IDS.length],n:STACK});
+  if(me){me.maxHp=5+CX.masks;me.hp=me.maxHp;me.mana=99;me.spc=3}CX.rangeBest=Math.max(CX.rangeBest||0,99);saveX();modMsg='THE GAME IS MAXED OUT'}
+ else if(a=='glimmer'){glimAdd(1000);saveX();modMsg='+1000 GLIMMER'}
+ else if(a=='fillbag'){CX.bag=CX.bag.map((q,i)=>({id:ITEM_IDS[i%ITEM_IDS.length],n:STACK}));saveX();modMsg='THE BAG IS FULL'}
+ else if(a=='restock'){CX.rot={};saveX();modMsg='THE SPECIALS ARE BACK'}
+ else if(a=='home'){state='play';homeStart();modMsg='GOING HOME'}
+ else return _ma(id);modMsgT=90}}
+// what the new toggles do
+{const _pu=playerUpdate;playerUpdate=function(k){_pu(k);if(!me)return;if(MOD.charges){me.spc=3;me.spt=0}if(MOD.glim&&CX&&CX.glim<9999)CX.glim=9999}}
+{const _hf=hurtFoe;hurtFoe=function(f,n,fromX,src={}){if(MOD.crit&&f&&f!==host&&!(f.spawnT>0)&&!src.critDone){CRITS.push({x:f.x,y:f.y-(f.hh||10)-6,t:40});n*=2;src=Object.assign({},src,{critDone:1})}return _hf(f,n,fromX,src)}}
+{const _hb=hurtBoss;hurtBoss=function(n,fromX,src={}){if(MOD.crit&&boss&&!boss.dead&&!boss.intro){CRITS.push({x:boss.x,y:boss.y-boss.hh-6,t:40});n*=2}return _hb(n,fromX,src)}}
+{const _up=update;update=function(k){if(MOD.blind)for(const f of foes)if(f.var=='v')f.see=0;_up(k);if(MOD.blind)for(const f of foes)if(f.var=='v')f.see=0}}
 
 // ===== feel: controller rumble, more sound effects, and the sound of each land =====
 // Rumble: every sound that means something physical (a hit taken, a slam, a landing, a guardian falling)
