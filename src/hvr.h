@@ -25,6 +25,8 @@ const char* plat_save_path(void);
 int  plat_should_quit(void);
 int  plat_worker_threads(void);   /* extra cores to use for pixel work */
 void plat_log(const char* s);
+/* controller vibration: strong/weak 0..1, stops by itself after ms */
+void plat_rumble(int pad, float strong, float weak, int ms);
 /* freeze diagnostics: where the game thread is, and a counter that moves every finished frame */
 extern volatile const char* hvr_stage;
 extern volatile unsigned hvr_beat;

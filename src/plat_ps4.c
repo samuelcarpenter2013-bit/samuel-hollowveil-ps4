@@ -256,10 +256,25 @@ static void pads_refresh(void) {
     }
 }
 
+/* rumble: set the motors, and switch them off again when the time is up (checked as pads are read) */
+static double rumble_end[HVR_PADS];
+static uint8_t m255(float v) { return (uint8_t)(v <= 0 ? 0 : v >= 1 ? 255 : v * 255.f); }
+void plat_rumble(int i, float strong, float weak, int ms) {
+    if(i < 0 || i >= HVR_PADS || slots[i].handle <= 0) return;
+    OrbisPadVibeParam v = { m255(strong), m255(weak) };
+    scePadSetVibration(slots[i].handle, &v);
+    rumble_end[i] = (strong > 0 || weak > 0) ? plat_real_ms() + (ms < 16 ? 16 : ms > 3000 ? 3000 : ms) : 0;
+}
+static void rumble_tick(void) {
+    double now = plat_real_ms();
+    for(int i = 0; i < HVR_PADS; i++) if(rumble_end[i] > 0 && now >= rumble_end[i] && slots[i].handle > 0) {
+        OrbisPadVibeParam v = { 0, 0 }; scePadSetVibration(slots[i].handle, &v); rumble_end[i] = 0; }
+}
 static float stick_axis(uint8_t v) { float f = ((int)v - 128) / 127.f; return f < -1 ? -1 : f > 1 ? 1 : f; }
 
 void plat_poll_pads(HvrPad pads[HVR_PADS]) {
     if(pad_poll_count++ % 60 == 0) pads_refresh();
+    rumble_tick();
     memset(pads, 0, sizeof(HvrPad) * HVR_PADS);
     for(int i = 0; i < HVR_PADS; i++) {
         if(slots[i].handle <= 0) continue;

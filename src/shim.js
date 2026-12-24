@@ -79,6 +79,9 @@
   // ---------- gamepads ----------
   // N.pads is a Float32Array: per pad [connected, 18 buttons, 4 axes]
   const PSTRIDE = 23, pads = [0, 1, 2, 3].map(i => ({ id: 'DUALSHOCK 4 (PS4)', index: i, mapping: 'standard', connected: false, timestamp: 0, buttons: Array.from({ length: 18 }, () => ({ pressed: false, touched: false, value: 0 })), axes: [0, 0, 0, 0] }));
+  for (const p of pads) p.vibrationActuator = { type: 'dual-rumble', effects: ['dual-rumble'],
+    playEffect(type, o = {}) { if (N.rumble) N.rumble(p.index, +o.strongMagnitude || 0, +o.weakMagnitude || 0, +o.duration || 100); return Promise.resolve('complete') },
+    reset() { if (N.rumble) N.rumble(p.index, 0, 0, 0); return Promise.resolve('complete') } };
   let padList = [null, null, null, null];
   function updatePads() {
     const a = N.pads;

@@ -88,6 +88,8 @@ const char* plat_asset_dir(void) { return assets; }
 const char* plat_save_path(void) { return save_path; }
 int plat_should_quit(void) { return 0; }
 void plat_sleep_us(int us) { struct timespec t = { 0, us * 1000L }; nanosleep(&t, NULL); }
+int hvr_rumbles; float hvr_rumble_last[3];
+void plat_rumble(int pad, float strong, float weak, int ms) { hvr_rumbles++; hvr_rumble_last[0] = strong; hvr_rumble_last[1] = weak; hvr_rumble_last[2] = (float)ms; (void)pad; }
 int plat_worker_threads(void) { const char* e = getenv("HVR_WORKERS"); return e ? atoi(e) : 1; }
 void plat_log(const char* s) { fprintf(stderr, "%s\n", s); }
 void plat_splash(float progress, const char* msg, int error) { (void)progress; (void)error; if(msg) fprintf(stderr, "[boot] %s\n", msg); }

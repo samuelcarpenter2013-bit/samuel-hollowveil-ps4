@@ -29,7 +29,7 @@ readInput=function(){const p=readPad();padOn=!!p||CONSOLE;const b=i=>i>=0&&!!PAD
 // ---- the settings screen (pause tab and title menu share it) ----
 // rows: audio settings, then every action; columns on action rows: key 1, key 2, controller
 let sRow=0,sCol=0,sTop=0,CAP=null,capT=0;
-const SROWS=()=>[{t:'mus'},{t:'sfx'},{t:'shk'},{t:'fps'},{t:'gfx'},{t:'split'},...BIND_ORDER.map(a=>({t:'bind',a})),{t:'reset'}];
+const SROWS=()=>[{t:'mus'},{t:'sfx'},{t:'amb'},{t:'shk'},{t:'rum'},{t:'fps'},{t:'gfx'},{t:'split'},...BIND_ORDER.map(a=>({t:'bind',a})),{t:'reset'}];
 addEventListener('keydown',e=>{if(!CAP||CAP.col==2)return;e.preventDefault();
  if(e.code=='Escape'){CAP=null;capT=12;return}
  if(e.code=='Backspace'||e.code=='Delete'){BIND[CAP.a].k[CAP.col]='';CAP=null;capT=12;saveBinds();return}
@@ -44,17 +44,17 @@ function settingsInput(k){const rows=SROWS();if(CONSOLE)sCol=2;
   if(k.okP){CAP={a:R.a,col:sCol,t:0};sfx('select')}
   if(k.atkP&&!k.okP){if(sCol<2)BIND[R.a].k[sCol]='';else BIND[R.a].p=-1;saveBinds();sfx('menu')}}
  else if(R.t=='reset'){if(k.okP){resetBinds();saveBinds();sfx('select')}}
- else if(k.lP||k.rP||k.okP){const d=k.lP?-1:1;if(R.t=='mus')OPT.music=clamp(OPT.music+d,0,10);if(R.t=='sfx')OPT.sfx=clamp(OPT.sfx+d,0,10);if(R.t=='shk')OPT.shake=OPT.shake?0:1;if(R.t=='fps')OPT.fps=OPT.fps?0:1;if(R.t=='gfx')OPT.gfx=OPT.gfx?0:1;if(R.t=='split')OPT.split=OPT.split?0:1;saveOpt();sfx('menu')}
+ else if(k.lP||k.rP||k.okP){const d=k.lP?-1:1;if(R.t=='mus')OPT.music=clamp(OPT.music+d,0,10);if(R.t=='sfx')OPT.sfx=clamp(OPT.sfx+d,0,10);if(R.t=='shk')OPT.shake=OPT.shake?0:1;if(R.t=='rum'){OPT.rumble=OPT.rumble===0?1:0;if(OPT.rumble)rumble(-1,.5,.7,180)}if(R.t=='amb')OPT.amb=clamp((OPT.amb??6)+d,0,10);if(R.t=='fps')OPT.fps=OPT.fps?0:1;if(R.t=='gfx')OPT.gfx=OPT.gfx?0:1;if(R.t=='split')OPT.split=OPT.split?0:1;saveOpt();sfx('menu')}
  return false}
 function drawSettings(y0=30){const rows=SROWS(),vis=11,rh=11.2;sTop=clamp(sRow-5,0,rows.length-vis);
  const X=18,W=VW-36;R(X-6,y0-6,W+12,vis*rh+22,'rgba(6,3,10,.82)');R(X-6,y0-6,W+12,.6,'rgba(201,164,106,.55)');
  if(!CONSOLE){txt('KEY 1',196,y0+2,'#8a80a0','center',3.6);txt('KEY 2',236,y0+2,'#8a80a0','center',3.6)}txt('CONTROLLER',282,y0+2,'#8a80a0','center',3.6);
  for(let j=0;j<vis;j++){const i=sTop+j,Rw=rows[i];if(!Rw)break;const y=y0+12+j*rh,on=i==sRow;
   if(on){const sg=g.createLinearGradient(X,0,X+W,0);sg.addColorStop(0,'rgba(192,40,74,.55)');sg.addColorStop(1,'rgba(122,26,160,.08)');g.fillStyle=sg;g.fillRect(X-4,y-7.5,W+8,10.5);R(X-4,y-7.5,1.4,10.5,'#ffd27a')}
-  const lab={mus:'MUSIC',sfx:'SOUND EFFECTS',shk:'SCREEN SHAKE',fps:'FPS COUNTER',gfx:'GRAPHICS',split:'MULTIPLAYER SCREEN',reset:'RESET ALL BUTTONS TO DEFAULT'}[Rw.t]||BIND_NAMES[Rw.a];
+  const lab={mus:'MUSIC',sfx:'SOUND EFFECTS',amb:'AMBIENT SOUND',shk:'SCREEN SHAKE',rum:'CONTROLLER RUMBLE',fps:'FPS COUNTER',gfx:'GRAPHICS',split:'MULTIPLAYER SCREEN',reset:'RESET ALL BUTTONS TO DEFAULT'}[Rw.t]||BIND_NAMES[Rw.a];
   serif(lab,X+4,y,on?7.2:6.6,on?'#ffffff':'#c8bcc8','left');
-  if(Rw.t=='mus'||Rw.t=='sfx'){const v=Rw.t=='mus'?OPT.music:OPT.sfx;for(let q=0;q<10;q++)R(180+q*11,y-5,9,4.5,q<v?(on?'#ffd27a':'#c9a046'):'rgba(255,255,255,.1)')}
-  else if(Rw.t=='shk'||Rw.t=='fps')txt((Rw.t=='shk'?OPT.shake:OPT.fps)?'ON':'OFF',290,y,on?'#ffd27a':'#c9a046','right',4.5);
+  if(Rw.t=='mus'||Rw.t=='sfx'||Rw.t=='amb'){const v=Rw.t=='mus'?OPT.music:Rw.t=='amb'?(OPT.amb??6):OPT.sfx;for(let q=0;q<10;q++)R(180+q*11,y-5,9,4.5,q<v?(on?'#ffd27a':'#c9a046'):'rgba(255,255,255,.1)')}
+  else if(Rw.t=='shk'||Rw.t=='fps'||Rw.t=='rum')txt((Rw.t=='shk'?OPT.shake:Rw.t=='rum'?OPT.rumble!==0:OPT.fps)?'ON':'OFF',290,y,on?'#ffd27a':'#c9a046','right',4.5);
   else if(Rw.t=='gfx')txt(OPT.gfx?'HIGH':'STANDARD',290,y,on?'#ffd27a':'#c9a046','right',4.5);
   else if(Rw.t=='split')txt(OPT.split?'SPLIT SCREEN':'ONE SHARED SCREEN',290,y,on?'#ffd27a':'#c9a046','right',4.2);
   else if(Rw.t=='bind'){const B=BIND[Rw.a];[[196,keyName(B.k[0]),0],[236,keyName(B.k[1]),1],[282,padName(B.p),2]].filter(q=>!CONSOLE||q[2]==2).forEach(([cx,s,c])=>{const sel=on&&c==sCol,cap=CAP&&CAP.a==Rw.a&&CAP.col==c;

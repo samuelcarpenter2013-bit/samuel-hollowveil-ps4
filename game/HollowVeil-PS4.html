@@ -2362,7 +2362,7 @@ readInput=function(){const p=readPad();padOn=!!p||CONSOLE;const b=i=>i>=0&&!!PAD
 // ---- the settings screen (pause tab and title menu share it) ----
 // rows: audio settings, then every action; columns on action rows: key 1, key 2, controller
 let sRow=0,sCol=0,sTop=0,CAP=null,capT=0;
-const SROWS=()=>[{t:'mus'},{t:'sfx'},{t:'shk'},{t:'fps'},{t:'gfx'},{t:'split'},...BIND_ORDER.map(a=>({t:'bind',a})),{t:'reset'}];
+const SROWS=()=>[{t:'mus'},{t:'sfx'},{t:'amb'},{t:'shk'},{t:'rum'},{t:'fps'},{t:'gfx'},{t:'split'},...BIND_ORDER.map(a=>({t:'bind',a})),{t:'reset'}];
 addEventListener('keydown',e=>{if(!CAP||CAP.col==2)return;e.preventDefault();
  if(e.code=='Escape'){CAP=null;capT=12;return}
  if(e.code=='Backspace'||e.code=='Delete'){BIND[CAP.a].k[CAP.col]='';CAP=null;capT=12;saveBinds();return}
@@ -2377,17 +2377,17 @@ function settingsInput(k){const rows=SROWS();if(CONSOLE)sCol=2;
   if(k.okP){CAP={a:R.a,col:sCol,t:0};sfx('select')}
   if(k.atkP&&!k.okP){if(sCol<2)BIND[R.a].k[sCol]='';else BIND[R.a].p=-1;saveBinds();sfx('menu')}}
  else if(R.t=='reset'){if(k.okP){resetBinds();saveBinds();sfx('select')}}
- else if(k.lP||k.rP||k.okP){const d=k.lP?-1:1;if(R.t=='mus')OPT.music=clamp(OPT.music+d,0,10);if(R.t=='sfx')OPT.sfx=clamp(OPT.sfx+d,0,10);if(R.t=='shk')OPT.shake=OPT.shake?0:1;if(R.t=='fps')OPT.fps=OPT.fps?0:1;if(R.t=='gfx')OPT.gfx=OPT.gfx?0:1;if(R.t=='split')OPT.split=OPT.split?0:1;saveOpt();sfx('menu')}
+ else if(k.lP||k.rP||k.okP){const d=k.lP?-1:1;if(R.t=='mus')OPT.music=clamp(OPT.music+d,0,10);if(R.t=='sfx')OPT.sfx=clamp(OPT.sfx+d,0,10);if(R.t=='shk')OPT.shake=OPT.shake?0:1;if(R.t=='rum'){OPT.rumble=OPT.rumble===0?1:0;if(OPT.rumble)rumble(-1,.5,.7,180)}if(R.t=='amb')OPT.amb=clamp((OPT.amb??6)+d,0,10);if(R.t=='fps')OPT.fps=OPT.fps?0:1;if(R.t=='gfx')OPT.gfx=OPT.gfx?0:1;if(R.t=='split')OPT.split=OPT.split?0:1;saveOpt();sfx('menu')}
  return false}
 function drawSettings(y0=30){const rows=SROWS(),vis=11,rh=11.2;sTop=clamp(sRow-5,0,rows.length-vis);
  const X=18,W=VW-36;R(X-6,y0-6,W+12,vis*rh+22,'rgba(6,3,10,.82)');R(X-6,y0-6,W+12,.6,'rgba(201,164,106,.55)');
  if(!CONSOLE){txt('KEY 1',196,y0+2,'#8a80a0','center',3.6);txt('KEY 2',236,y0+2,'#8a80a0','center',3.6)}txt('CONTROLLER',282,y0+2,'#8a80a0','center',3.6);
  for(let j=0;j<vis;j++){const i=sTop+j,Rw=rows[i];if(!Rw)break;const y=y0+12+j*rh,on=i==sRow;
   if(on){const sg=g.createLinearGradient(X,0,X+W,0);sg.addColorStop(0,'rgba(192,40,74,.55)');sg.addColorStop(1,'rgba(122,26,160,.08)');g.fillStyle=sg;g.fillRect(X-4,y-7.5,W+8,10.5);R(X-4,y-7.5,1.4,10.5,'#ffd27a')}
-  const lab={mus:'MUSIC',sfx:'SOUND EFFECTS',shk:'SCREEN SHAKE',fps:'FPS COUNTER',gfx:'GRAPHICS',split:'MULTIPLAYER SCREEN',reset:'RESET ALL BUTTONS TO DEFAULT'}[Rw.t]||BIND_NAMES[Rw.a];
+  const lab={mus:'MUSIC',sfx:'SOUND EFFECTS',amb:'AMBIENT SOUND',shk:'SCREEN SHAKE',rum:'CONTROLLER RUMBLE',fps:'FPS COUNTER',gfx:'GRAPHICS',split:'MULTIPLAYER SCREEN',reset:'RESET ALL BUTTONS TO DEFAULT'}[Rw.t]||BIND_NAMES[Rw.a];
   serif(lab,X+4,y,on?7.2:6.6,on?'#ffffff':'#c8bcc8','left');
-  if(Rw.t=='mus'||Rw.t=='sfx'){const v=Rw.t=='mus'?OPT.music:OPT.sfx;for(let q=0;q<10;q++)R(180+q*11,y-5,9,4.5,q<v?(on?'#ffd27a':'#c9a046'):'rgba(255,255,255,.1)')}
-  else if(Rw.t=='shk'||Rw.t=='fps')txt((Rw.t=='shk'?OPT.shake:OPT.fps)?'ON':'OFF',290,y,on?'#ffd27a':'#c9a046','right',4.5);
+  if(Rw.t=='mus'||Rw.t=='sfx'||Rw.t=='amb'){const v=Rw.t=='mus'?OPT.music:Rw.t=='amb'?(OPT.amb??6):OPT.sfx;for(let q=0;q<10;q++)R(180+q*11,y-5,9,4.5,q<v?(on?'#ffd27a':'#c9a046'):'rgba(255,255,255,.1)')}
+  else if(Rw.t=='shk'||Rw.t=='fps'||Rw.t=='rum')txt((Rw.t=='shk'?OPT.shake:Rw.t=='rum'?OPT.rumble!==0:OPT.fps)?'ON':'OFF',290,y,on?'#ffd27a':'#c9a046','right',4.5);
   else if(Rw.t=='gfx')txt(OPT.gfx?'HIGH':'STANDARD',290,y,on?'#ffd27a':'#c9a046','right',4.5);
   else if(Rw.t=='split')txt(OPT.split?'SPLIT SCREEN':'ONE SHARED SCREEN',290,y,on?'#ffd27a':'#c9a046','right',4.2);
   else if(Rw.t=='bind'){const B=BIND[Rw.a];[[196,keyName(B.k[0]),0],[236,keyName(B.k[1]),1],[282,padName(B.p),2]].filter(q=>!CONSOLE||q[2]==2).forEach(([cx,s,c])=>{const sel=on&&c==sCol,cap=CAP&&CAP.a==Rw.a&&CAP.col==c;
@@ -7255,7 +7255,8 @@ let VS={sel:2,t:0,go:null,booted:false};
 try{const v=localStorage.getItem('hollowveil-version');const i=VERSIONS.findIndex(q=>q.id==v);if(i>=0)VS.sel=i}catch(e){}
 function versionsOpen(){state='versions';VS.t=0;VS.go=null;fadeA=1;fadeTo=0;songName='';if(AC)playSong('title')}
 // ---------- Remastered v1.3, running inside ----------
-let RM=null,RMraf=null,RMclock=0,RMhold=0,RMin=0;
+let RM=null,RMraf=null,RMclock=0,RMhold=0,RMin=0,RMstat={frames:0,err:'',stage:''};
+const RMmark=s=>{RMstat.stage=s;try{if(typeof N!='undefined'&&N.mark)N.mark('REMASTERED: '+s)}catch(e){}};
 function rmStorage(){// its own saves, in its own private Storage (it patches Storage.prototype for its save files, so it gets its own)
  const P='rm:',get=k=>rawGet(k),set=(k,v)=>rawSet(k,v),del=k=>rawDel(k);
  // the first time, progress is carried over from the shared save (chapters it doesn't have become its last main chapter)
@@ -7278,12 +7279,12 @@ function rmStart(){
   const win={AudioContext:function(){return proxyAC()},webkitAudioContext:null};
   const doc={getElementById:id=>document.getElementById(id),createElement:t=>document.createElement(t)};
   const ael=(type,fn)=>{(L[type]=L[type]||[]).push(fn)};
-  try{const st=rmStorage();REMASTER_BOOT(doc,win,ael,cb=>{RMraf=cb},st.ls,st.Storage,SC)}catch(e){console.error(e);RM=null;say('THE REMASTER WOULD NOT WAKE',120);return}}
- if(RM.bus)RM.bus.gain.setValueAtTime(1,AC.currentTime);
+  RMmark('STARTING');try{const st=rmStorage();RMmark('LOADING');REMASTER_BOOT(doc,win,ael,cb=>{RMraf=cb},st.ls,st.Storage,SC);RMmark(RMraf?'LOADED':'LOADED, NO FRAME BOOKED')}catch(e){console.error(e,e&&e.stack);RMstat.err=String(e&&e.message||e);RMmark('FAILED TO LOAD');RM=null}}
+ if(RM&&RM.bus)RM.bus.gain.setValueAtTime(1,AC.currentTime);
  if(AC&&songGain)songGain.gain.setTargetAtTime(0,AC.currentTime,.3);songName='';
  state='remastered';RMhold=0;RMin=0;
  // the remaster starts on its own title; let it think a key was pressed so its sound starts
- rmSend('keydown',{code:'',key:'',repeat:false,preventDefault(){}});rmSend('keyup',{code:'',key:'',preventDefault(){}})}
+ if(!RM)return;rmSend('keydown',{code:'',key:'',repeat:false,preventDefault(){}});rmSend('keyup',{code:'',key:'',preventDefault(){}})}
 function rmSend(type,e){if(RM&&RM.L[type])for(const fn of RM.L[type]){try{fn(e)}catch(x){console.error(x)}}}
 function rmExit(){if(RM&&RM.bus)RM.bus.gain.setTargetAtTime(0,AC.currentTime,.05);rmSend('blur',{});versionsOpen()}
 for(const t of ['keydown','keyup','pointerdown','blur'])addEventListener(t,e=>{if(state=='remastered')rmSend(t,e)});
@@ -7321,11 +7322,17 @@ function versionCard(i,X,Y,W,H){const v=VERSIONS[i],on=i==VS.sel,t=tick;
   const W=86,H=124,gap=12,X0=(VW-(W*3+gap*2))/2;for(let i=0;i<3;i++)versionCard(i,X0+i*(W+gap),42,W,H);
   txt(padOn?'◀ ▶ CHOOSE     ✕ PLAY':'← → CHOOSE     ENTER PLAY',VW/2,VH-3,'#9a90a8','center',3.6);
   if(fadeA>0)R(0,0,VW,VH,`rgba(0,0,0,${fadeA})`);return}
- if(state=='remastered'){const cb=RMraf;RMraf=null;if(cb){try{cb(RMclock)}catch(e){console.error(e,e.stack);if(!RMraf)RMraf=cb}}
+ if(state=='remastered'){const cb=RMraf;RMraf=null;if(cb){try{cb(RMclock);RMstat.frames++;if(RMstat.frames==1)RMmark('RUNNING')}catch(e){console.error(e,e.stack);RMstat.err=String(e&&e.message||e);if(!RMraf)RMraf=cb}}
   // its own picture is already on the canvas; add the way home
   g.setTransform(SC,0,0,SC,0,0);const hint=RMhold>0?'KEEP HOLDING TO CHANGE VERSION':RMin<360?(padOn?'HOLD OPTIONS TO CHANGE VERSION':'HOLD ESC TO CHANGE VERSION'):'';
   if(hint){g.save();g.globalAlpha=RMhold>0?1:Math.min(1,(360-RMin)/60);R(VW-122,VH-11,120,9,'rgba(0,0,0,.6)');txt(hint,VW-62,VH-4.5,'#d8c8c0','center',3.4);
    if(RMhold>0)R(VW-122,VH-2.5,120*RMhold/90,1,'#ffd27a');g.restore()}
+  // if it has not drawn, say so and why, instead of a black screen
+  if((RMin>90&&RMstat.frames<2)||(RMstat.err&&RMstat.frames<30)){g.save();g.globalAlpha=1;R(10,VH/2-26,VW-20,52,'rgba(10,4,14,.92)');R(10,VH/2-26,VW-20,.7,'#ffd27a');
+   serif(RMstat.err?'REMASTERED HIT A PROBLEM':'REMASTERED IS NOT DRAWING',VW/2,VH/2-12,9,'#ff9aa8');
+   txt('STEP: '+RMstat.stage+'   ·   FRAMES '+RMstat.frames+'   ·   WAITED '+Math.floor(RMin/60)+'S',VW/2,VH/2,'#e8dcc4','center',3.6);
+   if(RMstat.err)txt(RMstat.err.toUpperCase().slice(0,90),VW/2,VH/2+9,'#ffd27a','center',3.4);
+   txt('PLEASE TAKE A PHOTO  ·  HOLD OPTIONS TO GO BACK',VW/2,VH/2+19,'#a89cb8','center',3.4);g.restore()}
   if(fadeA>0&&fadeCb)R(0,0,VW,VH,`rgba(0,0,0,${fadeA})`);return}
  _rn()}}
 // the title menu: CHANGE VERSION
@@ -7470,6 +7477,68 @@ MENUDESC.edit='Paint your own level tile by tile, then play it';
 {const _lc=loadChapter;loadChapter=function(i,keep){_lc(i,keep);if(CD.edit)CS.shard=true}}
 {const _pi=pauseInput;pauseInput=function(k){if(CD&&CD.edit&&PTABS[pTab]=='GAME'&&pSel==4&&(k.okP||k.jumpP)&&pT>3){sfx('select');state='trans';edBack('');return}_pi(k)}}
 {const _dp=drawPause;drawPause=function(){if(!(CD&&CD.edit))return _dp();const o=GAMEITEMS[4][0];GAMEITEMS[4][0]='BACK TO THE EDITOR';try{_dp()}finally{GAMEITEMS[4][0]=o}}}
+
+// ===== feel: controller rumble, more sound effects, and the sound of each land =====
+// Rumble: every sound that means something physical (a hit taken, a slam, a landing, a guardian falling)
+// also shakes the controller. In co-op, a hit you take shakes only your controller. Settings > CONTROLLER RUMBLE.
+// Sounds: spikes and splashes, chests, arena waves starting and cleared, Infinite Arcade stretches and lives,
+// new bests, the level builder. Ambience: each land has its own quiet soundscape (wind, drips, embers, frogs,
+// far bells, hum). Settings > AMBIENT SOUND.
+if(OPT.rumble===undefined)OPT.rumble=1;if(OPT.amb===undefined)OPT.amb=6;
+const RBUSY=[0,0,0,0],RLAST=[0,0,0,0];
+function rumble(pad,strong,weak,ms){if(OPT.rumble===0)return;let list=[];try{list=[...(navigator.getGamepads?navigator.getGamepads():[])]}catch(e){}
+ const now=performance.now(),targets=pad>=0?[list[pad]]:list;
+ for(const p of targets){if(!p||!p.vibrationActuator)continue;const i=p.index,pow=strong+weak;
+  if(now<RBUSY[i]&&pow<=RLAST[i])continue;RBUSY[i]=now+ms;RLAST[i]=pow;
+  try{p.vibrationActuator.playEffect('dual-rumble',{startDelay:0,duration:ms,strongMagnitude:Math.min(1,strong),weakMagnitude:Math.min(1,weak)})}catch(e){}}}
+// whose controller: in co-op the player being updated, otherwise all of them
+function rumblePad(){try{if(typeof CUR!='undefined'&&CUR&&CUR.dev&&CUR.dev.t=='pad')return CUR.dev.i}catch(e){}return -1}
+const RUMBLE_OF={hurt:[.75,.9,230,1],death:[1,1,650,1],land:[0,.22,55,1],dash:[0,.18,55,1],walljump:[0,.2,50,1],djump:[0,.15,45,1],
+ hit:[.15,.35,60,1],hitBoss:[.35,.55,90,1],kill:[.3,.5,90,1],parry:[.5,.75,130,1],clang:[.35,.45,80,1],bolt:[0,.25,60,1],possess:[.3,.35,160,1],heal:[0,.3,200,1],
+ slam:[.6,.55,200,0],slamBig:[1,.8,380,0],bossDown:[1,1,1000,0],roar:[.55,.35,520,0],crumble:[.45,.35,240,0],gate:[.35,.25,280,0],pillar:[.5,.45,200,0],
+ shard:[.3,.55,320,1],shrine:[.1,.3,160,1],open:[.2,.35,140,1],charge:[.2,.4,220,1],summon:[.25,.2,200,0],chain:[.3,.2,160,0],
+ spikes:[.6,.7,200,1],splash:[.3,.5,180,1],chest:[.25,.45,200,1],waveDrum:[.45,.3,200,0],arcadeNext:[.2,.4,260,0],lifeLost:[.8,.6,400,1]};
+// new sounds, made the same way as the old ones
+function newSfx(n){const t=AC.currentTime;
+ switch(n){
+ case 'spikes':noise(.12,.22,'highpass',2500,6000);sweep('square',220,90,.18,.12,0,1800);return true;
+ case 'splash':noise(.45,.22,'lowpass',2400,300,0,1,.4);sweep('sine',600,180,.3,.06);return true;
+ case 'chest':[0,4,7,12].forEach((x,i)=>sweep('triangle',mtof(67+x),mtof(67+x),.35,.07,i*.06));noise(.25,.06,'highpass',5000,9000,0,1,.5);sweep('sawtooth',140,90,.15,.06,0,800);return true;
+ case 'waveDrum':sweep('sine',120,45,.5,.32);noise(.25,.18,'lowpass',900,120);sweep('sine',120,45,.5,.22,.18);return true;
+ case 'waveClear':[0,7,12].forEach((x,i)=>sweep('triangle',mtof(64+x),mtof(64+x),.6,.07,i*.09));return true;
+ case 'arcadeNext':noise(.6,.08,'bandpass',400,5000,0,3,.4);[0,5,9].forEach((x,i)=>sweep('sine',mtof(72+x),mtof(72+x),.5,.06,.2+i*.06));return true;
+ case 'lifeLost':[0,-3,-7].forEach((x,i)=>sweep('square',mtof(64+x),mtof(63+x),.25,.07,i*.16,1600));return true;
+ case 'fanfare':[[0,0],[4,.12],[7,.24],[12,.36],[7,.52],[12,.64]].forEach(([x,d])=>sweep('square',mtof(67+x),mtof(67+x),.22,.07,d,2200));sweep('sine',mtof(43),mtof(43),1.2,.12,.36);return true;
+ case 'edPlace':sweep('square',660,660,.04,.05,0,3000);return true;
+ case 'edErase':sweep('square',330,220,.05,.05,0,2000);return true}
+ return false}
+{const _s=sfx;sfx=function(n){
+ if(AC&&AC.state=='running'&&newSfx(n)){}else _s(n);
+ const r=RUMBLE_OF[n];if(r)rumble(r[3]?rumblePad():-1,r[0],r[1],r[2])}}
+// big shakes without a sound of their own still rumble
+{const _as=addShake;addShake=function(n){_as(n);if(n>=12)rumble(-1,Math.min(1,n/40),Math.min(1,n/28),Math.min(600,n*9))}}
+// ---- where the new sounds come from ----
+{const _hh=hazardHit;hazardHit=function(e){const c=tileP(e.x,e.y+e.hh+2),c2=tileP(e.x,e.y);sfx(c=='~'||c2=='~'?'splash':'spikes');_hh(e)}}
+{const _oc=openChest;openChest=function(c){sfx('chest');_oc(c)}}
+{const _au=arenaUpdate;arenaUpdate=function(){const a=arena,w=a?a.wave:null;_au();if(a&&!a.boss&&a.wave!==w&&a.wave>=0&&a.wave<(a.waves?a.waves.length:0))sfx('waveDrum')}}
+{const _fa=finishArena;finishArena=function(a){const wave=a&&!a.boss;_fa(a);if(wave)sfx('waveClear')}}
+{const _an=arcNext;arcNext=function(){sfx('arcadeNext');_an()}}
+{let lives=null;const _up=update;update=function(k){_up(k);if(typeof ARCS!='undefined'&&ARCS&&!ARCS.over){if(lives!=null&&ARCS.lives<lives)sfx('lifeLost');lives=ARCS.lives}else lives=null}}
+{const _sb=setBest;setBest=function(k,v,better){const nb=_sb(k,v,better);if(nb)setTimeout(()=>sfx('fanfare'),700);return nb}}
+if(typeof edSet=='function'){const _es=edSet;edSet=function(L,x,y,c){if(state=='edit'&&typeof EDV!='undefined'&&!EDV.menu&&L===ED&&L.rows[y]&&L.rows[y][x]!==c)sfx(c=='.'?'edErase':'edPlace');_es(L,x,y,c)}}
+// ---- the sound of each land ----
+const AMB={crypt:['drip','hum'],stair:['wind','wind'],bell:['drip','bells','water'],mines:['drip','embers'],foundry:['embers','hum'],marsh:['frogs','water'],
+ choir:['bells','hum'],frost:['wind','wind'],library:['drip','hum'],spire:['wind','hum'],shore:['water','wind'],names:['frogs','wind'],lastdoor:['hum','wind']};
+function ambTick(){if(!AC||AC.state!='running'||state!='play'||!TH||OPT.amb===0||(typeof ARCS!='undefined'&&ARCS&&ARCS.over))return;const a=OPT.amb/6,kinds=AMB[CD.theme]||[],r=Math.random;
+ for(const k of kinds){
+  if(k=='wind'&&r()<1/240)noise(3.6,.03*a,'bandpass',250+r()*300,600+r()*700,0,.8,.5);
+  if(k=='drip'&&r()<1/100){const f=1500+r()*1200;sweep('sine',f,f*.55,.1,.025*a,0);}
+  if(k=='embers'&&r()<1/25)noise(.03,.025*a,'highpass',3000,6500);
+  if(k=='frogs'&&r()<1/70){const f=380+r()*120;sweep('square',f,f*.85,.05,.01*a,0,1400);sweep('square',f,f*.85,.05,.01*a,.09,1400)}
+  if(k=='bells'&&r()<1/420){const m=[45,48,52][Math.floor(r()*3)];sweep('sine',mtof(m),mtof(m),3,.022*a);sweep('sine',mtof(m+12),mtof(m+12),2.2,.01*a)}
+  if(k=='hum'&&r()<1/200)sweep('sine',55,55,3.4,.016*a);
+  if(k=='water'&&r()<1/150)noise(1.6,.02*a,'lowpass',500,250,0,1,.3)}}
+{const _up=update;update=function(k){_up(k);ambTick()}}
 
 // ===== input, game flow, saving, main loop =====
 let state='title',sub='press',menuSel=0,fadeA=1,fadeTo=0,fadeCb=null,endT=0;

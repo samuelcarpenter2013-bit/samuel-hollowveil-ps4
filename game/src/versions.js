@@ -11,7 +11,8 @@ let VS={sel:2,t:0,go:null,booted:false};
 try{const v=localStorage.getItem('hollowveil-version');const i=VERSIONS.findIndex(q=>q.id==v);if(i>=0)VS.sel=i}catch(e){}
 function versionsOpen(){state='versions';VS.t=0;VS.go=null;fadeA=1;fadeTo=0;songName='';if(AC)playSong('title')}
 // ---------- Remastered v1.3, running inside ----------
-let RM=null,RMraf=null,RMclock=0,RMhold=0,RMin=0;
+let RM=null,RMraf=null,RMclock=0,RMhold=0,RMin=0,RMstat={frames:0,err:'',stage:''};
+const RMmark=s=>{RMstat.stage=s;try{if(typeof N!='undefined'&&N.mark)N.mark('REMASTERED: '+s)}catch(e){}};
 function rmStorage(){// its own saves, in its own private Storage (it patches Storage.prototype for its save files, so it gets its own)
  const P='rm:',get=k=>rawGet(k),set=(k,v)=>rawSet(k,v),del=k=>rawDel(k);
  // the first time, progress is carried over from the shared save (chapters it doesn't have become its last main chapter)
@@ -34,12 +35,12 @@ function rmStart(){
   const win={AudioContext:function(){return proxyAC()},webkitAudioContext:null};
   const doc={getElementById:id=>document.getElementById(id),createElement:t=>document.createElement(t)};
   const ael=(type,fn)=>{(L[type]=L[type]||[]).push(fn)};
-  try{const st=rmStorage();REMASTER_BOOT(doc,win,ael,cb=>{RMraf=cb},st.ls,st.Storage,SC)}catch(e){console.error(e);RM=null;say('THE REMASTER WOULD NOT WAKE',120);return}}
- if(RM.bus)RM.bus.gain.setValueAtTime(1,AC.currentTime);
+  RMmark('STARTING');try{const st=rmStorage();RMmark('LOADING');REMASTER_BOOT(doc,win,ael,cb=>{RMraf=cb},st.ls,st.Storage,SC);RMmark(RMraf?'LOADED':'LOADED, NO FRAME BOOKED')}catch(e){console.error(e,e&&e.stack);RMstat.err=String(e&&e.message||e);RMmark('FAILED TO LOAD');RM=null}}
+ if(RM&&RM.bus)RM.bus.gain.setValueAtTime(1,AC.currentTime);
  if(AC&&songGain)songGain.gain.setTargetAtTime(0,AC.currentTime,.3);songName='';
  state='remastered';RMhold=0;RMin=0;
  // the remaster starts on its own title; let it think a key was pressed so its sound starts
- rmSend('keydown',{code:'',key:'',repeat:false,preventDefault(){}});rmSend('keyup',{code:'',key:'',preventDefault(){}})}
+ if(!RM)return;rmSend('keydown',{code:'',key:'',repeat:false,preventDefault(){}});rmSend('keyup',{code:'',key:'',preventDefault(){}})}
 function rmSend(type,e){if(RM&&RM.L[type])for(const fn of RM.L[type]){try{fn(e)}catch(x){console.error(x)}}}
 function rmExit(){if(RM&&RM.bus)RM.bus.gain.setTargetAtTime(0,AC.currentTime,.05);rmSend('blur',{});versionsOpen()}
 for(const t of ['keydown','keyup','pointerdown','blur'])addEventListener(t,e=>{if(state=='remastered')rmSend(t,e)});
@@ -77,11 +78,17 @@ function versionCard(i,X,Y,W,H){const v=VERSIONS[i],on=i==VS.sel,t=tick;
   const W=86,H=124,gap=12,X0=(VW-(W*3+gap*2))/2;for(let i=0;i<3;i++)versionCard(i,X0+i*(W+gap),42,W,H);
   txt(padOn?'◀ ▶ CHOOSE     ✕ PLAY':'← → CHOOSE     ENTER PLAY',VW/2,VH-3,'#9a90a8','center',3.6);
   if(fadeA>0)R(0,0,VW,VH,`rgba(0,0,0,${fadeA})`);return}
- if(state=='remastered'){const cb=RMraf;RMraf=null;if(cb){try{cb(RMclock)}catch(e){console.error(e,e.stack);if(!RMraf)RMraf=cb}}
+ if(state=='remastered'){const cb=RMraf;RMraf=null;if(cb){try{cb(RMclock);RMstat.frames++;if(RMstat.frames==1)RMmark('RUNNING')}catch(e){console.error(e,e.stack);RMstat.err=String(e&&e.message||e);if(!RMraf)RMraf=cb}}
   // its own picture is already on the canvas; add the way home
   g.setTransform(SC,0,0,SC,0,0);const hint=RMhold>0?'KEEP HOLDING TO CHANGE VERSION':RMin<360?(padOn?'HOLD OPTIONS TO CHANGE VERSION':'HOLD ESC TO CHANGE VERSION'):'';
   if(hint){g.save();g.globalAlpha=RMhold>0?1:Math.min(1,(360-RMin)/60);R(VW-122,VH-11,120,9,'rgba(0,0,0,.6)');txt(hint,VW-62,VH-4.5,'#d8c8c0','center',3.4);
    if(RMhold>0)R(VW-122,VH-2.5,120*RMhold/90,1,'#ffd27a');g.restore()}
+  // if it has not drawn, say so and why, instead of a black screen
+  if((RMin>90&&RMstat.frames<2)||(RMstat.err&&RMstat.frames<30)){g.save();g.globalAlpha=1;R(10,VH/2-26,VW-20,52,'rgba(10,4,14,.92)');R(10,VH/2-26,VW-20,.7,'#ffd27a');
+   serif(RMstat.err?'REMASTERED HIT A PROBLEM':'REMASTERED IS NOT DRAWING',VW/2,VH/2-12,9,'#ff9aa8');
+   txt('STEP: '+RMstat.stage+'   ·   FRAMES '+RMstat.frames+'   ·   WAITED '+Math.floor(RMin/60)+'S',VW/2,VH/2,'#e8dcc4','center',3.6);
+   if(RMstat.err)txt(RMstat.err.toUpperCase().slice(0,90),VW/2,VH/2+9,'#ffd27a','center',3.4);
+   txt('PLEASE TAKE A PHOTO  ·  HOLD OPTIONS TO GO BACK',VW/2,VH/2+19,'#a89cb8','center',3.4);g.restore()}
   if(fadeA>0&&fadeCb)R(0,0,VW,VH,`rgba(0,0,0,${fadeA})`);return}
  _rn()}}
 // the title menu: CHANGE VERSION

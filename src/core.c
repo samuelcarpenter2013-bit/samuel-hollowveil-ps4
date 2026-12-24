@@ -29,6 +29,15 @@ static char* read_file(const char* path, size_t* len) {
 volatile const char* hvr_stage = "START";
 volatile unsigned hvr_beat;
 char hvr_jsmark[96];
+static JSValue n_rumble(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst* argv) {
+    int pad = 0, ms = 100; double s = 0, w = 0;
+    if(argc > 0) JS_ToInt32(ctx, &pad, argv[0]);
+    if(argc > 1) JS_ToFloat64(ctx, &s, argv[1]);
+    if(argc > 2) JS_ToFloat64(ctx, &w, argv[2]);
+    if(argc > 3) JS_ToInt32(ctx, &ms, argv[3]);
+    plat_rumble(pad, (float)s, (float)w, ms);
+    return JS_UNDEFINED;
+}
 static JSValue n_mark(JSContext* ctx, JSValueConst this_val, int argc, JSValueConst* argv) {
     const char* m = argc ? JS_ToCString(ctx, argv[0]) : NULL;
     if(m) { size_t i = 0; for(; m[i] && i < sizeof hvr_jsmark - 1; i++) hvr_jsmark[i] = m[i]; hvr_jsmark[i] = 0; JS_FreeCString(ctx, m); }
@@ -109,6 +118,7 @@ static JSValue n_stats(JSContext* ctx, JSValueConst t, int argc, JSValueConst* a
     JS_SetPropertyStr(ctx, o, "audioNodes", JS_NewInt32(ctx, hvr_audio_node_count()));
     JSMemoryUsage mu; JS_ComputeMemoryUsage(JS_GetRuntime(ctx), &mu);
     JS_SetPropertyStr(ctx, o, "jsMem", JS_NewInt64(ctx, mu.memory_used_size));
+    { extern int hvr_rumbles __attribute__((weak)); if(&hvr_rumbles) JS_SetPropertyStr(ctx, o, "rumbles", JS_NewInt32(ctx, hvr_rumbles)); }
     return o;
 }
 static JSValue n_clock(JSContext* ctx, JSValueConst t, int argc, JSValueConst* argv) { return JS_NewFloat64(ctx, plat_real_ms()); }
@@ -201,6 +211,7 @@ int hvr_run(const HvrConfig* cfg) {
     JS_SetPropertyStr(ctx, N, "stats", JS_NewCFunction(ctx, n_stats, "stats", 0));
     JS_SetPropertyStr(ctx, N, "clock", JS_NewCFunction(ctx, n_clock, "clock", 0));
     JS_SetPropertyStr(ctx, N, "mark", JS_NewCFunction(ctx, n_mark, "mark", 1));
+    JS_SetPropertyStr(ctx, N, "rumble", JS_NewCFunction(ctx, n_rumble, "rumble", 4));
     /* pad state shared with JS without copying */
     JSValue pab = JS_NewArrayBuffer(ctx, (uint8_t*)pad_buf, sizeof pad_buf, NULL, NULL, 0);
     JSValue targs[3] = { pab, JS_NewInt32(ctx, 0), JS_NewInt32(ctx, HVR_PADS * HVR_PAD_STRIDE) };
