@@ -21,3 +21,12 @@ Branch `wip-editor-and-story`. `main` is unchanged and still has the last PS4 fi
 - **IV·B and V·B**: the bot stalls in the closing arena (x≈103–115). This is probably bot steering, but it hasn't been confirmed.
 - The level editor and the multiplayer mod menu haven't been exercised by a test yet.
 - Nothing on this branch has been run on a PS4. The splash-screen fix on `main` (commit `e0994f9`) is also still unconfirmed on hardware.
+
+## Expansion (Dec 2026)
+- `game/src/opening.js`: anime opening (168 bpm theme, ~23 s). Plays once on first boot, skippable, replay from EXTRAS → WATCH THE OPENING.
+- `game/src/beyond.js`:
+  - Five new foes (map letters k y n q z): Ash Knight, Veil Stalker, Bombardier, Iron Sentinel, Grave Hound. Built on existing bodies via `VARS`, tinted with `spr(...,'#rrggbb')`.
+  - Three new guardians: `bell`, `shepherd`, `doorkeeper`. `BK[id].ai` picks the base AI, `tint`, `p2msg`, `song`.
+  - Post-game arc "Beyond the Door", chapters VII–IX (`POST0`). Unlocked by the first ending (`CX.beyond`). Chapter IX ends with a second ending.
+  - Modes: Boss Rush (`RUSH_CH`, best time) and Endless Survival (`SURV_CH`, best wave). Best scores are in localStorage `hollowveil-best`. Modes grant no unlocks.
+  - EXTRAS title submenu.

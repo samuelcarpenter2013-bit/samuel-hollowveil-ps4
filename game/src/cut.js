@@ -67,11 +67,12 @@ function introCut(){return CH==0&&!CD.bonus?cutAwaken():cutArrive()}
 // a guardian's entrance
 function cutBoss(b){const y0=b.y,x=b.x;let f=[];
  const look={d:1,f:C=>{C.cam=[x,y0];C.camK=.06;C.hide=false}};
- if(b.id=='warden')f=[look,{d:1,f:()=>{b.y=y0-170}},
+ const ai=b.k.ai||b.id;
+ if(ai=='warden')f=[look,{d:1,f:()=>{b.y=y0-170}},
   {d:46,f:(C,t)=>{if(t%10==0)sfx('chain')}},
   {d:20,f:(C,t,k)=>{b.y=y0-170+170*k*k;if(t==19){b.y=y0;slamFx(x,y0+b.hh,true);shake=24;C.flash=4}}},
   {d:44,f:(C,t)=>{if(t==10){sfx('roar');C.flash=6;burst(x,y0-10,'#ffd27a',26,2.4,30,0,true)}}}];
- else if(b.id=='colossus')f=[look,{d:1,f:()=>{b.y=y0+60;b.ghost=.9}},
+ else if(ai=='colossus')f=[look,{d:1,f:()=>{b.y=y0+60;b.ghost=.9}},
   {d:80,f:(C,t,k)=>{b.y=y0+60-60*ease(k);b.ghost=.9*(1-k);shake=Math.max(shake,4);if(t%6==0)burst(x+(rnd(t)-.5)*60,y0+b.hh-4,'#ff8a3a',8,2.4,30,.08,true);if(t%20==0)sfx('crumble')}},
   {d:40,f:(C,t)=>{b.ghost=0;if(t==4){sfx('roar');C.flash=6;shake=20}}}];
  else f=[look,{d:1,f:()=>{b.y=y0-120;b.ghost=1}},

@@ -2,7 +2,7 @@
 const BK={warden:{spr:'warden',hp:64,hw:15,hh:27,name:'THE WARDEN',p2:.35},colossus:{spr:'colossus',hp:150,hw:22,hh:35,name:'THE CROWNFORGED',p2:.5},corvin:{spr:'corvin',hp:180,hw:9,hh:20,name:'REGENT CORVIN',p2:.5,fly:1}};
 function spawnBoss(id,x,feetY){const k=BK[id];boss={id,k,x,y:feetY-k.hh-.5,hw:k.hw,hh:k.hh,face:-1,hp:k.hp,max:k.hp,st:'idle',at:0,flash:0,phase:1,dead:false,intro:true,vx:0,vy:0,on:false,ghost:0,walk:0,ground:feetY,name:k.name};return boss}
 function bossPhaseCheck(){const b=boss;if(b.phase==1&&b.hp<=b.max*b.k.p2){b.phase=2;b.st='roar';b.at=0;addShake(24);sfx('roar');
- if(b.id=='corvin'){b.st='trans';talk(arena.p2talk,()=>{state='play';card(arena.p2card[0],arena.p2card[1]);b.st='idle';b.at=0})}else say(b.id=='warden'?'THE WARDEN RAGES':'THE MOLTEN CORE SPLITS OPEN',100)}}
+ if(b.id=='corvin'){b.st='trans';talk(arena.p2talk,()=>{state='play';card(arena.p2card[0],arena.p2card[1]);b.st='idle';b.at=0})}else say(b.k.p2msg||(b.id=='warden'?'THE WARDEN RAGES':'THE MOLTEN CORE SPLITS OPEN'),100)}}
 function bossDefeat(){const b=boss;b.dead=true;b.hp=0;b.st='dead';b.at=0;hitStop(30);addShake(30);sfx('bossDown');burst(b.x,b.y,'#ffffff',40,3,50,.02,true);for(const s of shots)if(!s.me)s.dead=true;for(const f of foes)if(f!==host)killFoe(f)}
 function bossTarget(){return foeTarget()||body()}
 function bossUpdate(b){b.at++;if(b.flash)b.flash--;const tg=bossTarget(),dx=tg.x-b.x,adx=Math.abs(dx),fast=b.phase==2?.92:1.25;
@@ -12,7 +12,7 @@ function bossUpdate(b){b.at++;if(b.flash)b.flash--;const tg=bossTarget(),dx=tg.x
  if(b.intro)return;
  const hitT=(x,y,w,h,d)=>{const t=foeTarget();if(t&&inRect(t,x,y,w,h)){if(t===me)hurtMe(d,b.x);else hurtFoe(t,d,b.x)}};
  if(b.st!='stag'&&!b.ghost){const t=foeTarget();if(t&&overlap(b,t)&&!(b.id=='corvin'&&b.st=='trans')){if(t===me)hurtMe(1,b.x);else hurtFoe(t,1,b.x)}}
- if(b.id=='warden')wardenAI(b,tg,dx,adx,fast,hitT);else if(b.id=='colossus')colossusAI(b,tg,dx,adx,fast,hitT);else corvinAI(b,tg,dx,adx,fast,hitT)}
+ const ai=b.k.ai||b.id;if(ai=='warden')wardenAI(b,tg,dx,adx,fast,hitT);else if(ai=='colossus')colossusAI(b,tg,dx,adx,fast,hitT);else corvinAI(b,tg,dx,adx,fast,hitT)}
 function wardenAI(b,tg,dx,adx,fast,hitT){
  switch(b.st){
  case 'roar':if(b.at>50){b.st='idle';b.at=0}break;

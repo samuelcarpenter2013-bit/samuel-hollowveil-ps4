@@ -154,22 +154,22 @@ function foePose(f){const k=f.kind,mv=f.walk>0&&Math.abs((f.vx||0))+1>0;
 function drawFoe(f){const [pose,i]=foePose(f),a=f.spawnT?1-f.spawnT/30:1;let rot=0;if(f.stun)rot=1.25*-f.face;
  if(f.kind=='w')glow(f.x,f.y,30,'#7ff6ff',.55);
  if(f.st=='wind'&&f!==host&&tick%6<3)glow(f.x+f.face*6,f.y-4,14,'#ff6a6a',.7);
- drawSpr(f.k.spr,pose,i,f.x,f.y+f.hh,f.face,{a,rot,mode:f.flash%4>1?'flash':''});
+ drawSpr(f.k.spr,pose,i,f.x,f.y+f.hh,f.face,{a,rot,mode:f.flash%4>1?'flash':(f.k.tint||''),sx:f.k.scale||1,sy:f.k.scale||1});
  if(f===host){R(f.x-2,f.y-f.hh-8+Math.sin(tick/8),4,3,exposed?'#ff6060':'#7ff6ff');if(tick%8==0)parts.push({x:f.x+(rnd(tick)-.5)*10,y:f.y+f.hh-2,vx:0,vy:-.4,g:0,t:24,m:24,c:'#8b4fe0',glow:true,s:1})}
  else if(f.stun)txt('z',f.x+5+Math.sin(tick/10)*2,f.y-f.hh-4-(tick%40)/10,'#c9a0ff','center',5);
  else if(f.st=='notice'||(f.alert>230&&f.st=='chase'&&f.at<20))txt('!',f.x,f.y-f.hh-6-Math.abs(Math.sin(tick/6))*2,'#ff5050','center',8);
  if(f.kind=='b'&&f.st=='wind'&&f!==host){g.strokeStyle=`rgba(255,90,90,${.15+f.at/90})`;g.lineWidth=.5;g.beginPath();g.moveTo(f.x,f.y-3);g.lineTo(f.x+Math.cos(f.aim)*140,f.y-3+Math.sin(f.aim)*140);g.stroke()}}
-function bossPose(b){if(b.dead)return b.id=='warden'?['kneel',0]:b.id=='colossus'?['fall',0]:['kneel',0];
+function bossPose(b){if(b.dead)return (b.k.ai||b.id)=='warden'?['kneel',0]:(b.k.ai||b.id)=='colossus'?['fall',0]:['kneel',0];
  const st=b.st;
- if(b.id=='warden'){if(b.flash>6&&['idle','rec'].includes(st))return ['hurt',0];return {swW:['swW',0],sw:['sw',0],crouch:['crouch',0],air:['air',0],slam:['slam',0],thW:['thW',0],roar:['thW',0]}[st]||(b.walk?['walk',(b.walk>>3)%6]:['idle',(tick>>4)%4])}
- if(b.id=='colossus'){if(b.flash>6&&['idle','rec'].includes(st))return ['hurt',0];return {slW:['slW',0],sl:['sl',0],spew:['spew',(b.at>>3)&1],chW:['chW',0],ch:['ch',(b.at>>3)&1],stag:['hurt',0],roar:['spew',1]}[st]||(b.walk?['walk',(b.walk>>3)%4]:['idle',(tick>>4)%4])}
+ if((b.k.ai||b.id)=='warden'){if(b.flash>6&&['idle','rec'].includes(st))return ['hurt',0];return {swW:['swW',0],sw:['sw',0],crouch:['crouch',0],air:['air',0],slam:['slam',0],thW:['thW',0],roar:['thW',0]}[st]||(b.walk?['walk',(b.walk>>3)%6]:['idle',(tick>>4)%4])}
+ if((b.k.ai||b.id)=='colossus'){if(b.flash>6&&['idle','rec'].includes(st))return ['hurt',0];return {slW:['slW',0],sl:['sl',0],spew:['spew',(b.at>>3)&1],chW:['chW',0],ch:['ch',(b.at>>3)&1],stag:['hurt',0],roar:['spew',1]}[st]||(b.walk?['walk',(b.walk>>3)%4]:['idle',(tick>>4)%4])}
  const p2=b.phase==2;if(b.flash>6&&['idle','rec'].includes(st))return [p2?'p2':'hurt',0];
  return {fan:['cast',0],rain:[p2?'p2cast':'big',0],homing:['p2cast',0],summon:[p2?'p2cast':'big',0],dashW:['dashW',0],dash:['dash',0],trans:['hurt',0]}[st]||[p2?'p2':'idle',(tick>>4)%4]}
 function drawBoss(b){const [pose,i]=bossPose(b);const a=b.ghost?1-b.ghost:1;
  if(b.id=='colossus')glow(b.x,b.y,70,'#ff6a20',.45);if(b.id=='corvin')glow(b.x,b.y-6,46,b.phase==2?'#b040ff':'#ff3a5a',.45);
  if((b.st=='swW'||b.st=='slW'||b.st=='chW'||b.st=='dashW'||b.st=='crouch'||b.st=='thW')&&tick%8<4)glow(b.x,b.y-b.hh*.3,40,'#ff5050',.5);
  if(b.st=='dashW'){g.strokeStyle='rgba(255,70,90,.35)';g.lineWidth=b.hh*1.6;g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.x+b.face*400,b.y);g.stroke()}
- drawSpr(b.k.spr,pose,i,b.x,b.y+b.hh,b.face,{a,mode:b.flash%4>1?'flash':''})}
+ drawSpr(b.k.spr,pose,i,b.x,b.y+b.hh,b.face,{a,mode:b.flash%4>1?'flash':(b.k.tint||'')})}
 
 // ---------------- effects, projectiles, particles ----------------
 function drawShots(){for(const s of shots){

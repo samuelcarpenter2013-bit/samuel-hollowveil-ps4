@@ -53,7 +53,7 @@ function step(k){tick++;
  if(state=='trans'){partsUpdate();return}
  if(state=='play'){if((k.pauseP||k.mapP)&&!deadT){wheelOpen=false;openPause(0);return}const k2=xStep(k);if(state!='play')return;if(k2){tick--;update(k2);revealTick()}
   songCalm=state=='story';songHot=foes.some(f=>f.alert>0&&f!==host)||!!(arena&&!arena.boss);
-  if(boss&&!boss.intro&&!boss.dead)playSong(boss.id=='corvin'?'final':'boss');else if(boss&&boss.dead&&boss.id=='corvin')playSong('ending');else if(!boss)playSong(CD.music);
+  if(boss&&!boss.intro&&!boss.dead)playSong(boss.k.song||(boss.id=='corvin'?'final':'boss'));else if(boss&&boss.dead&&boss.id=='corvin')playSong('ending');else if(!boss)playSong(CD.music);
   if(boss&&boss.dead&&arena&&arena.final&&state=='play'&&boss.at>90){}}}
 // after the final outro
 const _finish=finishArena;finishArena=function(a){if(a.final){state='end';endT=0;playSong('ending');save();try{const s=loadSave();s.top=MAINN-1;localStorage.setItem('hollowveil-r',JSON.stringify(s))}catch(e){}return}_finish(a)};
