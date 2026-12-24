@@ -23,7 +23,8 @@ const ISLES=[
 const ISLE_AT={home:[22,290],arcade:[62,58],rush:[318,46],surv:[604,36],builder:[206,300],wild0:[86,352],wild1:[128,398],wild2:[296,372],wild3:[478,302],wild4:[574,372],wild5:[408,414],beyond:[540,424]};
 ISLES.forEach((I,i)=>{[I.x,I.y]=ISLE_AT[I.k];
  let best=0,bd=1e9;for(let s=0;s<=WN.length-1;s+=.01){const [px,py]=posS(s),d=Math.hypot(px-I.x,py-I.y);if(d<bd){bd=d;best=s}}
- const st={s:Math.min(WN.length-1-.001,best+.0007*i+.0003),sp:[I.x,I.y-6],x:I};if(I.b!=null)st.b=I.b;STOPS.push(st)});
+ // only the Home Island is a stop on the road; the others are scenery now (their modes are in the title menu's EXTRAS)
+ if(I.k!='home')return;const st={s:Math.min(WN.length-1-.001,best+.0007*i+.0003),sp:[I.x,I.y-6],x:I};STOPS.push(st)});
 STOPS.sort((a,b)=>a.s-b.s);
 // ---- painting the islands, once, into the map ----
 function isleLand(x,I,dy=0){const r=I.rx||24;x.beginPath();for(const [ox,oy,a,b] of [[0,0,r,r*.42],[-r*.5,r*.08,r*.55,r*.36],[r*.55,-r*.04,r*.5,r*.34],[r*.1,-r*.18,r*.5,r*.3]]){x.moveTo(I.x+ox+a,I.y+oy+dy);x.ellipse(I.x+ox,I.y+oy+dy,a,b,0,0,7)}}

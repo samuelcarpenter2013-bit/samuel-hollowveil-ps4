@@ -111,7 +111,7 @@ function drawWheel(){const split=typeof splitOn=='function'&&splitOn(),rects=spl
  for(const P of MP()?PL:[CUR])if(P.ent)withP(P,()=>{if(wheelOpen)drawWheelAround(P,split?rects[PL.indexOf(P)]:null)})}
 function drawWheelAround(P,box){const mp=MP(),b=host||me,a=Math.min(1,(wheelT||6)/6),RX=42,RY=30;
  // the same full-size wheel for every player: around them on a shared screen, in the middle of their own view when split
- const cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW/WVW,RX+18,VW-RX-18),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH/WVH,RY+20,VH-RY-(mp&&PL.length>2?44:24)),low=box?box[1]+box[3]/2>VH/2:cy>VH/2-6;
+ const cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW*WZ/WVW,RX+18,VW-RX-18),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH*WZ/WVH,RY+20,VH-RY-(mp&&PL.length>2?44:24)),low=box?box[1]+box[3]/2>VH/2:cy>VH/2-6;
  g.globalAlpha=a;const bg=g.createRadialGradient(cx,cy,RY,cx,cy,RX+46);bg.addColorStop(0,'rgba(6,2,12,.62)');bg.addColorStop(1,'rgba(6,2,12,0)');g.fillStyle=bg;g.fillRect(cx-RX-50,cy-RX-50,RX*2+100,RX*2+100);
  const ring=(rx,ry)=>{g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,7);g.stroke()};
  g.strokeStyle='rgba(232,220,196,.2)';g.lineWidth=6;ring(RX,RY);g.strokeStyle=mp?PCOL[P.i]:'rgba(201,164,106,.55)';g.lineWidth=.6;ring(RX+4,RY+4);
@@ -249,7 +249,7 @@ function drawFormBadge(){const id=CX.form,F=FORMS[id];const bx=16,by=36;
  g.fillStyle='#0a0612';g.beginPath();g.arc(bx,by,7.5,0,7);g.fill();g.strokeStyle=F.col;g.lineWidth=.8;g.beginPath();g.arc(bx,by,6.5,0,7);g.stroke();sigil(id,bx,by,.7);
  txt(padOn?'L2':'TAB',bx,by+12,'#8a80a0','center',3.2)}
 function drawXHUD(){
- if(WAYPT&&WAYPT.ch==CH){const sx=(WAYPT.x-cam.x)*UVW/WVW,sy=(WAYPT.y-cam.y)*UVH/WVH,on=sx>8&&sx<VW-8&&sy>8&&sy<VH-8,dist=Math.round(Math.hypot(me.x-WAYPT.x,me.y-WAYPT.y)/T);
+ if(WAYPT&&WAYPT.ch==CH){const sx=(WAYPT.x-cam.x)*UVW*WZ/WVW,sy=(WAYPT.y-cam.y)*UVH*WZ/WVH,on=sx>8&&sx<VW-8&&sy>8&&sy<VH-8,dist=Math.round(Math.hypot(me.x-WAYPT.x,me.y-WAYPT.y)/T);
   if(on){const b=Math.sin(tick/8)*2;g.fillStyle='#ff4aa0';g.beginPath();g.moveTo(sx,sy-10+b);g.lineTo(sx+4,sy-15+b);g.lineTo(sx,sy-20+b);g.lineTo(sx-4,sy-15+b);g.fill();txt(dist+'M',sx,sy-23+b,'#ffd0e8','center',3.6)}
   else{const a=Math.atan2(sy-VH/2,sx-VW/2),ex=clamp(VW/2+Math.cos(a)*200,10,VW-10),ey=clamp(VH/2+Math.sin(a)*200,14,VH-14);g.save();g.translate(ex,ey);g.rotate(a);g.fillStyle='#ff4aa0';g.beginPath();g.moveTo(6,0);g.lineTo(-3,-4);g.lineTo(-1,0);g.lineTo(-3,4);g.fill();g.restore();txt(dist+'M',ex,ey+(ey>VH/2?-7:10),'#ffd0e8','center',3.6)}}
  drawWheel()}

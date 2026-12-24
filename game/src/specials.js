@@ -1,5 +1,5 @@
 // ===== special attacks: ○ (keyboard Q) when you are not wearing the Veil =====
-// Each form has its own big move. Costs 50 mana; while veiled, ○ still possesses as before.
+// Each form has its own big move. It uses one of three charges (shown by your health; one returns every 3 seconds), not mana; while veiled, ○ still possesses as before.
 const SPECIAL_COST=50;
 const SPNAME={vael:'ARCANE NOVA',ember:'GREAT FIREBALL',storm:'SKYFALL',grave:'SOUL REAPER',frost:'GLACIER LINE',blood:'CRIMSON MOON',void:'SINGULARITY',star:'METEOR SHOWER',crown:'KING\'S DECREE'};
 let SPX=[];
@@ -10,8 +10,8 @@ function spGround(x,y){for(let k=0;k<24;k++){const ty=Math.floor(y/T)+k;if(solid
 function nearestAhead(p,range){let best=null,bd=1e9;for(const f of foes){if(f===host)continue;const dx=(f.x-p.x)*p.face;if(dx>-10&&dx<range&&Math.abs(f.y-p.y)<90&&dx<bd){bd=dx;best=f}}
  if(boss&&!boss.dead&&!boss.intro){const dx=(boss.x-p.x)*p.face;if(dx>-10&&dx<range&&dx<bd)best=boss}return best}
 function castSpecial(){const p=me,id=CX.form,F=FORMS[id],col=F.col,base={hit:new Set(),t:0,col,face:p.face,id};
- if(p.spcd>0)return;if(p.mana<SPECIAL_COST){say('NOT ENOUGH MANA FOR '+SPNAME[id]+'  —  STRIKE FOES TO GATHER IT',100);sfx('deny');return}
- p.mana-=SPECIAL_COST;p.spcd=40;p.cast=14;endVeil();say(SPNAME[id],60);
+ if(p.spcd>0)return;if(p.spc==null)p.spc=3;if(p.spc<1){say('NO CHARGES LEFT  —  ONE RETURNS EVERY 3 SECONDS',90);sfx('deny');return}
+ p.spc--;p.spcd=40;p.cast=14;endVeil();say(SPNAME[id],60);
  const f=p.face,x=p.x,y=p.y;
  if(id=='vael'){SPX.push({...base,k:'nova',x,y,r:0});sfx('flare');addShake(6)}
  else if(id=='ember'){SPX.push({...base,k:'fireball',x:x+f*14,y:y-4,vx:f*3.6,r:11,life:90});sfx('bolt');p.vx-=f*2}

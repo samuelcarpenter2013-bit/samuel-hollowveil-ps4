@@ -25,7 +25,7 @@ function eraseSlot(n){for(const k of SLOTTED)rawDel(k+'@'+n)}
 // ===== shared helpers =====
 // UI is laid out on a 320x180 grid; the world is seen through a wider 480x270 window.
 // VW/VH name whichever space is being drawn or simulated right now.
-let VW=320,VH=180;const SC=6,T=16,UVW=320,UVH=180,WVW=480,WVH=270;
+let VW=320,VH=180,WZ=1;const SC=6,T=16,UVW=320,UVH=180,WVW=480,WVH=270;
 const CONSOLE=typeof navigator!='undefined'&&navigator.platform=='PS4';
 function worldMode(){VW=WVW;VH=WVH}function uiMode(){VW=UVW;VH=UVH}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,sgn=v=>v>0?1:v<0?-1:0;
@@ -404,15 +404,16 @@ function musicTick(){if(!AC||!songName||AC.state!='running')return;const S=SONGS
  while(songTime<AC.currentTime+.18){const st=songStep%S.len,sec=Math.floor(songStep/S.len)%4,bar=Math.floor(st/16)%S.chords.length,pos=st%16,[r,q]=S.chords[bar],cn=chordNotes(r,q),t=songTime,out=songGain,lastBar=st>=S.len-16;
   // section A: theme · B: counter-melody · A': theme with harmony · C: breakdown
   if(pos==0&&S.pad)for(const n of cn)INST.pad(n+12,t,sp*16,sec==3?1:.8,out);
-  if(sec==3){if(pos==0){INST.bass(r-12,t,sp*12,.8,out);INST.choir(r+12,t,sp*14,.55,out)}if(pos%4==0)INST[S.arp]([...cn,...cn.map(x=>x+12)][(pos/4+bar)%6]+12,t,sp*4,.35,out)}
+  if(S.calm&&pos==0)INST[S.arp](r-12,t,sp*16,.5,out);
+  if(sec==3&&!S.calm){if(pos==0){INST.bass(r-12,t,sp*12,.8,out);INST.choir(r+12,t,sp*14,.55,out)}if(pos%4==0)INST[S.arp]([...cn,...cn.map(x=>x+12)][(pos/4+bar)%6]+12,t,sp*4,.35,out)}
   else{
    if(S.bassPat.includes(pos))INST.bass(r-12+(S.bassPat.length>4&&pos%8==6?12:0),t,sp*(S.bassPat.length>4?1.8:6),.9,out);
    if(pos%S.arpEvery==0){const k=(pos/S.arpEvery)%S.arpPat.length,i=S.arpPat[k],ext=[...cn,...cn.map(x=>x+12)];INST[S.arp](ext[i%ext.length]+12,t,sp*S.arpEvery,sec==1?.38:.5,out)}
-   if(!songCalm){
+   if(!songCalm&&!S.calm){
     if(sec==1){if(pos%2==0&&(bar*3+pos)%14!=12){const ext=[...cn,...cn.map(x=>x+12),cn[0]+24];INST[S.cm||(S.mel=='bell'?'soft':'bell')](ext[CMPAT[(pos/2)%8]]+12,t,sp*2,.55,out)}}
     else for(const [s0,m,l] of S.notes)if(s0==st){INST[S.mel](m,t,sp*l,.75,out);if(S.mel2)INST[S.mel2](m-12,t,sp*l,.5,out);if(sec==2)INST[S.mel](harmony(m,cn),t,sp*l,.42,out)}}
    const D=songHot&&S.cdrums?S.cdrums:S.drums;if(D&&!songCalm){for(const k in D)if(D[k][pos]=='x')drum(k,t,.8,out);if(lastBar&&pos>=12)drum('t',t,.55+(pos-12)*.12,out)}}
-  if(st==0&&songStep>0&&!songCalm)drum('a',t,.25,out);
+  if(st==0&&songStep>0&&!songCalm&&!S.calm)drum('a',t,.25,out);
   songStep++;songTime+=sp}}
 // sound effects
 function sweep(type,f0,f1,dur,vol,at=0,filt=0){const t=AC.currentTime+at,g=envG(t,.004,vol,dur*.5,dur*.6,sfxBus),o=osc(type,f0,t,t+dur+.3,filt?lp(filt,1,g):g);o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);return g}
@@ -941,7 +942,7 @@ const WS=2,WDIRECT=cvs.width==WVW*WS;// on the console the world goes straight o
 const [WCV,WG]=WDIRECT?[cvs,g]:cv(WVW*WS,WVH*WS);let WPASS=false,DEFER=[];const wpx=v=>Math.round(v*WS)/WS;
 {const _t=txt;txt=function(...a){if(WPASS){DEFER.push({f:_t,a,m:g.getTransform(),al:g.globalAlpha});return}_t(...a)}}
 {const _s=serif;serif=function(...a){if(WPASS){DEFER.push({f:_s,a,m:g.getTransform(),al:g.globalAlpha});return}_s(...a)}}
-function worldPass(fn){const M=g;worldMode();g=WG;g.save();g.setTransform(WS,0,0,WS,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.imageSmoothingEnabled=false;DEFER=[];WPASS=true;
+function worldPass(fn){const M=g;worldMode();g=WG;g.save();g.setTransform(WS*WZ,0,0,WS*WZ,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.imageSmoothingEnabled=false;DEFER=[];WPASS=true;
  try{fn()}finally{WPASS=false;g.restore();g=M;uiMode()}
  const K=cvs.width/(WVW*WS);g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.globalAlpha=1;g.globalCompositeOperation='source-over';if(!WDIRECT)g.drawImage(WCV,0,0,cvs.width,cvs.height);
  for(const d of DEFER){const m=d.m;g.setTransform(m.a*K,m.b*K,m.c*K,m.d*K,m.e*K,m.f*K);g.globalAlpha=d.al;d.f(...d.a)}
@@ -1139,7 +1140,7 @@ function drawLighting(cx,cy){const th=TH,b=body();let amb=th.amb;if(CD.theme=='s
  if(boss)L(boss.x,boss.y,boss.id=='colossus'?90:60,.7);if(exitPos&&CS.shard)L(exitPos.x,exitPos.y,60,.8);
  if(TH.liquid=='lava'){const x0=Math.floor(cx/T),y0=Math.floor(cy/T);for(let ty=y0;ty<y0+Math.ceil(VH/T)+2;ty++)for(let tx=x0;tx<x0+Math.ceil(VW/T)+2;tx+=2)if(tileAt(tx,ty)=='~'&&tileAt(tx,ty-1)!='~')L(tx*T+8,ty*T,46,.6)}
  for(let ty=0;ty<MH;ty++)for(let tx=Math.floor(cx/T);tx<Math.floor(cx/T)+Math.ceil(VW/T)+1;tx++)if(map[ty]&&map[ty][tx]=='*')L(tx*T+8,ty*T+8,60,.9);
- lx.globalAlpha=1;g.drawImage(LC,0,0,VW,VH);
+ lx.globalAlpha=1;g.drawImage(LC,0,0,VW,VH,0,0,VW,VH);
  // coloured bloom
  for(const o of torches)glow(o.x-cx,o.y-cy,30,'#ff8a3a',.45);for(const s of shrines)if(s.lit)glow(s.x-cx,s.y-cy,30,'#ffd27a',.4)}
 function vignette(){let v=ART.vig;if(!v){let q;[v,q]=cv(VW,VH);const gr=q.createRadialGradient(VW/2,VH/2,VH*.4,VW/2,VH/2,VW*.62);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.7)');q.fillStyle=gr;q.fillRect(0,0,VW,VH);ART.vig=v}g.drawImage(v,0,0,VW,VH)}
@@ -1524,7 +1525,8 @@ function drawWorldMap(){if(!worldPaint)worldPaint=paintWorldMap();
  let [hx,hy]=posS(wPos),lift=0;if(wSpur){const e=wSpur.x?ease(wOff):wOff;hx=lerp(hx,wSpur.sp[0],e);hy=lerp(hy,wSpur.sp[1],e);if(wSpur.x)lift=Math.sin(Math.PI*wOff)*Math.min(34,8+Math.hypot(wSpur.sp[0]-posS(wPos)[0],wSpur.sp[1]-posS(wPos)[1])*.25)}
  if(moving){const dx=hx-(drawWorldMap.lx??hx);if(Math.abs(dx)>.05)wFace=Math.sign(dx)}drawWorldMap.lx=hx;
  const tc=clamp(hx-VW/2,0,WW-VW),tcy=clamp(hy-VH*.48,0,WH-VH);wCam=mapT<3?tc:lerp(wCam,tc,.1);wCamY=mapT<3?tcy:lerp(wCamY,tcy,.1);mapT++;
- g.save();g.translate(-Math.round(wCam*4)/4,-Math.round(wCamY*4)/4);
+ WZM=lerp(WZM,WZOOM?1:0,.12);if(Math.abs(WZM-(WZOOM?1:0))<.002)WZM=WZOOM?1:0;
+ g.save();if(WZM>0){const s=lerp(1,Math.min(VW/WW,(VH-34)/WH),WZM),cx0=wCam+VW/2,cy0=wCamY+VH*.48;g.translate(VW/2,lerp(VH*.48,(VH-34)/2+2,WZM));g.scale(s,s);g.translate(-lerp(cx0,WW/2,WZM),-lerp(cy0,WH/2,WZM))}else g.translate(-Math.round(wCam*4)/4,-Math.round(wCamY*4)/4);
  g.drawImage(worldPaint,0,0,WW,WH);worldLive(top);
  for(let i=0;i<WN.length;i++)worldNode(i,top,C);STOPS.forEach((st,k)=>{if(st.x)isleNode(st,k,top);else if(st.b!=null)bonusNode(st,k,top)});
  if(lift>.5){g.globalAlpha=.35*(1-lift/60);g.fillStyle='#000';g.beginPath();g.ellipse(hx,hy+1,5-lift/14,1.6,0,0,7);g.fill();g.globalAlpha=1;const fl=Math.sin(tick/3),wy=hy-lift-8;g.fillStyle='rgba(216,200,255,.85)';for(const s of [-1,1]){g.beginPath();g.moveTo(hx,wy);g.quadraticCurveTo(hx+s*6,wy-4-fl*3,hx+s*10,wy-1-fl*4);g.quadraticCurveTo(hx+s*6,wy+1,hx,wy+2);g.fill()}glow(hx,wy,10,'#c070ff',.35);if(tick%3==0)parts&&0}drawSpr(HSPR,moving&&lift<.5?'run':lift>.5?'fall':'idle',moving?(tick>>2)%8:(tick>>4)%4,hx,hy-lift-1+Math.sin(tick/12)*.3,wFace,{sx:.62,sy:.62});
@@ -1546,9 +1548,30 @@ function drawWorldMap(){if(!worldPaint)worldPaint=paintWorldMap();
  serif(title,VW/2,PY+5,7.5,open?'#fff7ea':'#8a8098');txt(line2,VW/2,PY+14,here?'#7ff6ff':open?'#e8c87a':'#7a7088','center',4);if(line3)serif(line3,VW/2,PY+23,6,'#c9b9b0','center',true);
  if(wMsgT>0){wMsgT--;txt(wMsg,VW/2,PY-6,'#ff9aa8','center',4)}
  const act=!open?'':here?'RETURN':wConfirm?'PRESS AGAIN TO TRAVEL'+(st.b!=null||st.x?'':'  ·  THIS CHAPTER RESTARTS'):'TRAVEL HERE';
- txt((padOn?'L1 R1 TABS   ←→ WALK   ✕ ':'Q E TABS   ←→ WALK   SPACE ')+act+(padOn?'   ○ RESUME':'   ESC RESUME'),VW/2,VH-1.5,wConfirm?'#ffd27a':'#7a7088','center',3.5)}
+ txt((padOn?'L1 R1 TABS   ←→ WALK   △ ZOOM   □ PLACES   ✕ ':'Q E TABS   ←→ WALK   E ZOOM   X PLACES   SPACE ')+act+(padOn?'   ○ RESUME':'   ESC RESUME'),VW/2,VH-1.5,wConfirm?'#ffd27a':'#7a7088','center',3.5)}
+
+// zoomed out (△) the whole map fits on screen; □ opens a list of every place you can travel to, so you can jump
+// straight to one instead of walking the road. Pick one and press ✕ again on the map to travel.
+let WZOOM=false,WZM=0,WDEST=null;
+function destName(st){if(st.x)return st.x.title;if(st.b!=null){const c=CHAPTERS[st.b];return (c.side?'REGION':'TRIAL')+'  ·  '+c.title}const c=CHAPTERS[st.i];return 'CHAPTER '+c.num+'  ·  '+c.title}
+function destOpen(top){const L=STOPS.map((st,i)=>({st,i})).filter(q=>stopOpen(q.st,top));if(!L.length)return;WDEST={L,sel:Math.max(0,L.findIndex(q=>q.i==wSel)),t:0,top};sfx('card')}
+function destInput(k){const D=WDEST;D.t++;const n=D.L.length;
+ if(k.uP){D.sel=(D.sel+n-1)%n;sfx('menu')}if(k.dP){D.sel=(D.sel+1)%n;sfx('menu')}
+ if(k.backP||k.atkP||k.pauseP){WDEST=null;sfx('menu');return}
+ if((k.okP||k.jumpP)&&D.t>4){const q=D.L[D.sel];wSel=q.i;wPos=q.st.s;wSpur=q.st.sp?q.st:null;wOff=q.st.sp?1:0;wConfirm=1;WZOOM=false;WDEST=null;mapT=0;sfx('select')}}
+function destDraw(){const D=WDEST;if(!D)return;const a=ease(Math.min(1,D.t/8)),W=180,rows=Math.min(D.L.length,12),H=rows*9+24,X=VW/2-W/2,Y=VH-H-14+(1-a)*30;
+ g.globalAlpha=a;R(0,0,VW,VH,'rgba(4,2,8,.55)');R(X,Y,W,H,'#120c18');R(X,Y,W,1,'#ffd27a');serif('WHERE TO?',VW/2,Y+9,7,'#fff7ea');
+ const first=Math.max(0,Math.min(D.sel-Math.floor(rows/2),D.L.length-rows));
+ for(let r=0;r<rows;r++){const k=first+r,q=D.L[k],on=k==D.sel,y=Y+18+r*9,st=q.st,here=st.x?st.x.here():st.b!=null?(CD.bonus&&CH==st.b):(st.i==curMain()&&!CD.bonus);
+  if(on)R(X+4,y-6,W-8,8.5,'rgba(255,210,122,.14)');txt(destName(st),X+10,y,on?'#fff7ea':'#c8bcd8','left',3.6);if(here)txt('YOU ARE HERE',X+W-8,y,'#7ff6ff','right',3);
+  else if(st.b!=null&&CX.bonus.includes(st.b))txt('✦',X+W-8,y,'#ffd27a','right',3.6)}
+ if(D.L.length>rows){if(first>0)txt('▲',X+W/2,Y+13,'#8a7a98','center',3);if(first+rows<D.L.length)txt('▼',X+W/2,Y+H-2,'#8a7a98','center',3)}
+ txt(padOn?'▲ ▼ CHOOSE   ✕ GO THERE   ○ CLOSE':'↑ ↓ CHOOSE   SPACE GO THERE   ESC CLOSE',VW/2,Y+H+8,'#9a90a8','center',3.4);g.globalAlpha=1}
+{const _pi=pauseInput;pauseInput=function(k){if(WDEST&&PTABS[pTab]=='WORLD'){pT++;destInput(k);return}_pi(k)}}
+{const _dw=drawWorldMap;drawWorldMap=function(){_dw();destDraw()}}
 
 function worldInput(k,top){if(wTravel)return;
+ if(k.veilP){WZOOM=!WZOOM;sfx('menu');return}if(k.atkP){destOpen(top);return}
  if(k.lP||k.rP){const dir=k.rP?1:-1;let n=wSel+dir;while(n>=0&&n<STOPS.length&&STOPS[n].x&&!stopOpen(STOPS[n],top))n+=dir;if(n<0||n>=STOPS.length)return;if(!stopOpen(STOPS[n],top)){wMsg='THE CURSE HIDES THAT ROAD';wMsgT=90;sfx('deny');return}wSel=n;wConfirm=0;sfx('menu');return}
  if(k.okP||k.jumpP){const st=STOPS[wSel];if(!stopOpen(st,top))return;
   if(st.x){const X=st.x;if(X.here()){closeMap();return}if(!wConfirm){wConfirm=1;sfx('menu');return}wTravel=true;saveSeen();sfx('select');state='trans';X.go();setTimeout(()=>{wTravel=false},1500);return}const here=st.b!=null?(CD.bonus&&CH==st.b):(st.i==curMain()&&!CD.bonus);
@@ -1668,7 +1691,7 @@ function drawWheel(){const split=typeof splitOn=='function'&&splitOn(),rects=spl
  for(const P of MP()?PL:[CUR])if(P.ent)withP(P,()=>{if(wheelOpen)drawWheelAround(P,split?rects[PL.indexOf(P)]:null)})}
 function drawWheelAround(P,box){const mp=MP(),b=host||me,a=Math.min(1,(wheelT||6)/6),RX=42,RY=30;
  // the same full-size wheel for every player: around them on a shared screen, in the middle of their own view when split
- const cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW/WVW,RX+18,VW-RX-18),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH/WVH,RY+20,VH-RY-(mp&&PL.length>2?44:24)),low=box?box[1]+box[3]/2>VH/2:cy>VH/2-6;
+ const cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW*WZ/WVW,RX+18,VW-RX-18),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH*WZ/WVH,RY+20,VH-RY-(mp&&PL.length>2?44:24)),low=box?box[1]+box[3]/2>VH/2:cy>VH/2-6;
  g.globalAlpha=a;const bg=g.createRadialGradient(cx,cy,RY,cx,cy,RX+46);bg.addColorStop(0,'rgba(6,2,12,.62)');bg.addColorStop(1,'rgba(6,2,12,0)');g.fillStyle=bg;g.fillRect(cx-RX-50,cy-RX-50,RX*2+100,RX*2+100);
  const ring=(rx,ry)=>{g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,7);g.stroke()};
  g.strokeStyle='rgba(232,220,196,.2)';g.lineWidth=6;ring(RX,RY);g.strokeStyle=mp?PCOL[P.i]:'rgba(201,164,106,.55)';g.lineWidth=.6;ring(RX+4,RY+4);
@@ -1806,7 +1829,7 @@ function drawFormBadge(){const id=CX.form,F=FORMS[id];const bx=16,by=36;
  g.fillStyle='#0a0612';g.beginPath();g.arc(bx,by,7.5,0,7);g.fill();g.strokeStyle=F.col;g.lineWidth=.8;g.beginPath();g.arc(bx,by,6.5,0,7);g.stroke();sigil(id,bx,by,.7);
  txt(padOn?'L2':'TAB',bx,by+12,'#8a80a0','center',3.2)}
 function drawXHUD(){
- if(WAYPT&&WAYPT.ch==CH){const sx=(WAYPT.x-cam.x)*UVW/WVW,sy=(WAYPT.y-cam.y)*UVH/WVH,on=sx>8&&sx<VW-8&&sy>8&&sy<VH-8,dist=Math.round(Math.hypot(me.x-WAYPT.x,me.y-WAYPT.y)/T);
+ if(WAYPT&&WAYPT.ch==CH){const sx=(WAYPT.x-cam.x)*UVW*WZ/WVW,sy=(WAYPT.y-cam.y)*UVH*WZ/WVH,on=sx>8&&sx<VW-8&&sy>8&&sy<VH-8,dist=Math.round(Math.hypot(me.x-WAYPT.x,me.y-WAYPT.y)/T);
   if(on){const b=Math.sin(tick/8)*2;g.fillStyle='#ff4aa0';g.beginPath();g.moveTo(sx,sy-10+b);g.lineTo(sx+4,sy-15+b);g.lineTo(sx,sy-20+b);g.lineTo(sx-4,sy-15+b);g.fill();txt(dist+'M',sx,sy-23+b,'#ffd0e8','center',3.6)}
   else{const a=Math.atan2(sy-VH/2,sx-VW/2),ex=clamp(VW/2+Math.cos(a)*200,10,VW-10),ey=clamp(VH/2+Math.sin(a)*200,14,VH-14);g.save();g.translate(ex,ey);g.rotate(a);g.fillStyle='#ff4aa0';g.beginPath();g.moveTo(6,0);g.lineTo(-3,-4);g.lineTo(-1,0);g.lineTo(-3,4);g.fill();g.restore();txt(dist+'M',ex,ey+(ey>VH/2?-7:10),'#ffd0e8','center',3.6)}}
  drawWheel()}
@@ -3162,7 +3185,7 @@ function drawPausePlayers(){serif('PLAYERS',VW/2,34,8.5,'#fff7ea');txt('CHANGE Y
 {const _pi=pauseInput;pauseInput=function(k){if(PTABS[pTab]=='PLAYERS'&&!pCtrl&&pT>3&&(k.okP||k.jumpP)&&!k.tabLP&&!k.tabRP){sfx('select');csOpen(true,()=>{partyRebuild();state='play'},true);return}_pi(k)}}
 
 // ===== special attacks: ○ (keyboard Q) when you are not wearing the Veil =====
-// Each form has its own big move. Costs 50 mana; while veiled, ○ still possesses as before.
+// Each form has its own big move. It uses one of three charges (shown by your health; one returns every 3 seconds), not mana; while veiled, ○ still possesses as before.
 const SPECIAL_COST=50;
 const SPNAME={vael:'ARCANE NOVA',ember:'GREAT FIREBALL',storm:'SKYFALL',grave:'SOUL REAPER',frost:'GLACIER LINE',blood:'CRIMSON MOON',void:'SINGULARITY',star:'METEOR SHOWER',crown:'KING\'S DECREE'};
 let SPX=[];
@@ -3173,8 +3196,8 @@ function spGround(x,y){for(let k=0;k<24;k++){const ty=Math.floor(y/T)+k;if(solid
 function nearestAhead(p,range){let best=null,bd=1e9;for(const f of foes){if(f===host)continue;const dx=(f.x-p.x)*p.face;if(dx>-10&&dx<range&&Math.abs(f.y-p.y)<90&&dx<bd){bd=dx;best=f}}
  if(boss&&!boss.dead&&!boss.intro){const dx=(boss.x-p.x)*p.face;if(dx>-10&&dx<range&&dx<bd)best=boss}return best}
 function castSpecial(){const p=me,id=CX.form,F=FORMS[id],col=F.col,base={hit:new Set(),t:0,col,face:p.face,id};
- if(p.spcd>0)return;if(p.mana<SPECIAL_COST){say('NOT ENOUGH MANA FOR '+SPNAME[id]+'  —  STRIKE FOES TO GATHER IT',100);sfx('deny');return}
- p.mana-=SPECIAL_COST;p.spcd=40;p.cast=14;endVeil();say(SPNAME[id],60);
+ if(p.spcd>0)return;if(p.spc==null)p.spc=3;if(p.spc<1){say('NO CHARGES LEFT  —  ONE RETURNS EVERY 3 SECONDS',90);sfx('deny');return}
+ p.spc--;p.spcd=40;p.cast=14;endVeil();say(SPNAME[id],60);
  const f=p.face,x=p.x,y=p.y;
  if(id=='vael'){SPX.push({...base,k:'nova',x,y,r:0});sfx('flare');addShake(6)}
  else if(id=='ember'){SPX.push({...base,k:'fireball',x:x+f*14,y:y-4,vx:f*3.6,r:11,life:90});sfx('bolt');p.vx-=f*2}
@@ -3706,7 +3729,8 @@ const ISLES=[
 const ISLE_AT={home:[22,290],arcade:[62,58],rush:[318,46],surv:[604,36],builder:[206,300],wild0:[86,352],wild1:[128,398],wild2:[296,372],wild3:[478,302],wild4:[574,372],wild5:[408,414],beyond:[540,424]};
 ISLES.forEach((I,i)=>{[I.x,I.y]=ISLE_AT[I.k];
  let best=0,bd=1e9;for(let s=0;s<=WN.length-1;s+=.01){const [px,py]=posS(s),d=Math.hypot(px-I.x,py-I.y);if(d<bd){bd=d;best=s}}
- const st={s:Math.min(WN.length-1-.001,best+.0007*i+.0003),sp:[I.x,I.y-6],x:I};if(I.b!=null)st.b=I.b;STOPS.push(st)});
+ // only the Home Island is a stop on the road; the others are scenery now (their modes are in the title menu's EXTRAS)
+ if(I.k!='home')return;const st={s:Math.min(WN.length-1-.001,best+.0007*i+.0003),sp:[I.x,I.y-6],x:I};STOPS.push(st)});
 STOPS.sort((a,b)=>a.s-b.s);
 // ---- painting the islands, once, into the map ----
 function isleLand(x,I,dy=0){const r=I.rx||24;x.beginPath();for(const [ox,oy,a,b] of [[0,0,r,r*.42],[-r*.5,r*.08,r*.55,r*.36],[r*.55,-r*.04,r*.5,r*.34],[r*.1,-r*.18,r*.5,r*.3]]){x.moveTo(I.x+ox+a,I.y+oy+dy);x.ellipse(I.x+ox,I.y+oy+dy,a,b,0,0,7)}}
@@ -3784,7 +3808,7 @@ function isleNode(st,k,top){const I=st.x,open=I.open(top),here=I.here(),t=tick,x
 // While INFINITE ARCADE is highlighted in a menu, an arcade cabinet stands beside the list: a tiny endless runner
 // plays on its screen, a neon infinity sign keeps bursting out of it, and weapons and abilities float round it in
 // orbit, passing in front of and behind it. Its island on the world map carries a small one of its own.
-const ASHOW_ITEMS=['sword','bow','staff','scythe','shield','ember','storm','frost','grave','void','star'];
+const ASHOW_ITEMS=['sword','bow','staff','shield','ember','frost'];
 function infinityPath(cx,cy,a){g.beginPath();for(let i=0;i<=64;i++){const t=i/64*6.283,d=1+Math.sin(t)**2;const x=cx+a*Math.cos(t)/d,y=cy+a*Math.sin(t)*Math.cos(t)/d;i?g.lineTo(x,y):g.moveTo(x,y)}g.closePath()}
 function drawInfinity(cx,cy,a,alpha=1){g.save();g.globalAlpha=alpha;g.lineCap='round';g.lineJoin='round';
  g.globalCompositeOperation='lighter';infinityPath(cx,cy,a);g.strokeStyle='rgba(255,74,160,.35)';g.lineWidth=a*.34;g.stroke();
@@ -3803,34 +3827,33 @@ function drawShowItem(id,x,y,s,rot){g.save();g.translate(x,y);g.rotate(rot);g.sc
  g.restore()}
 function drawArcadeShow(cx,cy,S=1){const t=tick;
  // items in orbit: those behind the cabinet first
- const orbit=ASHOW_ITEMS.map((id,i)=>{const a=t/90+i*6.283/ASHOW_ITEMS.length;return {id,a,x:cx+Math.cos(a)*58*S,y:cy-4*S+Math.sin(a)*16*S+Math.sin(t/20+i)*3*S,z:Math.sin(a)}});
+ const orbit=ASHOW_ITEMS.map((id,i)=>{const a=t/170+i*6.283/ASHOW_ITEMS.length;return {id,a,x:cx+Math.cos(a)*52*S,y:cy-4*S+Math.sin(a)*14*S+Math.sin(t/40+i)*1.5*S,z:Math.sin(a)}});
  for(const o of orbit)if(o.z<0){g.globalAlpha=.55;drawShowItem(o.id,o.x,o.y,S*(.8+o.z*.15),Math.sin(t/30+o.a)*.4);g.globalAlpha=1}
  // the cabinet
- const W=40*S,H=74*S,X=cx-W/2,Y=cy-H/2+8*S;glow(cx,cy,60*S,'#7a2aa0',.35);
+ const W=40*S,H=74*S,X=cx-W/2,Y=cy-H/2+8*S;glow(cx,cy,56*S,'#7a2aa0',.22);
  g.fillStyle='#120a1e';g.beginPath();g.moveTo(X,Y+H);g.lineTo(X,Y+10*S);g.lineTo(X+4*S,Y);g.lineTo(X+W-4*S,Y);g.lineTo(X+W,Y+10*S);g.lineTo(X+W,Y+H);g.fill();
  R(X,Y+H-2*S,W,2*S,'#2a1a3a');R(X+1*S,Y+10*S,1*S,H-12*S,'#3a2a5a');R(X+W-2*S,Y+10*S,1*S,H-12*S,'#3a2a5a');
  // the marquee
- R(X+3*S,Y+2*S,W-6*S,8*S,'#2a0a2a');const mq=g.createLinearGradient(X,0,X+W,0);mq.addColorStop(0,'#ff4aa0');mq.addColorStop(1,'#7ff6ff');g.fillStyle=mq;g.globalAlpha=.75+.25*Math.sin(t/10);g.fillRect(X+4*S,Y+3*S,W-8*S,6*S);g.globalAlpha=1;
+ R(X+3*S,Y+2*S,W-6*S,8*S,'#2a0a2a');const mq=g.createLinearGradient(X,0,X+W,0);mq.addColorStop(0,'#ff4aa0');mq.addColorStop(1,'#7ff6ff');g.fillStyle=mq;g.globalAlpha=.85+.1*Math.sin(t/24);g.fillRect(X+4*S,Y+3*S,W-8*S,6*S);g.globalAlpha=1;
  txt('ARCADE',cx,Y+7.6*S,'#1a0420','center',3.6*S,FPIX,null);
  // the screen: a tiny endless runner
  const sx=X+5*S,sy=Y+14*S,sw=W-10*S,sh=26*S;R(sx-1*S,sy-1*S,sw+2*S,sh+2*S,'#05030a');g.save();g.beginPath();g.rect(sx,sy,sw,sh);g.clip();
  R(sx,sy,sw,sh,'#0a1428');for(let i=0;i<6;i++){const px=sx+((i*13-t*.6)%(sw+12)+sw+12)%(sw+12)-6,ph=4+(i*7)%6;R(px,sy+sh-ph*S*.7,8*S,ph*S*.7,'#22406a')}
  const gy=sy+sh-4*S;R(sx,gy,sw,4*S,'#3a6a9a');for(let i=0;i<5;i++){const px=sx+((i*14-t*1.2)%(sw+10)+sw+10)%(sw+10)-5;R(px,gy-3*S,1.5*S,3*S,'#ff4aa0')}
- const hop=Math.abs(Math.sin(t/14))*7*S;R(sx+sw*.35,gy-5*S-hop,3*S,5*S,'#7ff6ff');R(sx+sw*.35+1*S,gy-4*S-hop,1*S,1*S,'#0a1428');
+ const hop=Math.abs(Math.sin(t/22))*6*S;R(sx+sw*.35,gy-5*S-hop,3*S,5*S,'#7ff6ff');R(sx+sw*.35+1*S,gy-4*S-hop,1*S,1*S,'#0a1428');
  g.restore();R(sx,sy,sw,1*S,'rgba(255,255,255,.12)');
  // controls
  R(X+3*S,Y+43*S,W-6*S,8*S,'#2a1a3a');R(X+8*S,Y+45*S,1.2*S,3*S,'#8a8098');g.fillStyle='#ff4a5e';g.beginPath();g.arc(X+8.6*S,Y+45*S,1.6*S,0,7);g.fill();
  for(let i=0;i<3;i++){g.fillStyle=['#7ff6ff','#ffd27a','#ff4aa0'][i];g.beginPath();g.arc(X+20*S+i*5*S,Y+47*S,1.5*S,0,7);g.fill()}
  R(X+12*S,Y+56*S,W-24*S,3*S,'#05030a');R(X+13*S,Y+57*S,W-26*S,1*S,'#ffd27a');
  // the infinity sign bursting out of the screen: it swells, rises and fades, again and again
- const ph=(t%120)/120,rise=ph*22*S,sc=(6+ph*14)*S,al=ph<.15?ph/.15:Math.max(0,1-(ph-.55)/.45);
+ const ph=(t%240)/240,rise=ph*12*S,sc=(6+ph*7)*S,al=ph<.15?ph/.15:Math.max(0,1-(ph-.55)/.45);
  drawInfinity(cx,sy+sh/2-rise,sc,al);drawInfinity(cx,sy+sh/2-2*S,6*S,.5+.2*Math.sin(t/8));
- for(let i=0;i<8;i++){const a=i*.785+t/40,r=(ph*26+i%3*3)*S;g.globalAlpha=al*.8;R(cx+Math.cos(a)*r,sy+sh/2-rise+Math.sin(a)*r*.6,1*S,1*S,i%2?'#7ff6ff':'#ff4aa0');g.globalAlpha=1}
+ for(let i=0;i<4;i++){const a=i*1.571+t/80,r=(ph*14+i%2*2)*S;g.globalAlpha=al*.5;R(cx+Math.cos(a)*r,sy+sh/2-rise+Math.sin(a)*r*.6,1*S,1*S,i%2?'#7ff6ff':'#ff4aa0');g.globalAlpha=1}
  // and the items in front
  for(const o of orbit)if(o.z>=0)drawShowItem(o.id,o.x,o.y,S*(.85+o.z*.2),Math.sin(t/30+o.a)*.4)}
 // in the menus: beside the list while INFINITE ARCADE is highlighted
-{const _dt=drawTitleScreen;drawTitleScreen=function(){_dt();if(state!='title'||(sub!='main'&&sub!='extras'))return;const it=menuItems()[menuSel];if(!it||it[1]!='arcade')return;
- g.save();R(200,22,120,112,'rgba(4,2,8,.35)');drawArcadeShow(258,74,1);g.restore()}}
+// (the menu hook lives in titleshow.js, with one for every other menu item)
 // on the map: a small one floating above the island
 {const _in=isleNode;isleNode=function(st,k,top){if(st.x&&st.x.k=='arcade'){g.save();drawArcadeShow(st.x.x,st.x.y-42,.3);g.restore()}_in(st,k,top)}}
 
@@ -4054,7 +4077,7 @@ function fsBodies(){return MP()?PL.filter(P=>P.ent&&!P.down):[CUR]}
 // press R2 to swap to the bag, tilt the stick to pick, let go of L2 to use it. On a keyboard: hold TAB, press SHIFT.
 // ---------------- saved data ----------------
 function cxHome(){if(!CX)return;if(CX.glim==null)CX.glim=60;if(!Array.isArray(CX.bag))CX.bag=[];if(!CX.up)CX.up={};if(!CX.bagN)CX.bagN=10;while(CX.bag.length<CX.bagN)CX.bag.push(null)}
-function glimAdd(n,x,y){cxHome();CX.glim+=n;GLP.push({n,x:x??(me?me.x:0),y:y??(me?me.y-14:0),t:50});GLT=90}
+function glimAdd(n,x,y){cxHome();CX.glim+=n;GLT=150;coinBurst(n,x??(me?me.x:0),y??(me?me.y-14:0))}
 let GLP=[],GLT=0;
 // ---------------- what you can carry ----------------
 const ITEMS={
@@ -4123,10 +4146,10 @@ function itemIcon(id,x,y,s=1){const c=(ITEMS[id]||{}).col||'#fff';g.save();g.tra
  g.restore()}
 {const _dw=drawWheelAround;drawWheelAround=function(P,box){if(!me||!me.invMode){_dw(P,box);
   // how to get to the bag, under the power wheel
-  const b=host||me,cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW/WVW,60,VW-60),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH/WVH,50,VH-50);
+  const b=host||me,cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW*WZ/WVW,60,VW-60),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH*WZ/WVH,50,VH-50);
   g.globalAlpha=Math.min(1,(wheelT||0)/10);R(cx-34,cy-49,68,8,'rgba(6,2,12,.75)');txt(padOn?'R2  ·  OPEN YOUR BAG':'SHIFT  ·  OPEN YOUR BAG',cx,cy-43.5,'#ffd27a','center',3.4);g.globalAlpha=1;return}
  cxHome();const b=host||me,N=CX.bagN,RX=50,RY=36,a=Math.min(1,(me.invT||0)/8),e=ease(a);
- const cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW/WVW,RX+20,VW-RX-20),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH/WVH,RY+24,VH-RY-36);
+ const cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW*WZ/WVW,RX+20,VW-RX-20),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH*WZ/WVH,RY+24,VH-RY-36);
  g.globalAlpha=a;const bg=g.createRadialGradient(cx,cy,RY*.6,cx,cy,RX+40);bg.addColorStop(0,'rgba(10,6,4,.6)');bg.addColorStop(1,'rgba(10,6,4,0)');g.fillStyle=bg;g.fillRect(cx-RX-46,cy-RX-46,RX*2+92,RX*2+92);
  g.strokeStyle='rgba(255,210,122,.18)';g.lineWidth=5;g.beginPath();g.ellipse(cx,cy,RX*e,RY*e,0,0,7);g.stroke();g.strokeStyle='rgba(255,210,122,.5)';g.lineWidth=.5;g.beginPath();g.ellipse(cx,cy,RX*e+5,RY*e+5,0,0,7);g.stroke();
  for(let i=0;i<N;i++){const an=me.invRot+i*6.283/N-1.5708,x=cx+Math.cos(an)*RX*e,y=cy+Math.sin(an)*RY*e,on=i==me.invSel,s=CX.bag[i],r=on?9.5:7.5;
@@ -4139,9 +4162,45 @@ function itemIcon(id,x,y,s=1){const c=(ITEMS[id]||{}).col||'#fff';g.save();g.tra
  txt(it?it.name:'AN EMPTY SLOT',cx,ly-1.5,it?'#fff7ea':'#8a7a6a','center',4.2);txt(it?it.desc:'Buy things on the Home Island.',cx,ly+4.5,'#c8bcd8','center',3.2);
  txt(padOn?'STICK PICK  ·  LET GO OF L2 TO USE  ·  R2 POWERS':'ARROWS PICK  ·  LET GO OF TAB TO USE  ·  SHIFT POWERS',cx,ly+11,'#8a7a98','center',3);
  txt('✦ '+CX.glim,cx,cy+1,'#ffd27a','center',4);g.globalAlpha=1}}
-// ---------------- the HUD: glimmer, active charms, little floating numbers ----------------
+// ---------------- coins: they burst out of what you defeat and fly into your sack ----------------
+// The sack shows your total, then fades. On the Home Island it stays, at the bottom of the screen (single player);
+// with friends, every player has a small sack and total beside their hearts.
+let COINS=[],SACKT=0,SACKP=0;
+function coinBurst(n,x,y){const k=Math.min(n,14),v=n/k;for(let i=0;i<k;i++){const a=-Math.PI/2+(rnd(tick+i*3.1)-.5)*2.4,s=1.6+rnd(tick*1.7+i)*2.2;COINS.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,t:0,ph:0,val:v,spin:rnd(i)*6})}sfx('orb')}
+function sackPos(){if(MP()){return [30,30]}return CD&&CD.mode=='home'?[VW/2-20,VH-11]:[40,39]}
+function coinsUpdate(){for(const c of COINS){c.t++;c.spin+=.25;
+  if(c.ph==0){c.vy+=.18;c.x+=c.vx;c.y+=c.vy;c.vx*=.97;if(solidP(c.x,c.y+2)&&c.vy>0){c.vy*=-.45;c.y-=1}if(c.t>28+((c.spin*7)|0)%10){c.ph=1;c.sx=(c.x-cam.x)*UVW*WZ/WVW;c.sy=(c.y-cam.y)*UVH*WZ/WVH;c.t=0}}
+  else{const [tx,ty]=sackPos(),k=Math.min(1,c.t/24),e=k*k;c.ux=lerp(c.sx,tx,e);c.uy=lerp(c.sy,ty,e)-Math.sin(k*3.14)*18;if(k>=1){c.dead=1;SACKT=140;SACKP=10;if(rnd(tick)>.5)sfx('menu')}}}
+ COINS=COINS.filter(c=>!c.dead);if(SACKT>0&&!COINS.length)SACKT--;if(SACKP)SACKP--}
+{const _up=update;update=function(k){_up(k);if(state=='play')coinsUpdate()}}
+function coinDraw(x,y,spin,s=1){const w=Math.abs(Math.cos(spin))*2.4*s+.4;g.fillStyle='#b8862a';g.beginPath();g.ellipse(x,y,w+.5,2.9*s,0,0,7);g.fill();g.fillStyle='#ffd27a';g.beginPath();g.ellipse(x,y,w,2.4*s,0,0,7);g.fill();if(w>1.4)R(x-.4,y-1.2*s,.8,2.4*s,'#fff2b0')}
+function sackDraw(x,y,total,a,small){g.globalAlpha=a;const s=small?.75:1,b=SACKP?1+SACKP/30:1;g.save();g.translate(x,y);g.scale(s*b,s*b);
+ glow(0,-2,12,'#ffd27a',.25);g.fillStyle='#7a5430';g.beginPath();g.moveTo(-5,-4);g.quadraticCurveTo(-8,4,-4,5);g.lineTo(4,5);g.quadraticCurveTo(8,4,5,-4);g.fill();
+ R(-3,-6,6,2,'#5a3a20');R(-2,-8,4,2,'#7a5430');R(-4,-4.5,8,1,'#c9a046');txt('✦',0,2.2,'#ffd27a','center',4);g.restore();
+ txt(''+total,x+9*s,y+2,'#fff7ea','left',small?3.6:4.6);g.globalAlpha=1}
+// the coins themselves: bursting in the world, then flying through the screen to the sack
+{const _dw=drawWorldObjects;drawWorldObjects=function(){_dw();for(const c of COINS)if(c.ph==0)coinDraw(c.x,c.y,c.spin,.9)}}
+{const _dh=drawHUD;drawHUD=function(){_dh();if(!CD||!me||state=='cut')return;cxHome();const pend=Math.round(COINS.reduce((n,c)=>n+c.val,0)),shown=CX.glim-pend;
+ if(!MP()&&!SHOP){const home=CD.mode=='home',a=home?1:Math.min(1,SACKT/25+(COINS.length?1:0)+(wheelOpen?1:0));const [x,y]=sackPos();if(a>0){if(home){R(x-10,y-8,52,14,'rgba(6,2,12,.55)')}sackDraw(x,y,shown,a)}}
+ for(const c of COINS)if(c.ph==1)coinDraw(c.ux,c.uy,c.spin,1.1)}}
+// with friends: a small sack beside every player's hearts
+{const _ch=drawCornerHUD;drawCornerHUD=function(P){_ch(P);if(!me||P.down)return;cxHome();const sx=P.i%2?-1:1,bottom=P.i>=2,e0=25+me.maxHp*7.5+4,x=sx>0?e0+24:VW-e0-24-22,y=bottom?VH-16:7;
+ const pend=Math.round(COINS.reduce((n,c)=>n+c.val,0));sackDraw(x,y+1,CX.glim-pend,1,true)}}
+// your special move's three charges, beside your health
+{const _pu=playerUpdate;playerUpdate=function(k){_pu(k);if(!me)return;if(me.spc==null)me.spc=3;if(me.spc<3){me.spt=(me.spt||0)+1;if(me.spt>=180){me.spt=0;me.spc++;sfx('orb');burst(me.x,me.y-8,FORMS[CX.form]?FORMS[CX.form].col:'#fff',8,1.4,18,0,true)}}else me.spt=0}}
+function chargesDraw(x,y,e,s=1){const col=FORMS[CX.form]?FORMS[CX.form].col:'#c9a0ff',n=e.spc==null?3:e.spc;
+ for(let i=0;i<3;i++){const cx=x+i*8*s,full=i<n;g.fillStyle='#0a0612';g.beginPath();g.arc(cx,y,3.6*s,0,7);g.fill();
+  if(full){g.fillStyle=col;g.beginPath();g.arc(cx,y,2.6*s,0,7);g.fill();R(cx-.5*s,y-1.6*s,1*s,1*s,'#ffffff');glow(cx,y,6*s,col,.3)}
+  else if(i==n){g.strokeStyle=col;g.lineWidth=1*s;g.beginPath();g.arc(cx,y,2.6*s,-Math.PI/2,-Math.PI/2+6.283*((e.spt||0)/180));g.stroke()}
+  else{g.strokeStyle='#3a3050';g.lineWidth=.6*s;g.beginPath();g.arc(cx,y,2.6*s,0,7);g.stroke()}}
+ txt(padOn?'○':'Q',x+3*8*s+1,y+1.5,'#8a80a0','left',3.2*s)}
+{const _dp=drawPlayerHUD;drawPlayerHUD=function(){_dp();if(!me)return;chargesDraw(32+me.maxHp*10+4,8,me)}}
+{const _ch=drawCornerHUD;drawCornerHUD=function(P){_ch(P);if(!me||P.down)return;const sx=P.i%2?-1:1,bottom=P.i>=2,e0=25+me.maxHp*7.5+4,x=sx>0?e0:VW-e0-17,y=bottom?VH-16:7;chargesDraw(x,y,me,.7)}}
+// no watching eye on the peaceful island
+{const _ae=drawAwareEye;drawAwareEye=function(...a){if(CD&&CD.mode=='home')return;_ae(...a)}}
+
+// ---------------- the HUD: active charms ----------------
 {const _dh=drawHUD;drawHUD=function(){_dh();if(!CD||!me||MP()&&splitOn&&splitOn())return;cxHome();if(GLT)GLT--;
- const show=CD.mode=='home'||GLT>0||wheelOpen;if(show){g.globalAlpha=CD.mode=='home'?1:Math.min(1,GLT/20+(wheelOpen?1:0));R(4,40,36,9,'rgba(6,2,12,.6)');txt('✦ '+CX.glim,8,46.5,'#ffd27a','left',4);g.globalAlpha=1}
  let bx=44;for(const [k,id,tm] of [['bTonic','tonic',1200],['bSwift','feather',1200],['bWard','ward',0],['bPlume','plume',0]])if(me[k]>0){R(bx-5,39,10,11,'rgba(6,2,12,.6)');itemIcon(id,bx,44,.8);if(tm)R(bx-4,48.5,8*me[k]/tm,1,ITEMS[id].col);else if(me[k]>1)txt(''+me[k],bx+4,49,'#fff','center',3);bx+=12}}}
 {const _dw=drawWorldObjects;drawWorldObjects=function(){_dw();
  for(const p of GLP){p.t--;p.y-=.4;g.globalAlpha=Math.min(1,p.t/15);txt('+'+p.n+' ✦',p.x,p.y,'#ffd27a','center',3.6);g.globalAlpha=1}GLP=GLP.filter(p=>p.t>0);
@@ -4161,15 +4220,14 @@ const UPS={
  bag:{name:'BIGGER BAG',desc:'Two more slots in your bag.',price:()=>[40,80][(CX.bagN-10)/2],ok:()=>CX.bagN<14,full:'THE BAG IS AS BIG AS IT GETS',buy(){CX.bagN+=2;cxHome();return 'YOUR BAG HOLDS '+CX.bagN}}};
 function goodOf(id){if(UPS[id])return {...UPS[id],up:1,price:UPS[id].price()};const it=ITEMS[id];return {name:it.name,desc:it.desc,price:it.price,ok:()=>true,item:1}}
 let HOME_CH=-1;
-const HOME={num:'⌂',title:'HOME ISLAND',sub:'Where the lanterns are always lit',theme:'home',music:'title',w:72,h:24,mode:'home',hints:[],arenas:[],intro:[],after:[],
+const HOME={num:'⌂',title:'HOME ISLAND',sub:'Where the lanterns are always lit',theme:'home',music:'home',w:92,h:24,mode:'home',hints:[],arenas:[],intro:[],after:[],
  lore:['YOUR BAG: HOLD L2 FOR THE POWER WHEEL, THEN PRESS R2 TO SWAP TO YOUR BAG. TILT THE STICK TO PICK A SLOT, AND LET GO OF L2 TO USE IT. ON A KEYBOARD: HOLD TAB, PRESS SHIFT.',
   'THE MERCHANTS TAKE GLIMMER ✦. FOES, CHESTS, GUARDIANS AND EVERY CHAPTER YOU CLEAR WILL GIVE YOU SOME. COME HOME TO SPEND IT.'],
- build(m){m.fill(0,0,1,24,'#');m.fill(71,0,1,24,'#');m.fill(0,0,72,1,'#');
-  m.fill(0,23,72,1,'#');m.fill(1,19,9,4,'~');m.fill(1,18,9,1,'=');m.set(3,17,'>');
-  m.fill(10,18,46,5,'#');m.fill(52,16,4,2,'#');m.fill(56,14,15,9,'#');
-  m.set(13,17,'S');m.set(16,17,'C');m.set(11,17,'r');m.set(60,13,'r');
-  m.fill(46,12,4,1,'=');m.fill(50,10,3,1,'=');
-  for(const x of [20,28,38,48])m.set(x,14,'t');m.set(62,10,'t')}};
+ build(m){
+  m.fill(0,23,92,1,'#');m.fill(0,19,10,4,'~');m.fill(1,18,9,1,'=');m.set(3,17,'>');
+  m.fill(10,18,60,5,'#');m.fill(66,16,4,2,'#');m.fill(70,14,8,9,'#');m.fill(78,15,2,8,'#');m.fill(80,16,2,7,'#');m.fill(82,17,2,6,'#');m.fill(84,18,2,5,'#');m.fill(86,19,6,4,'~');
+  m.set(13,17,'S');m.set(16,17,'C');m.set(11,17,'r');m.set(72,13,'r');
+  for(const x of [20,28,38,48])m.set(x,14,'t')}};
 CHAPTERS.push(HOME);HOME_CH=CHAPTERS.length-1;
 function homeStart(){cxHome();fade(()=>{CS=newProgress();loadChapter(HOME_CH);state='play';fadeIn();songName='';playSong('title');
  banner=['HOME ISLAND','Merchants  ·  rest  ·  your bag','✦ '+CX.glim+' GLIMMER'];bannerT=220;
@@ -4180,30 +4238,89 @@ let SHOP=null;
 function nearMerch(){if(!CD||CD.mode!='home'||!me)return null;return MERCH.find(m=>Math.abs(me.x-(m.tx*T+8))<20&&Math.abs(me.y+me.hh-18*T)<10)}
 {const _xs=xStep;xStep=function(k){
  if(SHOP){shopInput(k);return null}
- if(CD&&CD.mode=='home'&&k.uP&&!wheelOpen){const m=nearMerch();if(m){SHOP={m,sel:0,t:0,msg:m.hello,mt:0};sfx('card');return null}}
+ if(CD&&CD.mode=='home'&&k.uP&&!wheelOpen){const m=nearMerch();if(m){SHOP={m,sel:0,t:0,msg:'',mt:0};sfx('card');return null}}
  const iv=invWheel(k);if(iv=='hold')return MP()?{}:(wheelT%4==0?{}:null);if(iv=='used')k=Object.assign({},k,{wheel:false});
  return _xs(k)}}
-function shopInput(k){const S=SHOP,L=S.m.stock;S.t++;
- if(k.uP){S.sel=(S.sel+L.length-1)%L.length;sfx('menu')}if(k.dP){S.sel=(S.sel+1)%L.length;sfx('menu')}
+const LORE={
+ rest:"Mirel's cot by the window, a bowl of broth and a poultice of sea-lavender. You wake with every wound closed and the veil quiet in your chest.",
+ draught:"Red thornberry boiled down with honey and salt. It tastes the way a scraped knee feels. Drink it mid-fight and two hearts knit back together.",
+ elixir:"Mirel brews only three a week, from moon-kelp that blooms once a month. It closes every wound and fills your mana to the brim.",
+ vial:"Blue water drawn from the well at midnight, still humming. One sip and your bolts and specials are ready again.",
+ incense:"A stick of ash and violet resin. Light it and the veil forgets it was ever tired: you can wear it again at once.",
+ mask:"Brask hammers a mask vessel from the old crown's copper. Wear it under your own and you can take one more blow. It lasts forever.",
+ edge:"Brask folds starlight into your blade on the anvil behind the forge. Every strike and bolt deals one more damage, for good. Two levels.",
+ soles:"Boots stitched with gull feathers and stuffed with sea moss. You run a little faster everywhere you go, for good. Two levels.",
+ bag:"A sailcloth bag with clever pockets sewn inside the pockets. Two more slots each time, up to fourteen.",
+ tonic:"Bottled forge-fire, tamed with clove. For twenty seconds every strike lands twice as hard.",
+ feather:"A feather from a storm-gull, still twitching. Hold it and the wind carries you: run much faster for twenty seconds.",
+ ward:"Three runes cut into driftwood. The charm takes the next three hits meant for you, then crumbles to sand.",
+ thunder:"A flask with a little storm trapped inside. Uncork it and lightning finds every foe near you. Guardians feel it too.",
+ sand:"Sand from the bottom of the stillwater, where time pools. Throw it and nearby foes freeze for five seconds, a guardian for two.",
+ plume:"A feather that never stops burning. Light it, and the next blow that would end you, you rise again with every heart."};
+// ---- two tabs in every shop: STOCK (always there, never runs out) and SPECIALS (three deals that change every
+// two hours, real time; you can buy at most three things from SPECIALS before it restocks) ----
+const ROT_MS=2*60*60*1000,ROT_MAX=3;
+const ROT_POOL={
+ mirel:[{name:'THREE DRAUGHTS',items:['draught','draught','draught'],price:32},{name:'ELIXIR, HALF PRICE',items:['elixir'],price:20},{name:'TWO MANA VIALS',items:['vial','vial'],price:28},{name:'TWO VEIL INCENSE',items:['incense','incense'],price:36},{name:'DRAUGHT AND ELIXIR',items:['draught','elixir'],price:42},{name:'MIDNIGHT REMEDY',items:['elixir','vial','incense'],price:65}],
+ brask:[{name:'MASK VESSEL, CHEAP',up:'mask',off:.6},{name:'KEEN EDGE, CHEAP',up:'edge',off:.6},{name:'SWIFT SOLES, CHEAP',up:'soles',off:.6},{name:'BIGGER BAG, CHEAP',up:'bag',off:.5},{name:'WARD AND TONIC',items:['ward','tonic'],price:50},{name:'TWO WARD CHARMS',items:['ward','ward'],price:55}],
+ tamsin:[{name:'PHOENIX PLUME, 40% OFF',items:['plume'],price:48},{name:'TWO THUNDER FLASKS',items:['thunder','thunder'],price:45},{name:'TWO STILLWATER SANDS',items:['sand','sand'],price:70},{name:'TONIC AND FEATHER',items:['tonic','feather'],price:42},{name:'STORM KIT',items:['thunder','ward','feather'],price:75},{name:'THREE FEATHERS',items:['feather','feather','feather'],price:55}]};
+const rotPeriod=()=>Math.floor(Date.now()/ROT_MS),rotLeftMs=()=>ROT_MS-(Date.now()%ROT_MS);
+function rotOffers(m){const p=rotPeriod(),pool=ROT_POOL[m.id].slice(),out=[];let seed=p*7.31+m.tx;while(out.length<3&&pool.length){seed+=1.7;out.push(pool.splice(Math.floor(rnd(seed)*pool.length),1)[0])}return out}
+function rotState(m){cxHome();CX.rot=CX.rot||{};const p=rotPeriod();let r=CX.rot[m.id];if(!r||r.p!=p)r=CX.rot[m.id]={p,n:0,got:[]};return r}
+function bagFree(){cxHome();return CX.bag.reduce((n,s)=>n+(s?STACK-s.n:STACK),0)}
+// one shelf entry, whichever tab it is on
+function shopList(S){const m=S.m;if(S.tab==0)return m.stock.map(id=>{const gd=goodOf(id);return {...gd,icon:id,lore:LORE[id],
+  buy:()=>{if(gd.item){if(!bagAdd(id))return [false,'YOUR BAG IS FULL'];return [true,gd.name+' GOES IN YOUR BAG']}return [true,UPS[id].buy()]}}});
+ const R=rotState(m);return rotOffers(m).map((o,k)=>{const got=R.got.includes(k),left=ROT_MAX-R.n;
+  if(o.up){const U=UPS[o.up],full=!U.ok();return {name:o.name,desc:U.desc,icon:o.up,price:Math.round(U.price()*o.off),was:U.price(),up:1,rot:1,got,
+   ok:()=>!full&&!got&&left>0,full:got?'YOU ALREADY BOUGHT THIS ONE':left<=0?'COME BACK WHEN THE SPECIALS RESTOCK':U.full,lore:LORE[o.up],buy:()=>[true,U.buy()]}}
+  const was=o.items.reduce((n,id)=>n+ITEMS[id].price,0);
+  return {name:o.name,desc:o.items.length>1?o.items.map(id=>ITEMS[id].name).join(' + '):ITEMS[o.items[0]].desc,icon:o.items[0],items:o.items,qty:o.items.length,price:o.price,was,item:1,rot:1,got,
+   ok:()=>!got&&left>0,full:got?'YOU ALREADY BOUGHT THIS ONE':'COME BACK WHEN THE SPECIALS RESTOCK',lore:LORE[o.items[0]],
+   buy:()=>{if(bagFree()<o.items.length)return [false,'YOUR BAG IS TOO FULL FOR THIS'];for(const id of o.items)bagAdd(id);return [true,o.name+' GO IN YOUR BAG']}}})}
+function shopInput(k){const S=SHOP,C=3;S.t++;
+ if(k.tabLP||k.tabRP){S.tab=S.tab?0:1;S.sel=0;S.msg='';sfx('card');return}
+ const L=shopList(S),mv=d=>{S.sel=Math.max(0,Math.min(L.length-1,S.sel+d));sfx('menu')};
+ if(k.lP&&S.sel%C>0)mv(-1);if(k.rP&&S.sel%C<C-1&&S.sel<L.length-1)mv(1);if(k.uP&&S.sel>=C)mv(-C);if(k.dP&&S.sel+C<L.length)mv(C);
  if(k.backP||k.pauseP){SHOP=null;sfx('menu');return}
- if((k.okP||k.jumpP||k.atkP)&&S.t>8){const id=L[S.sel],gd=goodOf(id);cxHome();
+ if((k.okP||k.jumpP||k.atkP)&&S.t>8){const gd=L[S.sel];cxHome();if(!gd)return;
   if(!gd.ok()){S.msg=gd.full;sfx('deny');return}if(CX.glim<gd.price){S.msg='YOU NEED '+(gd.price-CX.glim)+' MORE GLIMMER';sfx('deny');return}
-  if(gd.item&&!bagAdd(id)){S.msg='YOUR BAG IS FULL';sfx('deny');return}
-  CX.glim-=gd.price;S.msg=gd.up?UPS[id].buy():gd.name+' GOES IN YOUR BAG';sfx(gd.up?'fanfare':'chest');saveX()}}
+  const [ok,msg]=gd.buy();if(!ok){S.msg=msg;sfx('deny');return}
+  CX.glim-=gd.price;if(gd.rot){const R=rotState(S.m);R.n++;R.got.push(S.sel)}S.msg=msg;S.buyT=20;sfx(gd.up?'fanfare':'chest');saveX()}}
 {const _dh=drawHUD;drawHUD=function(){_dh();if(CD&&CD.mode=='home'&&!SHOP&&state=='play'&&!wheelOpen){const m=nearMerch();if(m){txt((padOn?'▲':'↑')+'  TALK TO '+m.name,VW/2,VH-30,'#fff7ea','center',4.2)}}
- if(!SHOP)return;const S=SHOP,m=S.m,a=Math.min(1,S.t/8),W=250,H=126,X=VW/2-W/2,Y=VH/2-H/2-4;cxHome();
- g.globalAlpha=a*.7;R(0,0,VW,VH,'#05030a');g.globalAlpha=a;R(X,Y,W,H,'#140e18');R(X,Y,W,1,m.col);R(X,Y+H-1,W,1,m.col);
- // the merchant, up close
- glow(X+38,Y+52,40,m.col,.3);drawMerchant(m,X+38,Y+80,2.2,true);
- serif(m.name,X+38,Y+96,8,'#fff7ea');txt(m.role,X+38,Y+103,m.col,'center',3.2);
- txt('✦ '+CX.glim,X+W-8,Y+9,'#ffd27a','right',4.2);
- m.stock.forEach((id,i)=>{const gd=goodOf(id),y=Y+16+i*13,on=i==S.sel;if(on)R(X+76,y-6,W-84,12,'rgba(255,255,255,.07)');
-  itemIcon(id,X+84,y,on?1.1:.9);txt(gd.name,X+92,y+1.5,on?'#fff7ea':'#c8bcd8','left',3.8);
-  const price=!gd.ok()?'—':gd.price?'✦ '+gd.price:'FREE';txt(price,X+W-10,y+1.5,!gd.ok()?'#5a5068':CX.glim>=gd.price?'#ffd27a':'#a06060','right',3.8);
-  if(gd.item){const have=CX.bag.reduce((n,s)=>n+(s&&s.id==id?s.n:0),0);if(have)txt('×'+have,X+W-44,y+1.5,'#8a7a98','right',3.2)}});
- const gd=goodOf(m.stock[S.sel]);R(X+76,Y+H-27,W-84,.5,'rgba(232,220,196,.25)');txt(gd.desc,X+80,Y+H-19,'#e8dcc4','left',3.4);
- txt(S.msg,X+80,Y+H-11,'#ffd27a','left',3.4);
- txt(padOn?'▲ ▼ CHOOSE   ✕ BUY   ○ LEAVE':'↑ ↓ CHOOSE   ENTER BUY   ESC LEAVE',VW/2,Y+H+8,'#9a90a8','center',3.4);g.globalAlpha=1}}
+ if(!SHOP)return;const S=SHOP,m=S.m,a=ease(Math.min(1,S.t/10));cxHome();if(S.buyT)S.buyT--;S.tab=S.tab||0;const L=shopList(S);
+ g.globalAlpha=a*.78;R(0,0,VW,VH,'#05030a');g.globalAlpha=a;g.save();g.translate(0,(1-a)*8);
+ const X=8,Y=8,W=VW-16,H=VH-22;R(X,Y,W,H,'#120c16');R(X,Y,W,1.2,m.col);R(X,Y+H-1,W,1,m.col);
+ // the seller, large, under their own awning
+ const sx=X+44;for(let i=0;i<6;i++)R(X+2+i*14,Y+2,14,9,i%2?m.col:'#efe4cc');R(X+2,Y+11,84,1,'rgba(0,0,0,.4)');
+ glow(sx,Y+70,46,m.col,.28);R(X+6,Y+104,76,2,'#4a3424');drawMerchant(m,sx,Y+104,3.4,true);
+ serif(m.name,sx,Y+116,10,'#fff7ea');txt(m.role,sx,Y+123,m.col,'center',3.4);
+ const lines=wrapLine(S.tab?'Fresh in today. Only three to a customer, mind.':m.hello,24);R(X+6,Y+128,76,6+lines.length*5,'rgba(250,244,230,.9)');lines.forEach((l,i)=>txt(l,sx,Y+133+i*5,'#2a1a20','center',3));
+ // the two tabs
+ const gx=X+94;[['STOCK','ALWAYS HERE'],['SPECIALS',null]].forEach(([t,sub],i)=>{const on=S.tab==i,tx=gx+i*72;R(tx,Y+3,68,10,on?mix(m.col,'#000000',.55):'#1c1422');if(on)R(tx,Y+12,68,1,m.col);
+  txt(t,tx+5,Y+9.5,on?'#fff7ea':'#8a7a98','left',3.6);
+  if(i==1){const ms=rotLeftMs(),h=Math.floor(ms/3600000),mm=Math.floor(ms/60000)%60,R2=rotState(m);txt(h+'H '+String(mm).padStart(2,'0')+'M  ·  '+R2.n+'/'+ROT_MAX,tx+64,Y+9.5,on?'#ffd27a':'#6a5a78','right',2.8)}
+  else txt(sub,tx+64,Y+9.5,on?'#c8bcd8':'#5a4a68','right',2.6)});
+ txt(padOn?'L1 R1':'Q E',gx+150,Y+9.5,'#6a5a78','left',2.8);
+ // the wares, as cards
+ const C=3,cw=64,ch=40,gy=Y+16;
+ L.forEach((gd,i)=>{const cx=gx+(i%C)*(cw+5),cy=gy+Math.floor(i/C)*(ch+5),on=i==S.sel,lift=on?-1.5:0,can=gd.ok(),afford=CX.glim>=gd.price,id=gd.icon;
+  if(on)glow(cx+cw/2,cy+ch/2,40,m.col,.35);R(cx,cy+lift,cw,ch,on?'#2a1e30':'#1c1422');R(cx,cy+lift,cw,1.2,on?m.col:mix(m.col,'#000000',.5));
+  if(on){g.strokeStyle=m.col;g.lineWidth=.8;g.strokeRect(cx+.4,cy+lift+.4,cw-.8,ch-.8)}
+  const ix=cx+cw/2,iy=cy+lift+14;R(ix-9,iy+7,18,2,'rgba(0,0,0,.4)');R(ix-7,iy+6,14,1.4,mix(m.col,'#000000',.4));glow(ix,iy,14,(ITEMS[id]||{}).col||m.col,on?.55:.3);
+  if(gd.qty>1){itemIcon(gd.items[0],ix-5,iy+1,1.6);itemIcon(gd.items[1],ix+5,iy+1,1.6);txt('×'+gd.qty,ix+12,iy+6,'#fff7ea','left',3.2)}else itemIcon(id,ix,iy+Math.sin(tick/20+i)*(on?1:0),on?2.4:2);
+  txt(gd.name,ix,cy+lift+30,on?'#fff7ea':can?'#c8bcd8':'#5a5068','center',gd.name.length>16?2.7:3.1);
+  const price=gd.got?'BOUGHT':!can?'SOLD OUT':gd.price?'✦ '+gd.price:'FREE';txt(price,ix+(gd.was&&can?6:0),cy+lift+36,!can?'#5a5068':afford?'#ffd27a':'#c06060','center',3.2);
+  if(gd.was&&can){const wx=ix-12;txt(''+gd.was,wx,cy+lift+36,'#7a6a88','center',2.8);R(wx-4,cy+lift+34.6,8,.5,'#c06060')}
+  if(gd.item&&!gd.rot){const have=CX.bag.reduce((n,s)=>n+(s&&s.id==id?s.n:0),0);if(have)txt('×'+have,cx+cw-3,cy+lift+5,'#8a7a98','right',2.8)}
+  if(gd.up&&!gd.rot&&id!='rest'){const lv=id=='mask'?(CX.up.mask||0):id=='bag'?(CX.bagN-10)/2:(CX.up[id]||0);txt('LV '+lv,cx+3,cy+lift+5,'#8a7a98','left',2.8)}});
+ // the chosen one, in depth, and your glimmer at the bottom
+ const gd=L[S.sel]||L[0],dy=gy+2*(ch+5)+2,dw=W-(gx-X)-6;R(gx,dy,dw,Y+H-dy-4,'#1a1220');R(gx,dy,dw,.6,'rgba(232,220,196,.3)');
+ if(gd){glow(gx+16,dy+16,18,(ITEMS[gd.icon]||{}).col||m.col,.5);itemIcon(gd.icon,gx+16,dy+16,2.6+(S.buyT?S.buyT/40:0));
+  serif(gd.name,gx+34,dy+9,7.5,'#fff7ea','left');txt(gd.desc,gx+34,dy+15,m.col,'left',3.2);
+  wrapLine(gd.lore||'',54).forEach((l,i)=>txt(l,gx+34,dy+21+i*5,'#d8ccbc','left',3))}
+ txt(S.msg,gx+dw-4,dy+9,'#ffd27a','right',3.2);
+ g.restore();sackDraw(X+10,VH-5,CX.glim,a,true);txt(padOn?'✥ CHOOSE   ✕ BUY   L1 R1 TAB   ○ LEAVE':'ARROWS CHOOSE   ENTER BUY   Q E TAB   ESC LEAVE',VW/2+20,VH-4,'#9a90a8','center',3.4);g.globalAlpha=1}}
 function drawMerchant(m,x,y,s=1,big){const bob=Math.sin(tick/20+m.tx)*.6;g.save();g.translate(x,y);g.scale(s,s);
  g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(0,0,6,1.4,0,0,7);g.fill();
  g.fillStyle=m.robe;g.beginPath();g.moveTo(-5.5,0);g.lineTo(-4,-11+bob);g.lineTo(4,-11+bob);g.lineTo(5.5,0);g.fill();
@@ -4241,19 +4358,94 @@ function drawHome(){const fy=18*T,t=tick;
  for(const m of MERCH){const x=m.tx*T+8;drawStall(m,x,fy);drawMerchant(m,x,fy);
   if(me&&Math.abs(me.x-x)<44){txt(m.name,x,fy-36,m.col,'center',3.6);txt(m.role,x,fy-32,'#c8bcd8','center',2.8)}}
  // flowers and grass along the path
- for(let i=0;i<34;i++){const x=11*T+i*13+rnd(i*3)*6;if(x>52*T)break;const sw=Math.sin(t/25+i)*.8;R(x+sw*.5,fy-3,.6,3,'#3a7a3a');R(x+sw-.6,fy-4,1.4,1.4,['#ff8aa8','#fff0b0','#c8a0ff','#8ad8ff'][i%4])}
+ for(let i=0;i<34;i++){const x=11*T+i*13+rnd(i*3)*6;if(x>50*T)break;const sw=Math.sin(t/25+i)*.8;R(x+sw*.5,fy-3,.6,3,'#3a7a3a');R(x+sw-.6,fy-4,1.4,1.4,['#ff8aa8','#fff0b0','#c8a0ff','#8ad8ff'][i%4])}
  // a palm on the hill, the lighthouse and its turning light
- {const px=55*T,py=16*T;g.strokeStyle='#6a4a30';g.lineWidth=2;g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(px-4,py-14,px+2,py-26);g.stroke();
+ {const px=71*T,py=14*T;g.strokeStyle='#6a4a30';g.lineWidth=2;g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(px-4,py-14,px+2,py-26);g.stroke();
   for(let i=0;i<6;i++){const a=-2.6+i*.55+Math.sin(t/40+i)*.05;g.strokeStyle='#3a8a4a';g.lineWidth=1.4;g.beginPath();g.moveTo(px+2,py-26);g.quadraticCurveTo(px+2+Math.cos(a)*8,py-28+Math.sin(a)*6,px+2+Math.cos(a)*14,py-24+Math.sin(a)*10);g.stroke()}}
- {const lx=66*T,ly=14*T;R(lx-7,ly-40,14,40,'#e8e0d0');for(let i=0;i<4;i++)R(lx-7,ly-36+i*10,14,4,'#c84a4a');R(lx-9,ly-44,18,4,'#3a3a44');R(lx-6,ly-52,12,8,'#ffe8a0');R(lx-7,ly-55,14,3,'#3a3a44');glow(lx,ly-48,26,'#ffe8a0',.8);
+ {const lx=75*T,ly=14*T;R(lx-7,ly-40,14,40,'#e8e0d0');for(let i=0;i<4;i++)R(lx-7,ly-36+i*10,14,4,'#c84a4a');R(lx-9,ly-44,18,4,'#3a3a44');R(lx-6,ly-52,12,8,'#ffe8a0');R(lx-7,ly-55,14,3,'#3a3a44');glow(lx,ly-48,26,'#ffe8a0',.8);
   const a=Math.sin(t/60);g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.18;g.fillStyle='#fff0c0';g.beginPath();g.moveTo(lx,ly-48);g.lineTo(lx+a*260,ly-80);g.lineTo(lx+a*260,ly-30);g.fill();g.restore()}
  // boats on the water by the dock, gulls overhead, fireflies
  {const bx=6*T,by=19*T+Math.sin(t/30)*1.2;R(bx-12,by-3,24,4,'#6a4028');R(bx-14,by-4,28,1.2,'#8a5a38');R(bx-.5,by-22,1,19,'#5a4030');g.fillStyle='#e8e0d0';g.beginPath();g.moveTo(bx+.5,by-21);g.lineTo(bx+10,by-6);g.lineTo(bx+.5,by-6);g.fill()}
  for(let i=0;i<3;i++){const gx=((t*.4+i*160)%(72*T)),gy=5*T+i*14+Math.sin(t/20+i)*4,w=Math.sin(t/6+i)*2;g.strokeStyle='#f0e8e0';g.lineWidth=.7;g.beginPath();g.moveTo(gx-4,gy-w);g.lineTo(gx,gy);g.lineTo(gx+4,gy-w);g.stroke()}
  for(let i=0;i<14;i++){const x=12*T+rnd(i*7)*44*T+Math.sin(t/50+i)*10,y=fy-14-rnd(i*3)*40+Math.cos(t/40+i)*6,a=.5+.5*Math.sin(t/12+i*2);glow(x,y,5,'#fff6a0',.6*a);R(x-.4,y-.4,.8,.8,'#fffbe0')}
+ drawRange();for(const v of VILLAGERS)drawVillager(v);
  // signs: the bag, and the dock
  {const sx=8.5*T,sy=fy;R(sx-.6,sy-12,1.2,12,'#4a3424');R(sx-14,sy-20,28,9,'#6a4a30');R(sx-14,sy-20,28,1,'#8a6440');txt('◀ SAIL',sx,sy-14,'#fff7ea','center',3.4)}
  {const sx=26*T,sy=fy;R(sx-.6,sy-10,1.2,10,'#4a3424');R(sx-22,sy-20,44,10,'#6a4a30');R(sx-22,sy-20,44,1,'#8a6440');txt(padOn?'BAG: HOLD L2 + R2':'BAG: HOLD TAB + SHIFT',sx,sy-13.5,'#ffd27a','center',3.2)}}
+// ---------------- a closer camera, sand, and a village behind the island ----------------
+{const _wm=worldMode;worldMode=function(){WZ=CD&&CD.mode=='home'&&state!='title'?1.3:1;VW=WVW/WZ;VH=WVH/WZ}}
+{const _bs=buildStatic;buildStatic=function(){_bs();if(!CD||CD.mode!='home'||!STATIC)return;const x=STATIC.getContext('2d');x.save();x.setTransform(WS,0,0,WS,0,0);
+ for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++){if(tileAt(tx,ty)!='#')continue;const X=tx*T,Y=ty*T,top=!solidT(tx,ty-1);let depth=0;while(depth<6&&solidT(tx,ty-depth-1))depth++;
+  x.fillStyle=mix('#e8cf98','#8a6a48',Math.min(1,depth/5));x.fillRect(X,Y,T,T);
+  for(let i=0;i<10;i++){const r=rnd(tx*13.1+ty*7.3+i);x.fillStyle=r>.5?'rgba(255,245,215,.35)':'rgba(120,90,50,.25)';x.fillRect(X+rnd(tx*3+i*1.7+ty)*15,Y+rnd(ty*5+i*2.3+tx)*15,.8,.8)}
+  if(top){x.fillStyle='#f4e2b0';x.fillRect(X,Y,T,2.4);x.fillStyle='rgba(255,255,240,.6)';x.fillRect(X,Y,T,.7);
+   if(tx>=10&&tx<50&&rnd(tx*9.1)>.55){x.fillStyle='#6aa84a';for(let k=0;k<3;k++){const gx=X+2+rnd(tx+k*3.3)*12;x.fillRect(gx,Y-2.2,.7,2.4);x.fillRect(gx+1,Y-1.6,.7,1.8)}}
+   if(rnd(tx*4.4+1)>.8){x.fillStyle='#f0d0c0';x.beginPath();x.ellipse(X+rnd(tx)*12+2,Y+1.4,1.4,.8,0,0,7);x.fill()}}}
+ x.restore()}}
+function homeBG(){if(ART.homeBG)return ART.homeBG;const W=WVW*WS,H=WVH*WS;const mk=()=>{const [c,x]=cv(W,H);x.scale(W/320,H/180);return [c,x]};
+ const [s,sx]=mk();const gr=sx.createLinearGradient(0,0,0,180);gr.addColorStop(0,'#1a1030');gr.addColorStop(.45,'#5a2a50');gr.addColorStop(.75,'#e8806a');gr.addColorStop(1,'#ffc890');sx.fillStyle=gr;sx.fillRect(0,0,320,180);
+ sx.fillStyle='rgba(255,230,180,.9)';sx.beginPath();sx.arc(220,128,16,0,7);sx.fill();sx.fillStyle='rgba(255,200,150,.25)';sx.beginPath();sx.arc(220,128,30,0,7);sx.fill();
+ for(let i=0;i<40;i++){sx.fillStyle=`rgba(255,255,255,${.2+rnd(i)*.5})`;sx.fillRect(rnd(i*3.1)*320,rnd(i*7.7)*70,.6,.6)}
+ for(let i=0;i<6;i++){sx.fillStyle='rgba(255,190,170,.18)';sx.beginPath();sx.ellipse(rnd(i*5)*320,40+rnd(i*9)*50,30+rnd(i)*30,4,0,0,7);sx.fill()}
+ const [f,fx]=mk();fx.fillStyle='#4a2a4a';fx.fillRect(0,138,320,42);fx.fillStyle='rgba(255,200,160,.35)';for(let i=0;i<30;i++)fx.fillRect(rnd(i*2.2)*320,140+rnd(i*4.1)*30,6+rnd(i)*10,.5);
+ fx.fillStyle='#3a2240';fx.beginPath();fx.moveTo(0,138);for(let x=0;x<=320;x+=8)fx.lineTo(x,124+Math.sin(x/40)*6+Math.sin(x/13)*2);fx.lineTo(320,138);fx.fill();
+ const [m,mx]=mk();mx.fillStyle='#2a1830';mx.beginPath();mx.moveTo(0,150);for(let x=0;x<=320;x+=6)mx.lineTo(x,132+Math.sin(x/55)*5);mx.lineTo(320,180);mx.lineTo(0,180);mx.fill();
+ for(let i=0;i<26;i++){const x=i*12.5+rnd(i)*4,w=9+rnd(i*2)*5,h=8+rnd(i*3)*7,y=136+Math.sin(x/55)*5-h;mx.fillStyle=i%3?'#24142a':'#2c1a32';mx.fillRect(x,y,w,h+10);
+  mx.beginPath();mx.moveTo(x-1.5,y);mx.lineTo(x+w/2,y-5-rnd(i)*3);mx.lineTo(x+w+1.5,y);mx.fill();
+  for(let k=0;k<2;k++)if(rnd(i*5+k)>.35){mx.fillStyle='rgba(255,200,110,.9)';mx.fillRect(x+2+k*(w-6),y+3,1.8,2.2)}
+  if(rnd(i*11)>.7){mx.fillStyle='#24142a';mx.fillRect(x+w-3,y-6,2,4)}}
+ {const x=150,y=124;mx.fillStyle='#24142a';mx.fillRect(x,y-14,10,24);mx.beginPath();mx.moveTo(x-1,y-14);mx.lineTo(x+5,y-26);mx.lineTo(x+11,y-14);mx.fill();mx.fillStyle='rgba(255,210,120,.9)';mx.beginPath();mx.arc(x+5,y-8,1.6,0,7);mx.fill()}
+ {const x=262,y=128;mx.fillStyle='#24142a';mx.beginPath();mx.moveTo(x-4,y+8);mx.lineTo(x-2,y-10);mx.lineTo(x+2,y-10);mx.lineTo(x+4,y+8);mx.fill();
+  for(let i=0;i<4;i++){const a=i*1.571+.4;mx.save();mx.translate(x,y-10);mx.rotate(a);mx.fillRect(-1,0,2,12);mx.restore()}}
+ return ART.homeBG=[s,f,m]}
+{const _bl=bgLayers;bgLayers=function(name){return name=='home'?homeBG():_bl(name)}}
+// ---------------- a sad little piano for home ----------------
+INST.piano=function(m,t,d,v,out){const g=envG(t,.003,v*.55,.25,1.6,out);send(g,.5);const f=lp(2400,.8,g);osc('triangle',mtof(m),t,t+2.4,f);const g2=AC.createGain();g2.gain.value=.35;g2.connect(f);osc('sine',mtof(m+12),t,t+1.2,g2);const g3=AC.createGain();g3.gain.value=.18;g3.connect(f);osc('sine',mtof(m-12),t,t+2.4,g3)};
+SONGS.home={bpm:56,chords:[CHD(45,'m'),CHD(41,'M'),CHD(48,'M'),CHD(40,'M'),CHD(45,'m'),CHD(38,'m'),CHD(41,'M'),CHD(40,'M')],mel:'soft',melody:'-',arp:'piano',arpPat:[0,2,4,2,1,2,4,5],arpEvery:2,pad:0,bassPat:[],drums:null,calm:1,notes:[],len:8*16,bars:8};
+// ---------------- villagers ----------------
+const VILLAGERS=[
+ {name:'OLD HOB',x:8*T,col:'#6a8aa8',robe:'#2a3a4a',fish:1,lines:['They are not biting tonight. Never are.','My boy sailed for the mainland. Long time ago now.','Sit a while, if you like. The sea does not mind.']},
+ {name:'NELL',x0:20,x1:30,col:'#e8a0b0',robe:'#5a2a3a',lines:['The lighthouse keeper went quiet last spring.','Mirel says I worry too much. She is probably right.','Lovely evening, isn\'t it? They always are, here.']},
+ {name:'PIP',x0:34,x1:48,col:'#ffd27a',robe:'#5a4a1a',kid:1,speed:1.2,lines:['Can you hit all four targets? I can! Almost.','Brask let me hold a sword once!','Are you a real hero? You look tired.']},
+ {name:'MAREK',x0:44,x1:50,col:'#8ad8a0',robe:'#2a4a32',lines:['The range is just past here. Bolts, arrows, anything.','I used to guard the old kingdom. Now I guard turnips.','Tamsin cheats at cards. Do not tell her I said so.']},
+ {name:'GRAN EDDA',x:12.5*T,col:'#c8b8e8',robe:'#3a3050',sit:1,lines:['Come home safe, dear. Everyone used to.','I remember when the Regent was only a boy.','The candles on the tower are for the ones who did not come back.']}];
+VILLAGERS.forEach((v,i)=>{if(v.x==null)v.x=(v.x0+(v.x1-v.x0)*.5)*T;v.dir=i%2?1:-1;v.pause=0;v.say=0;v.line=0;v.face=1});
+function villagersUpdate(){for(const v of VILLAGERS){const near=me&&Math.abs(me.x-v.x)<34&&Math.abs(me.y+me.hh-18*T)<20;
+  if(near){if(!v.say){v.say=240;v.line=(v.line+1)%v.lines.length}v.face=sgn(me.x-v.x)||1}else if(v.say>0)v.say--;
+  if(v.fish||v.sit)continue;if(near){v.walk=0;continue}if(v.pause>0){v.pause--;v.walk=0;continue}
+  v.x+=v.dir*(v.speed||.4);v.walk=(v.walk||0)+1;v.face=v.dir;if(v.x<v.x0*T||v.x>v.x1*T){v.dir*=-1;v.x=clamp(v.x,v.x0*T,v.x1*T);v.pause=60+Math.floor(rnd(tick+v.x0)*120)}}}
+function drawVillager(v){const fy=18*T,x=v.x,t=tick,s=v.kid?.75:1,leg=v.walk?Math.sin(v.walk/4)*1.5:0;g.save();g.translate(x,fy);g.scale((v.face||1)*s,s);
+ g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(0,0,5,1.2,0,0,7);g.fill();
+ if(v.sit){R(-7,-5,14,2,'#6a4a30');R(-7,-3,1.5,3,'#4a3424');R(5.5,-3,1.5,3,'#4a3424');g.translate(0,-4)}
+ if(!v.sit){R(-2.5+leg,-3,1.6,3,'#2a1a1a');R(1-leg,-3,1.6,3,'#2a1a1a')}
+ g.fillStyle=v.robe;g.beginPath();g.moveTo(-4.5,-2);g.lineTo(-3.4,-11);g.lineTo(3.4,-11);g.lineTo(4.5,-2);g.fill();
+ R(-3.4,-11,6.8,1.2,v.col);R(-2.6,-16,5.2,5,'#e8c8a8');R(-3,-17,6,2,v.kid?'#8a5a2a':v.sit?'#e8e8f0':'#4a3424');R(.4,-14.4,1,1,'#1a1010');
+ if(v.fish){g.strokeStyle='#8a6a40';g.lineWidth=.6;g.beginPath();g.moveTo(3,-8);g.lineTo(16,-20);g.stroke();g.strokeStyle='rgba(230,230,230,.6)';g.lineWidth=.3;g.beginPath();g.moveTo(16,-20);g.lineTo(18,8+Math.sin(t/30)*1.5);g.stroke();R(17.4,7+Math.sin(t/30)*1.5,1.4,1.4,'#ff5a5a')}
+ g.restore();
+ if(v.say>0){const a=Math.min(1,v.say/20,(240-v.say)/10),s2=v.lines[v.line],w=s2.length*2.75+10,by=fy-(v.kid?24:v.sit?30:28);g.globalAlpha=a;R(x-w/2,by-7,w,10,'rgba(250,244,230,.92)');g.fillStyle='rgba(250,244,230,.92)';g.beginPath();g.moveTo(x-2,by+3);g.lineTo(x,by+6);g.lineTo(x+2,by+3);g.fill();
+  txt(s2,x,by-.5,'#2a1a20','center',3.1);txt(v.name,x,by-9,v.col,'center',2.8);g.globalAlpha=1}}
+// ---------------- the practice range ----------------
+const RANGE={line:51,targets:[{tx:58,row:16.2,move:0},{tx:62,row:13,move:1},{tx:66,row:15.6,move:0},{tx:60,row:10.5,move:2}],hits:0};
+function rangeReset(){RANGE.hits=0;for(const q of RANGE.targets){q.down=0;q.x=q.tx*T+8;q.y=q.row*T}}
+function rangeUpdate(){for(const q of RANGE.targets){q.x=q.tx*T+8+(q.move==2?Math.sin(tick/50)*30:0);q.y=q.row*T+(q.move==1?Math.sin(tick/40)*14:0);
+  if(q.down>0){q.down--;continue}
+  let hit=false;for(const s of shots)if(s.me&&!s.dead&&Math.hypot(s.x-q.x,s.y-q.y)<9){hit=true;if(!s.pierce)s.dead=true}
+  for(const P of (MP()?PL.filter(p=>p.ent):[CUR]))withP(P,()=>{const e=me;if(e.atk>0&&Math.abs(e.y-q.y)<18&&(q.x-e.x)*e.face>0&&Math.abs(q.x-e.x)<26)hit=true});
+  if(hit){q.down=150;RANGE.hits++;burst(q.x,q.y,'#ffd27a',18,2.2,24,0,true);sfx('hitBoss');addShake(3);
+   if(RANGE.targets.every(z=>z.down>0)){glimAdd(5,q.x,q.y-12);sfx('fanfare');say('ALL FOUR TARGETS DOWN  ·  +5 ✦',120)}
+   if(RANGE.hits>(CX.rangeBest||0))CX.rangeBest=RANGE.hits}}}
+function drawRange(){const fy=18*T,lx=RANGE.line*T;
+ R(lx-1,fy-1,2,1,'rgba(255,255,255,.7)');R(lx-12,fy-14,1.2,14,'#4a3424');R(lx-24,fy-24,26,10,'#6a4a30');R(lx-24,fy-24,26,1,'#8a6440');
+ txt('PRACTICE RANGE',lx-11,fy-19.5,'#fff7ea','center',2.8);txt('BOLTS · ARROWS · STRIKES',lx-11,fy-15.8,'#ffd27a','center',2.2);
+ for(let x=lx+6;x<69*T;x+=10)R(x,fy-.6,5,.6,'rgba(255,240,200,.35)');
+ for(const q of RANGE.targets){const up=q.down<=0,k=up?1:Math.max(.08,1-Math.min(1,(150-q.down)/12));
+  if(q.move!=2)R(q.x-.8,q.y+6,1.6,fy-q.y-6,'#5a3a24');else{g.strokeStyle='rgba(200,180,140,.5)';g.lineWidth=.4;g.beginPath();g.moveTo(q.x,q.y-8);g.lineTo(q.x,q.y-40);g.stroke()}
+  g.save();g.translate(q.x,q.y);g.scale(1,k);for(const [r,c] of [[7,'#f0e6d0'],[5.5,'#c84a4a'],[4,'#f0e6d0'],[2.5,'#c84a4a'],[1,'#ffd27a']]){g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill()}g.restore();
+  if(!up&&q.down>130)txt('+1',q.x,q.y-10-(150-q.down)*.4,'#ffd27a','center',3.4)}
+ if(me&&me.x>(RANGE.line-3)*T&&me.x<69*T)txt('TARGETS HIT  '+RANGE.hits+'   ·   BEST  '+(CX.rangeBest||0),(RANGE.line+8)*T,fy-58,'#fff7ea','center',3.2)}
+{const _up=update;update=function(k){_up(k);if(CD&&CD.mode=='home'&&state=='play'){villagersUpdate();rangeUpdate()}}}
+{const _lc2=loadChapter;loadChapter=function(i,keep){_lc2(i,keep);if(CD&&CD.mode=='home')rangeReset()}}
+
 // a home on the title menu, and an island at the very start of the map
 {const _mi=menuItems;menuItems=function(){const r=_mi();if(sub=='main'&&state=='title'&&!r.some(q=>q[1]=='home')){const i=r.findIndex(q=>q[1]=='arcade');r.splice(i>=0?i:1,0,['HOME ISLAND','home'])}return r}}
 {const _mn=menuInput;menuInput=function(k){if(state=='title'&&sub=='main'&&k.okP){const it=menuItems()[menuSel];if(it&&it[1]=='home'){sfx('select');csOpen(true,()=>homeStart());return}}_mn(k)}}
@@ -4262,6 +4454,90 @@ MENUDESC.home='Your own island: three merchants, a warm hearth, and things for y
 {const _lc=loadChapter;loadChapter=function(i,keep){const w=me&&me.bWard,p=me&&me.bPlume;_lc(i,keep);if(me){if(w)me.bWard=w;if(p)me.bPlume=p}SHOP=null;if(CD&&CD.mode=='home')CS.shard=true}}
 {const _lx=loadX;loadX=function(){_lx();cxHome()}}
 try{cxHome()}catch(e){}
+
+// ===== a small, calm showpiece beside the main menu for every item except PLAY =====
+// Each one fades and drifts in when its item is highlighted, and moves slowly; all drawn in code.
+const SHOWT={id:null,t:0};
+function showBack(cx,cy,col){glow(cx,cy,58,col,.18)}
+// LEVEL EDITOR: a blueprint where tiles settle into place one by one, then a little hero walks across
+function showEditor(cx,cy){const t=tick;showBack(cx,cy,'#3a7aff');
+ const W=92,H=60,X=cx-W/2,Y=cy-H/2;R(X,Y,W,H,'#0c1a34');R(X,Y,W,1,'#5a8acc');R(X,Y+H-1,W,1,'#5a8acc');
+ g.globalAlpha=.18;for(let x=0;x<=W;x+=6)R(X+x,Y,.5,H,'#8ab8ff');for(let y=0;y<=H;y+=6)R(X,Y+y,W,.5,'#8ab8ff');g.globalAlpha=1;
+ const L=[[0,8],[1,8],[2,8],[3,8],[4,7],[5,7],[6,7],[8,6],[9,6],[11,8],[12,8],[13,8],[14,8],[13,5],[14,5]],cyc=520,ph=t%cyc,n=Math.min(L.length,Math.floor(ph/18));
+ for(let i=0;i<n;i++){const [gx,gy]=L[i],dropK=Math.min(1,(ph-i*18)/12),y=Y+2+gy*6-(1-dropK)*8;g.globalAlpha=Math.min(1,dropK*1.5);R(X+2+gx*6,y,6,6,'#4a6aa8');R(X+2+gx*6,y,6,1,'#9ac0ff');g.globalAlpha=1}
+ // the pencil hovering where the next tile goes
+ if(n<L.length){const [gx,gy]=L[n],px=X+5+gx*6,py=Y+gy*6-6+Math.sin(t/12)*1.2;g.save();g.translate(px,py);g.rotate(.6);R(-1,-9,2,8,'#ffd27a');R(-1,-1,2,2,'#e8c8a0');R(-.4,1,.8,1,'#333');R(-1,-10,2,1.4,'#ff8a9a');g.restore()}
+ else{const k=(ph-L.length*18)/(cyc-L.length*18),hx=X+4+k*84,gx=Math.floor((hx-X-2)/6);const top=L.filter(q=>q[0]==gx).map(q=>q[1]).sort((a,b)=>b-a)[0];
+  if(top!=null){const hy=Y+2+top*6;R(hx-1.5,hy-5,3,5,'#7ff6ff');R(hx-.5,hy-4,1,1,'#0c1a34')}}
+ // two tools drifting beside it
+ const b1=Math.sin(t/50)*2,b2=Math.cos(t/55)*2;
+ g.save();g.translate(X-6,cy-14+b1);g.rotate(-.5);R(-.7,-2,1.4,10,'#8a6a40');R(-3.5,-4,7,3,'#9a9aa8');g.restore();
+ g.save();g.translate(X+W+7,cy+10+b2);g.rotate(.4);R(-.6,-1,1.2,9,'#8a6a40');R(-1.6,-5,3.2,4,'#e8e0d0');R(-1.6,-6,3.2,1.4,'#c070ff');g.restore();
+ txt('BUILD  ·  TEST  ·  PLAY',cx,Y+H+9,'#8ab8ff','center',3.4)}
+// HOME ISLAND: the island floating over still water, the lighthouse turning, glimmer drifting up
+function showHome(cx,cy){const t=tick,bob=Math.sin(t/60)*1.5;showBack(cx,cy,'#ffb050');
+ for(let k=0;k<3;k++){g.strokeStyle=`rgba(255,200,140,${.15-k*.04})`;g.lineWidth=.5;g.beginPath();g.ellipse(cx,cy+26,34+k*8+Math.sin(t/40+k)*1.5,5+k*2,0,0,7);g.stroke()}
+ g.save();g.translate(0,bob);
+ g.fillStyle='#1a1410';g.beginPath();g.moveTo(cx-36,cy+12);g.quadraticCurveTo(cx,cy+40,cx+36,cy+12);g.fill();
+ g.fillStyle='#3e6a34';g.beginPath();g.ellipse(cx,cy+12,37,7,0,0,7);g.fill();R(cx-37,cy+12,74,1,'#5a8a4a');
+ // cottage
+ R(cx-24,cy+1,16,11,'#6a5040');g.fillStyle='#7a3a2a';g.beginPath();g.moveTo(cx-27,cy+1);g.lineTo(cx-16,cy-7);g.lineTo(cx-5,cy+1);g.fill();R(cx-19,cy+4,4,4,'#ffcf7a');glow(cx-17,cy+6,7,'#ffb050',.5);
+ R(cx-11,cy-7,3,6,'#5a4a40');for(let i=0;i<3;i++){const k=((t/120+i/3)%1);g.globalAlpha=.3*(1-k);g.fillStyle='#d8d0c8';g.beginPath();g.arc(cx-9.5+Math.sin(k*5+i)*2,cy-9-k*18,1.4+k*2.5,0,7);g.fill()}g.globalAlpha=1;
+ // lighthouse and its slow beam
+ const lx=cx+18;R(lx-4,cy-16,8,28,'#e8e0d0');R(lx-4,cy-10,8,3,'#c84a4a');R(lx-4,cy-2,8,3,'#c84a4a');R(lx-5,cy-20,10,4,'#ffe8a0');R(lx-5,cy-21,10,1,'#3a3a44');glow(lx,cy-18,12,'#ffe8a0',.6);
+ const a=Math.sin(t/90);g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.12;g.fillStyle='#fff0c0';g.beginPath();g.moveTo(lx,cy-18);g.lineTo(lx+a*60,cy-30);g.lineTo(lx+a*60,cy-8);g.fill();g.restore();
+ // palm and the three market lanterns
+ g.strokeStyle='#6a4a30';g.lineWidth=1.2;g.beginPath();g.moveTo(cx+3,cy+11);g.quadraticCurveTo(cx,cy,cx+4,cy-8);g.stroke();
+ for(const an of [-2.6,-2,-1.2,-.5]){g.strokeStyle='#3a8a4a';g.lineWidth=1;g.beginPath();g.moveTo(cx+4,cy-8);g.quadraticCurveTo(cx+4+Math.cos(an)*5,cy-10+Math.sin(an)*4,cx+4+Math.cos(an)*9,cy-6+Math.sin(an)*6);g.stroke()}
+ ['#5fd8a0','#ff8a3a','#c9a0ff'].forEach((c,i)=>{const x=cx-4+i*5,y=cy+8+Math.sin(t/30+i)*.4;R(x-.8,y,1.6,2,c);glow(x,y+1,4,c,.4)});
+ g.restore();
+ for(let i=0;i<5;i++){const k=((t/200+i/5)%1),x=cx-28+i*14+Math.sin(t/40+i)*3,y=cy+4-k*44;g.globalAlpha=Math.sin(k*3.14)*.8;txt('✦',x,y,'#ffd27a','center',3.6);g.globalAlpha=1}
+ txt('REST  ·  TRADE  ·  YOUR BAG',cx,cy+46,'#ffd27a','center',3.4)}
+// EXTRAS: an old chest that opens slowly and lets a few treasures float up
+function showExtras(cx,cy){const t=tick;showBack(cx,cy,'#c9a046');const ph=(t%360)/360,open=ph<.15?ph/.15:ph<.85?1:1-(ph-.85)/.15,lid=ease(Math.max(0,open));
+ const X=cx-18,Y=cy+6;glow(cx,Y,30*lid,'#ffd27a',.45*lid);
+ R(X,Y,36,18,'#6a4426');R(X,Y,36,2,'#8a5a34');R(X,Y+8,36,1.4,'#c9a046');R(X+16,Y+5,4,6,'#c9a046');R(X+17.2,Y+7,1.6,2,'#2a1a10');
+ g.save();g.translate(X,Y);g.rotate(-lid*.9);g.fillStyle='#7a5030';g.beginPath();g.moveTo(0,0);g.lineTo(36,0);g.lineTo(36,-6);g.quadraticCurveTo(18,-12,0,-6);g.fill();R(0,-1.4,36,1.4,'#c9a046');g.restore();
+ const things=[['mask','#ff5a6a'],['shard','#7ff6ff'],['scroll','#e8dcc4'],['star','#ffd27a']];
+ things.forEach(([k,c],i)=>{const kk=Math.max(0,Math.min(1,(lid-.2-i*.08)*1.6)),x=cx-15+i*10+Math.sin(t/40+i)*1.5,y=Y-2-kk*(20+i%2*8)+Math.sin(t/30+i)*1;if(kk<=0)return;g.globalAlpha=kk;glow(x,y,7,c,.35);
+  if(k=='mask'){g.fillStyle=c;g.beginPath();g.moveTo(x,y+3);g.bezierCurveTo(x-4,y,x-2.5,y-3.5,x,y-1.5);g.bezierCurveTo(x+2.5,y-3.5,x+4,y,x,y+3);g.fill()}
+  else if(k=='shard'){g.fillStyle=c;g.beginPath();g.moveTo(x,y-4);g.lineTo(x+2,y);g.lineTo(x,y+4);g.lineTo(x-2,y);g.fill()}
+  else if(k=='scroll'){R(x-3,y-2,6,4,c);R(x-3.6,y-2.4,1.2,4.8,'#a08060');R(x+2.4,y-2.4,1.2,4.8,'#a08060')}
+  else txt('✦',x,y+1.5,c,'center',4.4);g.globalAlpha=1});
+ txt('TRIALS  ·  SIDE AREAS  ·  SECRETS',cx,cy+36,'#e8c87a','center',3.4)}
+// CONTROLS: a controller whose buttons light up one at a time, each with what it does
+function showControls(cx,cy){const t=tick;showBack(cx,cy,'#5aa8ff');const pad=padOn,step=Math.floor(t/70);
+ if(pad){const P=[['✕','JUMP',14,-1,'#8ab8ff'],['□','STRIKE',8,-1,'#ff8ad8'],['△','WEAR THE VEIL',11,-4,'#7af0c0'],['○','POSSESS',17,-4,'#ff8a8a'],['L2','POWER WHEEL',-16,-16,'#ffd27a'],['R2','DASH  ·  YOUR BAG',16,-16,'#ffd27a'],['R1','BOLT',16,-12,'#c9a0ff'],['L1','MEND',-16,-12,'#c9a0ff']],cur=P[step%P.length];
+  g.fillStyle='#1c1a26';g.beginPath();g.moveTo(cx-24,cy-8);g.quadraticCurveTo(cx,cy-12,cx+24,cy-8);g.quadraticCurveTo(cx+34,cy-6,cx+32,cy+14);g.quadraticCurveTo(cx+30,cy+22,cx+22,cy+16);g.lineTo(cx-22,cy+16);g.quadraticCurveTo(cx-30,cy+22,cx-32,cy+14);g.quadraticCurveTo(cx-34,cy-6,cx-24,cy-8);g.fill();
+  R(cx-24,cy-8,48,1,'#3a3850');R(cx-20,cy-14,8,4,'#2a2836');R(cx+12,cy-14,8,4,'#2a2836');
+  R(cx-19,cy-3,2.4,7,'#3a3850');R(cx-21.3,cy-.7,7,2.4,'#3a3850');for(const [dx,dy] of [[-6,10],[6,10]]){g.fillStyle='#2a2836';g.beginPath();g.arc(cx+dx,cy+dy,3.4,0,7);g.fill()}
+  P.forEach(([s,_,dx,dy,c])=>{if(s.length>1){const on=cur[0]==s;R(cx+dx-4,cy+dy+2,8,3,on?c:'#3a3850');return}const on=cur[0]==s;if(on)glow(cx+dx,cy+dy+4,6,c,.8);g.fillStyle=on?c:'#3a3850';g.beginPath();g.arc(cx+dx,cy+dy+4,1.8,0,7);g.fill()});
+  const a=Math.min(1,(t%70)/12,(70-t%70)/12);g.globalAlpha=a;txt(cur[0],cx,cy+28,cur[4],'center',5);txt(cur[1],cx,cy+35,'#e8dcc4','center',3.6);g.globalAlpha=1}
+ else{const K=[['SPACE','JUMP'],['X','STRIKE'],['SHIFT','DASH'],['E','WEAR THE VEIL'],['TAB','POWER WHEEL'],['TAB + SHIFT','YOUR BAG']],cur=K[step%K.length];
+  for(let r=0;r<3;r++)for(let c=0;c<9;c++){const x=cx-38+c*8.6+r*2,y=cy-10+r*8;R(x,y,7,6,'#2a2836');R(x,y,7,1,'#3a3850')}R(cx-22,cy+14,44,6,'#2a2836');
+  const a=Math.min(1,(t%70)/12,(70-t%70)/12);glow(cx,cy,20,'#5aa8ff',.3*a);g.globalAlpha=a;txt(cur[0],cx,cy+30,'#8ab8ff','center',5);txt(cur[1],cx,cy+37,'#e8dcc4','center',3.6);g.globalAlpha=1}}
+// SETTINGS: two slow gears, a few sliders easing back and forth, a speaker breathing out sound
+function showSettings(cx,cy){const t=tick;showBack(cx,cy,'#8a8aa8');
+ const gear=(x,y,r,n,rot,c)=>{g.save();g.translate(x,y);g.rotate(rot);g.fillStyle=c;for(let i=0;i<n;i++){g.save();g.rotate(i*6.283/n);g.fillRect(-1.6,-r-2.6,3.2,3.4);g.restore()}g.beginPath();g.arc(0,0,r,0,7);g.fill();g.fillStyle='#0b0812';g.beginPath();g.arc(0,0,r*.38,0,7);g.fill();g.restore()};
+ gear(cx-16,cy-12,11,10,t/120,'#6a6a80');gear(cx+2,cy-2,7,7,-t/77+.2,'#8a8aa0');
+ for(let i=0;i<3;i++){const y=cy+16+i*7,k=.5+.4*Math.sin(t/(70+i*20)+i*2);R(cx-30,y,44,1,'#3a3850');R(cx-30,y,44*k,1,['#ffd27a','#7ff6ff','#c9a0ff'][i]);g.fillStyle='#e8dcc4';g.beginPath();g.arc(cx-30+44*k,y+.5,1.8,0,7);g.fill()}
+ const sx=cx+24,sy=cy-14;R(sx-4,sy-2,3,5,'#a8a8c0');g.fillStyle='#a8a8c0';g.beginPath();g.moveTo(sx-1,sy-2);g.lineTo(sx+3,sy-5);g.lineTo(sx+3,sy+6);g.lineTo(sx-1,sy+3);g.fill();
+ for(let i=0;i<3;i++){const k=((t/90+i/3)%1);g.strokeStyle=`rgba(200,200,230,${.6*(1-k)})`;g.lineWidth=.7;g.beginPath();g.arc(sx+4,sy+.5,3+k*10,-.8,.8);g.stroke()}
+ txt('SOUND  ·  SCREEN  ·  BUTTONS',cx,cy+44,'#b8b8d0','center',3.4)}
+// CHANGE VERSION: the three versions as cards, fanned out, each taking its turn at the front
+function showVersion(cx,cy){const t=tick;showBack(cx,cy,'#c070ff');const V=[['CLASSIC','#9fb4ff','THE ORIGINAL'],['INFINITE','#ffd27a','THIS ONE'],['REMASTERED','#ff8a9a','v1.3']],front=Math.floor(t/150)%3;
+ const order=[0,1,2].sort((a,b)=>(a==front)-(b==front));
+ for(const i of order){const off=i-1,on=i==front,k=on?Math.min(1,(t%150)/30):0,ang=off*.28*(1-k*.6),x=cx+off*24*(1-k*.5),y=cy+2-k*6;
+  g.save();g.translate(x,y);g.rotate(ang);const w=34,h=48;R(-w/2-1,-h/2-1,w+2,h+2,on?V[i][1]:'#2a2236');R(-w/2,-h/2,w,h,'#140e1c');
+  R(-w/2+3,-h/2+3,w-6,24,mix(V[i][1],'#000000',.7));for(let s=0;s<4;s++)R(-w/2+5+s*7,-h/2+14-(s%2)*4,4,13+(s%2)*4,mix(V[i][1],'#000000',.5));
+  g.fillStyle=mix(V[i][1],'#ffffff',.3);g.beginPath();g.arc(w/2-8,-h/2+8,3,0,7);g.fill();
+  txt(V[i][0],0,h/2-12,on?'#fff7ea':'#8a7a98','center',3.3);txt(V[i][2],0,h/2-6,V[i][1],'center',2.8);g.restore()}
+ txt('THREE TALES IN ONE',cx,cy+42,'#c9a0ff','center',3.4)}
+const SHOWS={arcade:(x,y)=>drawArcadeShow(x,y,1),edit:showEditor,home:showHome,extras:showExtras,ctrl:showControls,set:showSettings,version:showVersion};
+{const _dt=drawTitleScreen;drawTitleScreen=function(){_dt();if(state!='title'||(sub!='main'&&sub!='extras'))return;const it=menuItems()[menuSel];const id=it&&it[1];
+ if(id!=SHOWT.id){SHOWT.id=id;SHOWT.t=0}SHOWT.t++;const fn=SHOWS[id];if(!fn||(sub=='extras'&&id!='arcade'))return;
+ const a=ease(Math.min(1,SHOWT.t/24));g.save();g.globalAlpha=a*.35;R(200,22,120,112,'rgba(4,2,8,1)');g.globalAlpha=a;g.translate(0,(1-a)*6);
+ try{fn(258,74)}catch(e){console.error(e)}g.restore()}}
 
 function CLASSIC_BOOT(document,requestAnimationFrame,AudioContext,CLS){let onkeydown,onkeyup,onpointerdown,onblur;
 
@@ -8052,6 +8328,7 @@ const PN_LINES=notesLines();
  for(const ry of [top-3,bot-1]){R(X-6,ry,W+12,4,'#5a3a24');R(X-6,ry,W+12,1,'#8a6040');R(X-9,ry-1,4,6,'#c9a46a');R(X+W+5,ry-1,4,6,'#c9a46a')}
  if(PN.a>.9){if(PN.max>0){const k=PN.scroll/PN.max;R(X+W-5,T0+27,1,H-46,'rgba(255,255,255,.1)');R(X+W-5.5,T0+27+k*(H-52),2,6,'#ffd27a')}
   txt(padOn?'▲ ▼ SCROLL     OPTIONS / ○ CLOSE':'↑ ↓ SCROLL     ESC CLOSE',VW/2,bot-4,'#9a90a8','center',3.3)}}}
+var VER_LABEL='v'+COLLECTION_BUILD;
 
 // ===== level editor: paint a level on a grid, then play it =====
 // From the title menu: LEVEL EDITOR. Your work is kept between sessions, and there are three save slots.

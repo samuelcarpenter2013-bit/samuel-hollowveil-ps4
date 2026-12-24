@@ -2,7 +2,7 @@
 // ===== shared helpers =====
 // UI is laid out on a 320x180 grid; the world is seen through a wider 480x270 window.
 // VW/VH name whichever space is being drawn or simulated right now.
-let VW=320,VH=180;const SC=6,T=16,UVW=320,UVH=180,WVW=480,WVH=270;
+let VW=320,VH=180,WZ=1;const SC=6,T=16,UVW=320,UVH=180,WVW=480,WVH=270;
 const CONSOLE=typeof navigator!='undefined'&&navigator.platform=='PS4';
 function worldMode(){VW=WVW;VH=WVH}function uiMode(){VW=UVW;VH=UVH}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,sgn=v=>v>0?1:v<0?-1:0;

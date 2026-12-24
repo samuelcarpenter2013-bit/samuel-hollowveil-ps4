@@ -12,7 +12,7 @@ const WS=2,WDIRECT=cvs.width==WVW*WS;// on the console the world goes straight o
 const [WCV,WG]=WDIRECT?[cvs,g]:cv(WVW*WS,WVH*WS);let WPASS=false,DEFER=[];const wpx=v=>Math.round(v*WS)/WS;
 {const _t=txt;txt=function(...a){if(WPASS){DEFER.push({f:_t,a,m:g.getTransform(),al:g.globalAlpha});return}_t(...a)}}
 {const _s=serif;serif=function(...a){if(WPASS){DEFER.push({f:_s,a,m:g.getTransform(),al:g.globalAlpha});return}_s(...a)}}
-function worldPass(fn){const M=g;worldMode();g=WG;g.save();g.setTransform(WS,0,0,WS,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.imageSmoothingEnabled=false;DEFER=[];WPASS=true;
+function worldPass(fn){const M=g;worldMode();g=WG;g.save();g.setTransform(WS*WZ,0,0,WS*WZ,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.imageSmoothingEnabled=false;DEFER=[];WPASS=true;
  try{fn()}finally{WPASS=false;g.restore();g=M;uiMode()}
  const K=cvs.width/(WVW*WS);g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.globalAlpha=1;g.globalCompositeOperation='source-over';if(!WDIRECT)g.drawImage(WCV,0,0,cvs.width,cvs.height);
  for(const d of DEFER){const m=d.m;g.setTransform(m.a*K,m.b*K,m.c*K,m.d*K,m.e*K,m.f*K);g.globalAlpha=d.al;d.f(...d.a)}
@@ -210,7 +210,7 @@ function drawLighting(cx,cy){const th=TH,b=body();let amb=th.amb;if(CD.theme=='s
  if(boss)L(boss.x,boss.y,boss.id=='colossus'?90:60,.7);if(exitPos&&CS.shard)L(exitPos.x,exitPos.y,60,.8);
  if(TH.liquid=='lava'){const x0=Math.floor(cx/T),y0=Math.floor(cy/T);for(let ty=y0;ty<y0+Math.ceil(VH/T)+2;ty++)for(let tx=x0;tx<x0+Math.ceil(VW/T)+2;tx+=2)if(tileAt(tx,ty)=='~'&&tileAt(tx,ty-1)!='~')L(tx*T+8,ty*T,46,.6)}
  for(let ty=0;ty<MH;ty++)for(let tx=Math.floor(cx/T);tx<Math.floor(cx/T)+Math.ceil(VW/T)+1;tx++)if(map[ty]&&map[ty][tx]=='*')L(tx*T+8,ty*T+8,60,.9);
- lx.globalAlpha=1;g.drawImage(LC,0,0,VW,VH);
+ lx.globalAlpha=1;g.drawImage(LC,0,0,VW,VH,0,0,VW,VH);
  // coloured bloom
  for(const o of torches)glow(o.x-cx,o.y-cy,30,'#ff8a3a',.45);for(const s of shrines)if(s.lit)glow(s.x-cx,s.y-cy,30,'#ffd27a',.4)}
 function vignette(){let v=ART.vig;if(!v){let q;[v,q]=cv(VW,VH);const gr=q.createRadialGradient(VW/2,VH/2,VH*.4,VW/2,VH/2,VW*.62);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.7)');q.fillStyle=gr;q.fillRect(0,0,VW,VH);ART.vig=v}g.drawImage(v,0,0,VW,VH)}

@@ -1,5 +1,7 @@
 // ===== patch notes: press OPTIONS on the version selector and a scroll unrolls with the build number and what changed =====
 const PATCHNOTES=[
+ {v:'2.09',date:'DEC 2026',fixes:['A darker band could cover part of the screen when the camera was zoomed in.','The world map no longer makes you walk past every island to get anywhere.'],
+  added:['Every main menu item (except PLAY) has its own showpiece, and the arcade one is calmer.','Home Island rebuilt: sand and sea, a village behind it, a closer camera, villagers, a practice range and a sad piano.','Shops: the seller beside cards of their wares with full descriptions, and a SPECIALS tab that changes every 2 hours (3 buys per restock).','Specials on ○ now use 3 charges by your health (one returns every 3 seconds) instead of mana.','Coins burst out of defeated foes and fly into your sack.','World map: △ zooms out, □ lists every place you can go.']},
  {v:'2.08',date:'DEC 2026',fixes:['Classic: the Regent could be knocked off the edge of the world, and the ending never came. He now returns to his throne.','A full bug scan of Classic and Remastered: every level, chapter and guardian played through, no other errors found.'],
   added:['Patch notes, right here: press OPTIONS on this screen.','The final battle changes as the Regent grows stronger: the spire breaks apart, platforms rise, and new enemies join him.','The Home Island: merchants, healing, power-ups, and an inventory you open with L2 + R2.']},
  {v:'1.07',date:'DEC 2026',fixes:['Falling onto spikes could put you back over the pit instead of on safe ground.','Level builder: the newer enemies now show their icons.'],
@@ -45,3 +47,4 @@ const PN_LINES=notesLines();
  for(const ry of [top-3,bot-1]){R(X-6,ry,W+12,4,'#5a3a24');R(X-6,ry,W+12,1,'#8a6040');R(X-9,ry-1,4,6,'#c9a46a');R(X+W+5,ry-1,4,6,'#c9a46a')}
  if(PN.a>.9){if(PN.max>0){const k=PN.scroll/PN.max;R(X+W-5,T0+27,1,H-46,'rgba(255,255,255,.1)');R(X+W-5.5,T0+27+k*(H-52),2,6,'#ffd27a')}
   txt(padOn?'▲ ▼ SCROLL     OPTIONS / ○ CLOSE':'↑ ↓ SCROLL     ESC CLOSE',VW/2,bot-4,'#9a90a8','center',3.3)}}}
+var VER_LABEL='v'+COLLECTION_BUILD;

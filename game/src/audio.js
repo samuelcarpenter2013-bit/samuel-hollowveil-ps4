@@ -60,15 +60,16 @@ function musicTick(){if(!AC||!songName||AC.state!='running')return;const S=SONGS
  while(songTime<AC.currentTime+.18){const st=songStep%S.len,sec=Math.floor(songStep/S.len)%4,bar=Math.floor(st/16)%S.chords.length,pos=st%16,[r,q]=S.chords[bar],cn=chordNotes(r,q),t=songTime,out=songGain,lastBar=st>=S.len-16;
   // section A: theme · B: counter-melody · A': theme with harmony · C: breakdown
   if(pos==0&&S.pad)for(const n of cn)INST.pad(n+12,t,sp*16,sec==3?1:.8,out);
-  if(sec==3){if(pos==0){INST.bass(r-12,t,sp*12,.8,out);INST.choir(r+12,t,sp*14,.55,out)}if(pos%4==0)INST[S.arp]([...cn,...cn.map(x=>x+12)][(pos/4+bar)%6]+12,t,sp*4,.35,out)}
+  if(S.calm&&pos==0)INST[S.arp](r-12,t,sp*16,.5,out);
+  if(sec==3&&!S.calm){if(pos==0){INST.bass(r-12,t,sp*12,.8,out);INST.choir(r+12,t,sp*14,.55,out)}if(pos%4==0)INST[S.arp]([...cn,...cn.map(x=>x+12)][(pos/4+bar)%6]+12,t,sp*4,.35,out)}
   else{
    if(S.bassPat.includes(pos))INST.bass(r-12+(S.bassPat.length>4&&pos%8==6?12:0),t,sp*(S.bassPat.length>4?1.8:6),.9,out);
    if(pos%S.arpEvery==0){const k=(pos/S.arpEvery)%S.arpPat.length,i=S.arpPat[k],ext=[...cn,...cn.map(x=>x+12)];INST[S.arp](ext[i%ext.length]+12,t,sp*S.arpEvery,sec==1?.38:.5,out)}
-   if(!songCalm){
+   if(!songCalm&&!S.calm){
     if(sec==1){if(pos%2==0&&(bar*3+pos)%14!=12){const ext=[...cn,...cn.map(x=>x+12),cn[0]+24];INST[S.cm||(S.mel=='bell'?'soft':'bell')](ext[CMPAT[(pos/2)%8]]+12,t,sp*2,.55,out)}}
     else for(const [s0,m,l] of S.notes)if(s0==st){INST[S.mel](m,t,sp*l,.75,out);if(S.mel2)INST[S.mel2](m-12,t,sp*l,.5,out);if(sec==2)INST[S.mel](harmony(m,cn),t,sp*l,.42,out)}}
    const D=songHot&&S.cdrums?S.cdrums:S.drums;if(D&&!songCalm){for(const k in D)if(D[k][pos]=='x')drum(k,t,.8,out);if(lastBar&&pos>=12)drum('t',t,.55+(pos-12)*.12,out)}}
-  if(st==0&&songStep>0&&!songCalm)drum('a',t,.25,out);
+  if(st==0&&songStep>0&&!songCalm&&!S.calm)drum('a',t,.25,out);
   songStep++;songTime+=sp}}
 // sound effects
 function sweep(type,f0,f1,dur,vol,at=0,filt=0){const t=AC.currentTime+at,g=envG(t,.004,vol,dur*.5,dur*.6,sfxBus),o=osc(type,f0,t,t+dur+.3,filt?lp(filt,1,g):g);o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);return g}

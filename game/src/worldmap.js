@@ -186,7 +186,8 @@ function drawWorldMap(){if(!worldPaint)worldPaint=paintWorldMap();
  let [hx,hy]=posS(wPos),lift=0;if(wSpur){const e=wSpur.x?ease(wOff):wOff;hx=lerp(hx,wSpur.sp[0],e);hy=lerp(hy,wSpur.sp[1],e);if(wSpur.x)lift=Math.sin(Math.PI*wOff)*Math.min(34,8+Math.hypot(wSpur.sp[0]-posS(wPos)[0],wSpur.sp[1]-posS(wPos)[1])*.25)}
  if(moving){const dx=hx-(drawWorldMap.lx??hx);if(Math.abs(dx)>.05)wFace=Math.sign(dx)}drawWorldMap.lx=hx;
  const tc=clamp(hx-VW/2,0,WW-VW),tcy=clamp(hy-VH*.48,0,WH-VH);wCam=mapT<3?tc:lerp(wCam,tc,.1);wCamY=mapT<3?tcy:lerp(wCamY,tcy,.1);mapT++;
- g.save();g.translate(-Math.round(wCam*4)/4,-Math.round(wCamY*4)/4);
+ WZM=lerp(WZM,WZOOM?1:0,.12);if(Math.abs(WZM-(WZOOM?1:0))<.002)WZM=WZOOM?1:0;
+ g.save();if(WZM>0){const s=lerp(1,Math.min(VW/WW,(VH-34)/WH),WZM),cx0=wCam+VW/2,cy0=wCamY+VH*.48;g.translate(VW/2,lerp(VH*.48,(VH-34)/2+2,WZM));g.scale(s,s);g.translate(-lerp(cx0,WW/2,WZM),-lerp(cy0,WH/2,WZM))}else g.translate(-Math.round(wCam*4)/4,-Math.round(wCamY*4)/4);
  g.drawImage(worldPaint,0,0,WW,WH);worldLive(top);
  for(let i=0;i<WN.length;i++)worldNode(i,top,C);STOPS.forEach((st,k)=>{if(st.x)isleNode(st,k,top);else if(st.b!=null)bonusNode(st,k,top)});
  if(lift>.5){g.globalAlpha=.35*(1-lift/60);g.fillStyle='#000';g.beginPath();g.ellipse(hx,hy+1,5-lift/14,1.6,0,0,7);g.fill();g.globalAlpha=1;const fl=Math.sin(tick/3),wy=hy-lift-8;g.fillStyle='rgba(216,200,255,.85)';for(const s of [-1,1]){g.beginPath();g.moveTo(hx,wy);g.quadraticCurveTo(hx+s*6,wy-4-fl*3,hx+s*10,wy-1-fl*4);g.quadraticCurveTo(hx+s*6,wy+1,hx,wy+2);g.fill()}glow(hx,wy,10,'#c070ff',.35);if(tick%3==0)parts&&0}drawSpr(HSPR,moving&&lift<.5?'run':lift>.5?'fall':'idle',moving?(tick>>2)%8:(tick>>4)%4,hx,hy-lift-1+Math.sin(tick/12)*.3,wFace,{sx:.62,sy:.62});
@@ -208,9 +209,30 @@ function drawWorldMap(){if(!worldPaint)worldPaint=paintWorldMap();
  serif(title,VW/2,PY+5,7.5,open?'#fff7ea':'#8a8098');txt(line2,VW/2,PY+14,here?'#7ff6ff':open?'#e8c87a':'#7a7088','center',4);if(line3)serif(line3,VW/2,PY+23,6,'#c9b9b0','center',true);
  if(wMsgT>0){wMsgT--;txt(wMsg,VW/2,PY-6,'#ff9aa8','center',4)}
  const act=!open?'':here?'RETURN':wConfirm?'PRESS AGAIN TO TRAVEL'+(st.b!=null||st.x?'':'  ·  THIS CHAPTER RESTARTS'):'TRAVEL HERE';
- txt((padOn?'L1 R1 TABS   ←→ WALK   ✕ ':'Q E TABS   ←→ WALK   SPACE ')+act+(padOn?'   ○ RESUME':'   ESC RESUME'),VW/2,VH-1.5,wConfirm?'#ffd27a':'#7a7088','center',3.5)}
+ txt((padOn?'L1 R1 TABS   ←→ WALK   △ ZOOM   □ PLACES   ✕ ':'Q E TABS   ←→ WALK   E ZOOM   X PLACES   SPACE ')+act+(padOn?'   ○ RESUME':'   ESC RESUME'),VW/2,VH-1.5,wConfirm?'#ffd27a':'#7a7088','center',3.5)}
+
+// zoomed out (△) the whole map fits on screen; □ opens a list of every place you can travel to, so you can jump
+// straight to one instead of walking the road. Pick one and press ✕ again on the map to travel.
+let WZOOM=false,WZM=0,WDEST=null;
+function destName(st){if(st.x)return st.x.title;if(st.b!=null){const c=CHAPTERS[st.b];return (c.side?'REGION':'TRIAL')+'  ·  '+c.title}const c=CHAPTERS[st.i];return 'CHAPTER '+c.num+'  ·  '+c.title}
+function destOpen(top){const L=STOPS.map((st,i)=>({st,i})).filter(q=>stopOpen(q.st,top));if(!L.length)return;WDEST={L,sel:Math.max(0,L.findIndex(q=>q.i==wSel)),t:0,top};sfx('card')}
+function destInput(k){const D=WDEST;D.t++;const n=D.L.length;
+ if(k.uP){D.sel=(D.sel+n-1)%n;sfx('menu')}if(k.dP){D.sel=(D.sel+1)%n;sfx('menu')}
+ if(k.backP||k.atkP||k.pauseP){WDEST=null;sfx('menu');return}
+ if((k.okP||k.jumpP)&&D.t>4){const q=D.L[D.sel];wSel=q.i;wPos=q.st.s;wSpur=q.st.sp?q.st:null;wOff=q.st.sp?1:0;wConfirm=1;WZOOM=false;WDEST=null;mapT=0;sfx('select')}}
+function destDraw(){const D=WDEST;if(!D)return;const a=ease(Math.min(1,D.t/8)),W=180,rows=Math.min(D.L.length,12),H=rows*9+24,X=VW/2-W/2,Y=VH-H-14+(1-a)*30;
+ g.globalAlpha=a;R(0,0,VW,VH,'rgba(4,2,8,.55)');R(X,Y,W,H,'#120c18');R(X,Y,W,1,'#ffd27a');serif('WHERE TO?',VW/2,Y+9,7,'#fff7ea');
+ const first=Math.max(0,Math.min(D.sel-Math.floor(rows/2),D.L.length-rows));
+ for(let r=0;r<rows;r++){const k=first+r,q=D.L[k],on=k==D.sel,y=Y+18+r*9,st=q.st,here=st.x?st.x.here():st.b!=null?(CD.bonus&&CH==st.b):(st.i==curMain()&&!CD.bonus);
+  if(on)R(X+4,y-6,W-8,8.5,'rgba(255,210,122,.14)');txt(destName(st),X+10,y,on?'#fff7ea':'#c8bcd8','left',3.6);if(here)txt('YOU ARE HERE',X+W-8,y,'#7ff6ff','right',3);
+  else if(st.b!=null&&CX.bonus.includes(st.b))txt('✦',X+W-8,y,'#ffd27a','right',3.6)}
+ if(D.L.length>rows){if(first>0)txt('▲',X+W/2,Y+13,'#8a7a98','center',3);if(first+rows<D.L.length)txt('▼',X+W/2,Y+H-2,'#8a7a98','center',3)}
+ txt(padOn?'▲ ▼ CHOOSE   ✕ GO THERE   ○ CLOSE':'↑ ↓ CHOOSE   SPACE GO THERE   ESC CLOSE',VW/2,Y+H+8,'#9a90a8','center',3.4);g.globalAlpha=1}
+{const _pi=pauseInput;pauseInput=function(k){if(WDEST&&PTABS[pTab]=='WORLD'){pT++;destInput(k);return}_pi(k)}}
+{const _dw=drawWorldMap;drawWorldMap=function(){_dw();destDraw()}}
 
 function worldInput(k,top){if(wTravel)return;
+ if(k.veilP){WZOOM=!WZOOM;sfx('menu');return}if(k.atkP){destOpen(top);return}
  if(k.lP||k.rP){const dir=k.rP?1:-1;let n=wSel+dir;while(n>=0&&n<STOPS.length&&STOPS[n].x&&!stopOpen(STOPS[n],top))n+=dir;if(n<0||n>=STOPS.length)return;if(!stopOpen(STOPS[n],top)){wMsg='THE CURSE HIDES THAT ROAD';wMsgT=90;sfx('deny');return}wSel=n;wConfirm=0;sfx('menu');return}
  if(k.okP||k.jumpP){const st=STOPS[wSel];if(!stopOpen(st,top))return;
   if(st.x){const X=st.x;if(X.here()){closeMap();return}if(!wConfirm){wConfirm=1;sfx('menu');return}wTravel=true;saveSeen();sfx('select');state='trans';X.go();setTimeout(()=>{wTravel=false},1500);return}const here=st.b!=null?(CD.bonus&&CH==st.b):(st.i==curMain()&&!CD.bonus);
