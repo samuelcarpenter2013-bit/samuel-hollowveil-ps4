@@ -86,7 +86,7 @@ function drawBubble(P){const e=me,r=13+Math.sin(tick/9);g.save();g.globalAlpha=.
 {const _dh=drawHero;drawHero=function(){if(CUR.down){drawBubble(CUR);return}if(POSS&&POSS.P&&POSS.P!==CUR){const save=POSS;POSS=null;_dh();POSS=save;return}_dh()}}
 function drawTags(){if(!MP())return;for(const P of PL){if(!P.ent||P.down)continue;const b=bodyOf(P),y=b.y-b.hh-9+Math.sin(tick/10+P.i);
  g.fillStyle=PCOL[P.i];g.beginPath();g.moveTo(b.x,y+4);g.lineTo(b.x-3,y);g.lineTo(b.x+3,y);g.fill();txt('P'+(P.i+1),b.x,y-1.5,PCOL[P.i],'center',3.4);
- if(P!==PL[0]&&P.wo){wheelIds().forEach((id,i)=>{const a=WANG[i],x=b.x+Math.cos(a)*16,yy=b.y-6+Math.sin(a)*16;g.fillStyle='rgba(8,4,14,.8)';g.beginPath();g.arc(x,yy,5.5,0,7);g.fill();if(i==P.ws){g.strokeStyle='#fff';g.lineWidth=.8;g.stroke()}if(CX.powers.includes(id))sigil(id,x,yy,.45);else lockGlyph(x,yy,.5)})}}}
+ /* (the old small in-world ring for players 2-4 is gone: every player's wheel is the full-size one, drawn by drawWheel) */}}
 {const _ds=drawShots;drawShots=function(){if(MP())for(const P of PL){if(P===CUR||P.host)continue;withP(P,()=>drawHero())}drawTags();_ds()}}
 function drawCoopHUD(){}
 // the same HUD as player one, for everyone, sized down and tucked into a corner each:

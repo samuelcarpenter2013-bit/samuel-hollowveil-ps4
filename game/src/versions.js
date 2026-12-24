@@ -7,6 +7,7 @@ const VERSIONS=[
  {id:'classic',name:'CLASSIC',tag:'THE ORIGINAL',lines:['Where it all began.','Four chapters of','pure pixel platforming.']},
  {id:'newest',name:'NEWEST',tag:'VERSION 2.3  ·  RECOMMENDED',lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
  {id:'remastered',name:'REMASTERED',tag:'VERSION 1.3',lines:['The remaster as','it first shipped.','Forms, co-op, bosses.']}];
+const COLLECTION_BUILD='1.05';// shown on the selector, so you can tell which build is installed
 let VS={sel:1,t:0,go:null,booted:false};
 try{const v=localStorage.getItem('hollowveil-version');const i=VERSIONS.findIndex(q=>q.id==v);if(i>=0)VS.sel=i}catch(e){}
 function versionsOpen(){state='versions';VS.t=0;VS.go=null;fadeA=1;fadeTo=0;songName='';if(AC)playSong('title')}
@@ -83,7 +84,7 @@ function versionCard(i,X,Y,W,H,big){const v=VERSIONS[i],on=i==VS.sel,t=tick;
   {const sp=g.createRadialGradient(VW/2,VH*.52,20,VW/2,VH*.52,VW*.55);sp.addColorStop(0,'rgba(0,0,0,0)');sp.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=sp;g.fillRect(0,0,VW,VH)}
   const BW=124,BH=126,SW=70,SH=96,cx=VW/2;
   versionCard(0,cx-BW/2-14-SW,38+(BH-SH)/2,SW,SH,false);versionCard(2,cx+BW/2+14,38+(BH-SH)/2,SW,SH,false);versionCard(1,cx-BW/2,38,BW,BH,true);
-  txt(padOn?'◀ ▶ CHOOSE     ✕ PLAY':'← → CHOOSE     ENTER PLAY',VW/2,VH-3,'#9a90a8','center',3.6);
+  txt(padOn?'◀ ▶ CHOOSE     ✕ PLAY':'← → CHOOSE     ENTER PLAY',VW/2,VH-3,'#9a90a8','center',3.6);txt('COLLECTION '+COLLECTION_BUILD,VW-6,VH-3,'#5a4a60','right',3.2);
   if(fadeA>0)R(0,0,VW,VH,`rgba(0,0,0,${fadeA})`);return}
  if(state=='remastered'){const cb=RMraf;RMraf=null;if(cb){try{cb(RMclock);RMstat.frames++;if(RMstat.frames==1)RMmark('RUNNING')}catch(e){console.error(e,e.stack);RMstat.err=String(e&&e.message||e);if(!RMraf)RMraf=cb}}
   // its own picture is already on the canvas; add the way home

@@ -2499,7 +2499,7 @@ function drawBubble(P){const e=me,r=13+Math.sin(tick/9);g.save();g.globalAlpha=.
 {const _dh=drawHero;drawHero=function(){if(CUR.down){drawBubble(CUR);return}if(POSS&&POSS.P&&POSS.P!==CUR){const save=POSS;POSS=null;_dh();POSS=save;return}_dh()}}
 function drawTags(){if(!MP())return;for(const P of PL){if(!P.ent||P.down)continue;const b=bodyOf(P),y=b.y-b.hh-9+Math.sin(tick/10+P.i);
  g.fillStyle=PCOL[P.i];g.beginPath();g.moveTo(b.x,y+4);g.lineTo(b.x-3,y);g.lineTo(b.x+3,y);g.fill();txt('P'+(P.i+1),b.x,y-1.5,PCOL[P.i],'center',3.4);
- if(P!==PL[0]&&P.wo){wheelIds().forEach((id,i)=>{const a=WANG[i],x=b.x+Math.cos(a)*16,yy=b.y-6+Math.sin(a)*16;g.fillStyle='rgba(8,4,14,.8)';g.beginPath();g.arc(x,yy,5.5,0,7);g.fill();if(i==P.ws){g.strokeStyle='#fff';g.lineWidth=.8;g.stroke()}if(CX.powers.includes(id))sigil(id,x,yy,.45);else lockGlyph(x,yy,.5)})}}}
+ /* (the old small in-world ring for players 2-4 is gone: every player's wheel is the full-size one, drawn by drawWheel) */}}
 {const _ds=drawShots;drawShots=function(){if(MP())for(const P of PL){if(P===CUR||P.host)continue;withP(P,()=>drawHero())}drawTags();_ds()}}
 function drawCoopHUD(){}
 // the same HUD as player one, for everyone, sized down and tucked into a corner each:
@@ -7255,6 +7255,7 @@ const VERSIONS=[
  {id:'classic',name:'CLASSIC',tag:'THE ORIGINAL',lines:['Where it all began.','Four chapters of','pure pixel platforming.']},
  {id:'newest',name:'NEWEST',tag:'VERSION 2.3  ·  RECOMMENDED',lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
  {id:'remastered',name:'REMASTERED',tag:'VERSION 1.3',lines:['The remaster as','it first shipped.','Forms, co-op, bosses.']}];
+const COLLECTION_BUILD='1.05';// shown on the selector, so you can tell which build is installed
 let VS={sel:1,t:0,go:null,booted:false};
 try{const v=localStorage.getItem('hollowveil-version');const i=VERSIONS.findIndex(q=>q.id==v);if(i>=0)VS.sel=i}catch(e){}
 function versionsOpen(){state='versions';VS.t=0;VS.go=null;fadeA=1;fadeTo=0;songName='';if(AC)playSong('title')}
@@ -7331,7 +7332,7 @@ function versionCard(i,X,Y,W,H,big){const v=VERSIONS[i],on=i==VS.sel,t=tick;
   {const sp=g.createRadialGradient(VW/2,VH*.52,20,VW/2,VH*.52,VW*.55);sp.addColorStop(0,'rgba(0,0,0,0)');sp.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=sp;g.fillRect(0,0,VW,VH)}
   const BW=124,BH=126,SW=70,SH=96,cx=VW/2;
   versionCard(0,cx-BW/2-14-SW,38+(BH-SH)/2,SW,SH,false);versionCard(2,cx+BW/2+14,38+(BH-SH)/2,SW,SH,false);versionCard(1,cx-BW/2,38,BW,BH,true);
-  txt(padOn?'◀ ▶ CHOOSE     ✕ PLAY':'← → CHOOSE     ENTER PLAY',VW/2,VH-3,'#9a90a8','center',3.6);
+  txt(padOn?'◀ ▶ CHOOSE     ✕ PLAY':'← → CHOOSE     ENTER PLAY',VW/2,VH-3,'#9a90a8','center',3.6);txt('COLLECTION '+COLLECTION_BUILD,VW-6,VH-3,'#5a4a60','right',3.2);
   if(fadeA>0)R(0,0,VW,VH,`rgba(0,0,0,${fadeA})`);return}
  if(state=='remastered'){const cb=RMraf;RMraf=null;if(cb){try{cb(RMclock);RMstat.frames++;if(RMstat.frames==1)RMmark('RUNNING')}catch(e){console.error(e,e.stack);RMstat.err=String(e&&e.message||e);if(!RMraf)RMraf=cb}}
   // its own picture is already on the canvas; add the way home
