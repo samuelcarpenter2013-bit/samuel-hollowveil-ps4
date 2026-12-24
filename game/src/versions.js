@@ -35,7 +35,9 @@ function rmStart(){
   const win={AudioContext:function(){return proxyAC()},webkitAudioContext:null};
   const doc={getElementById:id=>document.getElementById(id),createElement:t=>document.createElement(t)};
   const ael=(type,fn)=>{(L[type]=L[type]||[]).push(fn)};
-  RMmark('STARTING');try{const st=rmStorage();RMmark('LOADING');REMASTER_BOOT(doc,win,ael,cb=>{RMraf=cb},st.ls,st.Storage,SC);RMmark(RMraf?'LOADED':'LOADED, NO FRAME BOOKED')}catch(e){console.error(e,e&&e.stack);RMstat.err=String(e&&e.message||e);RMmark('FAILED TO LOAD');RM=null}}
+  // its loop starts its clock from performance.now(); start ours from the same moment, or it waits that long
+  // (all the time since the game launched) before its first update, behind its black fade
+  RMclock=performance.now();RMmark('STARTING');try{const st=rmStorage();RMmark('LOADING');RM.api=REMASTER_BOOT(doc,win,ael,cb=>{RMraf=cb},st.ls,st.Storage,SC);RMmark(RMraf?'LOADED':'LOADED, NO FRAME BOOKED')}catch(e){console.error(e,e&&e.stack);RMstat.err=String(e&&e.message||e);RMmark('FAILED TO LOAD');RM=null}}
  if(RM&&RM.bus)RM.bus.gain.setValueAtTime(1,AC.currentTime);
  if(AC&&songGain)songGain.gain.setTargetAtTime(0,AC.currentTime,.3);songName='';
  state='remastered';RMhold=0;RMin=0;

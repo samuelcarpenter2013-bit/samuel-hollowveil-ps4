@@ -30,7 +30,7 @@ def remaster_boot():
     src=src[:sp_start]+seg+src[seg_end:]
     assert src.count('function spGround(x,y){')==1 and src.count('function groundBelow(x){')==1
     return ('function REMASTER_BOOT(document,window,addEventListener,requestAnimationFrame,localStorage,Storage,__HSC){\n'
-            +src+'\n;return {}}\n')
+            +src+'\n;return {dbg:()=>({state,sub,fadeA,fadeTo,menuSel,acc,last,tick})}}\n')
 def page(order):
     js='\n'.join((classic_boot() if n=='classic' else '')+(remaster_boot() if n=='versions' else '')+open(f'{D}/src/{n}.js').read() for n in order)
     return f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HollowVeil</title>

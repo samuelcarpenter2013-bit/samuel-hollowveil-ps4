@@ -2,7 +2,7 @@
 # make -f Makefile.ps4            -> eboot.bin + pkg (IV0000-HLWV00006_00-HOLLOWVEILCOLL00.pkg)
 TOOLCHAIN  ?= $(OO_PS4_TOOLCHAIN)
 TITLE      := HollowVeil Collection
-VERSION    := 1.02
+VERSION    := 1.03
 TITLE_ID   := HLWV00006
 CONTENT_ID := IV0000-HLWV00006_00-HOLLOWVEILCOLL00
 CC         := clang
