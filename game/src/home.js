@@ -1,10 +1,10 @@
 // ===== THE HOME ISLAND: a small, peaceful island with three merchants, and the inventory =====
 // Reach it from the title menu (HOME ISLAND) or from its island at the start of the world map.
 // Money is GLIMMER (✦): foes, chests, guardians and cleared chapters all drop some. It is kept with your other progress.
-// The inventory (the BAG) has 10 slots to start (the Smith sells two more twice): hold L2 for the power wheel,
+// The inventory (the BAG) holds 16: two pages of 8 (R1 flips the page). Hold L2 for the power wheel,
 // press R2 to swap to the bag, tilt the stick to pick, let go of L2 to use it. On a keyboard: hold TAB, press SHIFT.
 // ---------------- saved data ----------------
-function cxHome(){if(!CX)return;if(CX.glim==null)CX.glim=60;if(!Array.isArray(CX.bag))CX.bag=[];if(!CX.up)CX.up={};if(!CX.bagN)CX.bagN=10;while(CX.bag.length<CX.bagN)CX.bag.push(null)}
+function cxHome(){if(!CX)return;if(CX.glim==null)CX.glim=60;if(!Array.isArray(CX.bag))CX.bag=[];if(!CX.up)CX.up={};CX.bagN=16;while(CX.bag.length<CX.bagN)CX.bag.push(null)}
 function glimAdd(n,x,y){cxHome();CX.glim+=n;GLT=150;coinBurst(n,x??(me?me.x:0),y??(me?me.y-14:0))}
 let GLP=[],GLT=0;
 // ---------------- what you can carry ----------------
@@ -47,13 +47,14 @@ function stickAngle(k){try{const d=CUR&&CUR.dev;let p=null;const L=[...(navigato
   if(d&&d.t=='pad')p=L.find(q=>q.index==d.i)||L[d.i];else if(!d||d.t=='any')p=L[0];
   if(p&&p.axes){const x=p.axes[0]||0,y=p.axes[1]||0;if(Math.hypot(x,y)>.55)return Math.atan2(y,x)}}catch(e){}
  const x=(k.r?1:0)-(k.l?1:0),y=(k.d?1:0)-(k.u?1:0);return (x||y)?Math.atan2(y,x):null}
+const BAG_PAGE=8,BAG_ANG=i=>i*Math.PI/4-Math.PI/2;
 function invWheel(k){if(host||!me)return false;cxHome();
  if(wheelOpen&&k.dashP){me.invMode=!me.invMode;sfx('card');if(me.invMode){me.invSel=me.invSel||0;me.invT=0;if(!CX.invSeen){CX.invSeen=1;saveX()}}return 'hold'}
- if(!me.invMode)return false;me.invRot=(me.invRot||0)+.006;me.invT=(me.invT||0)+1;
- if(k.wheel){const N=CX.bagN,a=stickAngle(k);
-  if(a!=null){let best=0,bd=9;for(let i=0;i<N;i++){const sa=me.invRot+i*6.283/N-1.5708;let d=Math.abs(((a-sa)%6.283+9.425)%6.283-3.1416);if(d<bd){bd=d;best=i}}if(best!=me.invSel){me.invSel=best;sfx('menu')}}
-  if(k.lP&&!k.r&&a==null)me.invSel=(me.invSel+N-1)%N;if(k.rP&&!k.l&&a==null)me.invSel=(me.invSel+1)%N;
-  wheelT++;return 'hold'}
+ if(!me.invMode)return false;me.invT=(me.invT||0)+1;
+ if(k.wheel){const pg=Math.floor(me.invSel/BAG_PAGE);let i=me.invSel%BAG_PAGE;
+  if(k.tabRP||k.tabLP){me.invSel=((pg+1)%2)*BAG_PAGE+i;me.invFlip=10;sfx('card');wheelT++;return 'hold'}
+  const a=stickAngle(k);if(a!=null){let best=0,bd=9;for(let j=0;j<BAG_PAGE;j++){const d=Math.abs(((a-BAG_ANG(j))%6.283+9.425)%6.283-3.1416);if(d<bd){bd=d;best=j}}if(best!=i){i=best;sfx('menu')}}
+  me.invSel=pg*BAG_PAGE+i;wheelT++;return 'hold'}
  wheelOpen=false;me.invMode=false;bagUse(me.invSel);return 'used'}
 function itemIcon(id,x,y,s=1){const c=(ITEMS[id]||{}).col||'#fff';g.save();g.translate(x,y);g.scale(s,s);
  const bottle=(w,h,col)=>{R(-w/2,-h/2+1.5,w,h-1.5,col);R(-w/2+.6,-h/2+2,1,h-3,'rgba(255,255,255,.45)');R(-1,-h/2-.5,2,2.2,'#c8b890');R(-1.4,-h/2-1.3,2.8,1,'#8a6a40')};
@@ -76,26 +77,28 @@ function itemIcon(id,x,y,s=1){const c=(ITEMS[id]||{}).col||'#fff';g.save();g.tra
   // how to get to the bag, under the power wheel
   const b=host||me,cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW*WZ/WVW,60,VW-60),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH*WZ/WVH,50,VH-50);
   g.globalAlpha=Math.min(1,(wheelT||0)/10);R(cx-34,cy-49,68,8,'rgba(6,2,12,.75)');txt(padOn?'R2  ·  OPEN YOUR BAG':'SHIFT  ·  OPEN YOUR BAG',cx,cy-43.5,'#ffd27a','center',3.4);g.globalAlpha=1;return}
- cxHome();const b=host||me,N=CX.bagN,RX=50,RY=36,a=Math.min(1,(me.invT||0)/8),e=ease(a);
+ cxHome();const b=host||me,RX=46,RY=34,a=Math.min(1,(me.invT||0)/8),e=ease(a),pg=Math.floor(me.invSel/BAG_PAGE),fl=me.invFlip>0?me.invFlip--/10:0;
  const cx=box?box[0]+box[2]/2:clamp((b.x-cam.x)*UVW*WZ/WVW,RX+20,VW-RX-20),cy=box?box[1]+box[3]/2-4:clamp((b.y-6-cam.y)*UVH*WZ/WVH,RY+24,VH-RY-36);
  g.globalAlpha=a;const bg=g.createRadialGradient(cx,cy,RY*.6,cx,cy,RX+40);bg.addColorStop(0,'rgba(10,6,4,.6)');bg.addColorStop(1,'rgba(10,6,4,0)');g.fillStyle=bg;g.fillRect(cx-RX-46,cy-RX-46,RX*2+92,RX*2+92);
- g.strokeStyle='rgba(255,210,122,.18)';g.lineWidth=5;g.beginPath();g.ellipse(cx,cy,RX*e,RY*e,0,0,7);g.stroke();g.strokeStyle='rgba(255,210,122,.5)';g.lineWidth=.5;g.beginPath();g.ellipse(cx,cy,RX*e+5,RY*e+5,0,0,7);g.stroke();
- for(let i=0;i<N;i++){const an=me.invRot+i*6.283/N-1.5708,x=cx+Math.cos(an)*RX*e,y=cy+Math.sin(an)*RY*e,on=i==me.invSel,s=CX.bag[i],r=on?9.5:7.5;
+ g.strokeStyle='rgba(255,210,122,.18)';g.lineWidth=5;g.beginPath();g.ellipse(cx,cy,RX*e,RY*e,0,0,7);g.stroke();
+ for(let j=0;j<BAG_PAGE;j++){const idx=pg*BAG_PAGE+j,an=BAG_ANG(j),x=cx+Math.cos(an)*RX*e,y=cy+Math.sin(an)*RY*e-fl*4,on=idx==me.invSel,s=CX.bag[idx],r=on?10:8;
   if(on)glow(x,y,22,s?ITEMS[s.id].col:'#8a7a6a',.7);g.fillStyle='#0f0a08';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle=on?'#ffd27a':s?'#8a6a40':'#3a2e24';g.lineWidth=on?1.2:.7;g.beginPath();g.arc(x,y,r,0,7);g.stroke();
-  if(s){itemIcon(s.id,x,y,on?1.15:.9);if(s.n>1)txt('×'+s.n,x+r-1,y+r,'#fff7ea','center',3)}else R(x-.5,y-.5,1,1,'#3a2e24')}
+  if(s){itemIcon(s.id,x,y,on?1.2:.95);if(s.n>1)txt('×'+s.n,x+r-1,y+r,'#fff7ea','center',3.2)}else R(x-.5,y-.5,1,1,'#3a2e24')}
+ // the page you are on
+ for(let p=0;p<2;p++){const px=cx-4+p*8,py=cy-RY-20;g.fillStyle=p==pg?'#ffd27a':'#3a2e24';g.beginPath();g.arc(px,py,2,0,7);g.fill()}
+ txt('PAGE '+(pg+1)+' / 2   ·   '+(padOn?'R1':'E')+' NEXT PAGE',cx,cy-RY-12,'#ffd27a','center',3.4);
  // the middle: what's in the chosen slot
  const s=CX.bag[me.invSel],it=s&&ITEMS[s.id];
- txt('BAG  ·  '+CX.bag.filter(q=>q).length+'/'+N,cx,cy-RY-12,'#ffd27a','center',3.6);
  const ly=cy+RY+16,w=Math.max(96,(it?it.desc.length:16)*3.1+16);R(cx-w/2,ly-8,w,22,'rgba(10,6,4,.88)');R(cx-w/2,ly-8,w,.6,'#ffd27a');
  txt(it?it.name:'AN EMPTY SLOT',cx,ly-1.5,it?'#fff7ea':'#8a7a6a','center',4.2);txt(it?it.desc:'Buy things on the Home Island.',cx,ly+4.5,'#c8bcd8','center',3.2);
- txt(padOn?'STICK PICK  ·  LET GO OF L2 TO USE  ·  R2 POWERS':'ARROWS PICK  ·  LET GO OF TAB TO USE  ·  SHIFT POWERS',cx,ly+11,'#8a7a98','center',3);
+ txt(padOn?'STICK PICK  ·  R1 PAGE  ·  LET GO OF L2 TO USE  ·  R2 POWERS':'ARROWS PICK  ·  E PAGE  ·  LET GO OF TAB TO USE  ·  SHIFT POWERS',cx,ly+11,'#8a7a98','center',3);
  txt('✦ '+CX.glim,cx,cy+1,'#ffd27a','center',4);g.globalAlpha=1}}
 // ---------------- coins: they burst out of what you defeat and fly into your sack ----------------
 // The sack shows your total, then fades. On the Home Island it stays, at the bottom of the screen (single player);
 // with friends, every player has a small sack and total beside their hearts.
 let COINS=[],SACKT=0,SACKP=0;
 function coinBurst(n,x,y){const k=Math.min(n,14),v=n/k;for(let i=0;i<k;i++){const a=-Math.PI/2+(rnd(tick+i*3.1)-.5)*2.4,s=1.6+rnd(tick*1.7+i)*2.2;COINS.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,t:0,ph:0,val:v,spin:rnd(i)*6})}sfx('orb')}
-function sackPos(){if(MP()){return [30,30]}return CD&&CD.mode=='home'?[VW/2-20,VH-11]:[40,39]}
+function sackPos(){if(MP()){return [30,30]}return CD&&CD.mode=='home'?[VW/2-20,VH-11]:[42,45]}
 function coinsUpdate(){for(const c of COINS){c.t++;c.spin+=.25;
   if(c.ph==0){c.vy+=.18;c.x+=c.vx;c.y+=c.vy;c.vx*=.97;if(solidP(c.x,c.y+2)&&c.vy>0){c.vy*=-.45;c.y-=1}if(c.t>28+((c.spin*7)|0)%10){c.ph=1;c.sx=(c.x-cam.x)*UVW*WZ/WVW;c.sy=(c.y-cam.y)*UVH*WZ/WVH;c.t=0}}
   else{const [tx,ty]=sackPos(),k=Math.min(1,c.t/24),e=k*k;c.ux=lerp(c.sx,tx,e);c.uy=lerp(c.sy,ty,e)-Math.sin(k*3.14)*18;if(k>=1){c.dead=1;SACKT=140;SACKP=10;if(rnd(tick)>.5)sfx('menu')}}}
@@ -109,7 +112,7 @@ function sackDraw(x,y,total,a,small){g.globalAlpha=a;const s=small?.75:1,b=SACKP
 // the coins themselves: bursting in the world, then flying through the screen to the sack
 {const _dw=drawWorldObjects;drawWorldObjects=function(){_dw();for(const c of COINS)if(c.ph==0)coinDraw(c.x,c.y,c.spin,.9)}}
 {const _dh=drawHUD;drawHUD=function(){_dh();if(!CD||!me||state=='cut')return;cxHome();const pend=Math.round(COINS.reduce((n,c)=>n+c.val,0)),shown=CX.glim-pend;
- if(!MP()&&!SHOP){const home=CD.mode=='home',a=home?1:Math.min(1,SACKT/25+(COINS.length?1:0)+(wheelOpen?1:0));const [x,y]=sackPos();if(a>0){if(home){R(x-10,y-8,52,14,'rgba(6,2,12,.55)')}sackDraw(x,y,shown,a)}}
+ if(!MP()&&!SHOP){const home=CD.mode=='home',a=home?1:Math.min(1,SACKT/25+(COINS.length?1:0)+(wheelOpen?1:0));const [x,y]=sackPos();if(a>0){if(home){R(x-10,y-9,46,15,'rgba(6,2,12,.6)')}sackDraw(x,y,shown,a)}}
  for(const c of COINS)if(c.ph==1)coinDraw(c.ux,c.uy,c.spin,1.1)}}
 // with friends: a small sack beside every player's hearts
 {const _ch=drawCornerHUD;drawCornerHUD=function(P){_ch(P);if(!me||P.down)return;cxHome();const sx=P.i%2?-1:1,bottom=P.i>=2,e0=25+me.maxHp*7.5+4,x=sx>0?e0+24:VW-e0-24-22,y=bottom?VH-16:7;
@@ -122,7 +125,7 @@ function chargesDraw(x,y,e,s=1){const col=FORMS[CX.form]?FORMS[CX.form].col:'#c9
   else if(i==n){g.strokeStyle=col;g.lineWidth=1*s;g.beginPath();g.arc(cx,y,2.6*s,-Math.PI/2,-Math.PI/2+6.283*((e.spt||0)/180));g.stroke()}
   else{g.strokeStyle='#3a3050';g.lineWidth=.6*s;g.beginPath();g.arc(cx,y,2.6*s,0,7);g.stroke()}}
  txt(padOn?'○':'Q',x+3*8*s+1,y+1.5,'#8a80a0','left',3.2*s)}
-{const _dp=drawPlayerHUD;drawPlayerHUD=function(){_dp();if(!me)return;chargesDraw(32+me.maxHp*10+4,8,me)}}
+{const _dp=drawPlayerHUD;drawPlayerHUD=function(){_dp();if(!me)return;chargesDraw(35,29,me,.85)}}
 {const _ch=drawCornerHUD;drawCornerHUD=function(P){_ch(P);if(!me||P.down)return;const sx=P.i%2?-1:1,bottom=P.i>=2,e0=25+me.maxHp*7.5+4,x=sx>0?e0:VW-e0-17,y=bottom?VH-16:7;chargesDraw(x,y,me,.7)}}
 // no watching eye on the peaceful island
 {const _ae=drawAwareEye;drawAwareEye=function(...a){if(CD&&CD.mode=='home')return;_ae(...a)}}
@@ -138,7 +141,7 @@ function chargesDraw(x,y,e,s=1){const col=FORMS[CX.form]?FORMS[CX.form].col:'#c9
 THEMES.home={stone:'#5a4636',top:'#7ec46a',moss:'#4a8a4a',sky:['#120a1e','#4a2648','#e88a6a'],far:'#3a2440',mid:'#22162a',accent:'#ffd27a',amb:.22,amc:'#0a0610',weather:'dust',liquid:'water',dust:'#ffe8a0',moon:'#fff0d0'};
 const MERCH=[
  {id:'mirel',name:'MIREL',role:'THE APOTHECARY',tx:23,col:'#5fd8a0',robe:'#2a5a4a',hood:'#1e4438',hello:'Sit. Rest. Nothing out there is worth bleeding over.',stock:['rest','draught','elixir','vial','incense']},
- {id:'brask',name:'BRASK',role:'THE SMITH',tx:33,col:'#ff8a3a',robe:'#5a2a1a',hood:'#3a1a10',hello:'Steel remembers every swing. Let me teach yours.',stock:['mask','edge','soles','bag']},
+ {id:'brask',name:'BRASK',role:'THE SMITH',tx:33,col:'#ff8a3a',robe:'#5a2a1a',hood:'#3a1a10',hello:'Steel remembers every swing. Let me teach yours.',stock:['mask','edge','soles']},
  {id:'tamsin',name:'TAMSIN',role:'THE TRADER',tx:43,col:'#c9a0ff',robe:'#3a2a5a',hood:'#261a40',hello:'Odd things from odd shores. All of it for sale, dear.',stock:['tonic','feather','ward','thunder','sand','plume']}];
 const UPS={
  rest:{name:'REST AND MEND',desc:'Mirel tends your wounds: every heart, all your mana and your veil.',price:()=>0,ok:()=>true,buy(){me.hp=me.maxHp;me.mana=99;veil=0;cool=0;sfx('heal');burst(me.x,me.y,'#5fd8a0',26,2.2,30,0,true);return 'RESTED AND WHOLE'}},
@@ -149,7 +152,7 @@ const UPS={
 function goodOf(id){if(UPS[id])return {...UPS[id],up:1,price:UPS[id].price()};const it=ITEMS[id];return {name:it.name,desc:it.desc,price:it.price,ok:()=>true,item:1}}
 let HOME_CH=-1;
 const HOME={num:'⌂',title:'HOME ISLAND',sub:'Where the lanterns are always lit',theme:'home',music:'home',w:92,h:24,mode:'home',hints:[],arenas:[],intro:[],after:[],
- lore:['YOUR BAG: HOLD L2 FOR THE POWER WHEEL, THEN PRESS R2 TO SWAP TO YOUR BAG. TILT THE STICK TO PICK A SLOT, AND LET GO OF L2 TO USE IT. ON A KEYBOARD: HOLD TAB, PRESS SHIFT.',
+ lore:['YOUR BAG: HOLD L2 FOR THE POWER WHEEL, THEN PRESS R2 TO SWAP TO YOUR BAG. TILT THE STICK TO PICK ONE OF 8 SLOTS, PRESS R1 FOR THE SECOND PAGE, AND LET GO OF L2 TO USE IT. ON A KEYBOARD: HOLD TAB, PRESS SHIFT.',
   'THE MERCHANTS TAKE GLIMMER ✦. FOES, CHESTS, GUARDIANS AND EVERY CHAPTER YOU CLEAR WILL GIVE YOU SOME. COME HOME TO SPEND IT.'],
  build(m){
   m.fill(0,23,92,1,'#');m.fill(0,19,10,4,'~');m.fill(1,18,9,1,'=');m.set(3,17,'>');
@@ -166,7 +169,7 @@ let SHOP=null;
 function nearMerch(){if(!CD||CD.mode!='home'||!me)return null;return MERCH.find(m=>Math.abs(me.x-(m.tx*T+8))<20&&Math.abs(me.y+me.hh-18*T)<10)}
 {const _xs=xStep;xStep=function(k){
  if(SHOP){shopInput(k);return null}
- if(CD&&CD.mode=='home'&&k.uP&&!wheelOpen){const m=nearMerch();if(m){SHOP={m,sel:0,t:0,msg:'',mt:0};sfx('card');return null}}
+ if(CD&&CD.mode=='home'&&k.uP&&!wheelOpen){const m=nearMerch();if(m){SHOP={m,sel:0,t:0,msg:'',mt:0};sfx('card');return null}const v=nearVillager();if(v){villagerTalk(v);return null}}
  const iv=invWheel(k);if(iv=='hold')return MP()?{}:(wheelT%4==0?{}:null);if(iv=='used')k=Object.assign({},k,{wheel:false});
  return _xs(k)}}
 const LORE={
@@ -190,7 +193,7 @@ const LORE={
 const ROT_MS=2*60*60*1000,ROT_MAX=3;
 const ROT_POOL={
  mirel:[{name:'THREE DRAUGHTS',items:['draught','draught','draught'],price:32},{name:'ELIXIR, HALF PRICE',items:['elixir'],price:20},{name:'TWO MANA VIALS',items:['vial','vial'],price:28},{name:'TWO VEIL INCENSE',items:['incense','incense'],price:36},{name:'DRAUGHT AND ELIXIR',items:['draught','elixir'],price:42},{name:'MIDNIGHT REMEDY',items:['elixir','vial','incense'],price:65}],
- brask:[{name:'MASK VESSEL, CHEAP',up:'mask',off:.6},{name:'KEEN EDGE, CHEAP',up:'edge',off:.6},{name:'SWIFT SOLES, CHEAP',up:'soles',off:.6},{name:'BIGGER BAG, CHEAP',up:'bag',off:.5},{name:'WARD AND TONIC',items:['ward','tonic'],price:50},{name:'TWO WARD CHARMS',items:['ward','ward'],price:55}],
+ brask:[{name:'MASK VESSEL, CHEAP',up:'mask',off:.6},{name:'KEEN EDGE, CHEAP',up:'edge',off:.6},{name:'SWIFT SOLES, CHEAP',up:'soles',off:.6},{name:'WARD AND TONIC',items:['ward','tonic'],price:50},{name:'TWO WARD CHARMS',items:['ward','ward'],price:55}],
  tamsin:[{name:'PHOENIX PLUME, 40% OFF',items:['plume'],price:48},{name:'TWO THUNDER FLASKS',items:['thunder','thunder'],price:45},{name:'TWO STILLWATER SANDS',items:['sand','sand'],price:70},{name:'TONIC AND FEATHER',items:['tonic','feather'],price:42},{name:'STORM KIT',items:['thunder','ward','feather'],price:75},{name:'THREE FEATHERS',items:['feather','feather','feather'],price:55}]};
 const rotPeriod=()=>Math.floor(Date.now()/ROT_MS),rotLeftMs=()=>ROT_MS-(Date.now()%ROT_MS);
 function rotOffers(m){const p=rotPeriod(),pool=ROT_POOL[m.id].slice(),out=[];let seed=p*7.31+m.tx;while(out.length<3&&pool.length){seed+=1.7;out.push(pool.splice(Math.floor(rnd(seed)*pool.length),1)[0])}return out}
@@ -249,6 +252,7 @@ function shopInput(k){const S=SHOP,C=3;S.t++;
   wrapLine(gd.lore||'',54).forEach((l,i)=>txt(l,gx+34,dy+21+i*5,'#d8ccbc','left',3))}
  txt(S.msg,gx+dw-4,dy+9,'#ffd27a','right',3.2);
  g.restore();sackDraw(X+10,VH-5,CX.glim,a,true);txt(padOn?'✥ CHOOSE   ✕ BUY   L1 R1 TAB   ○ LEAVE':'ARROWS CHOOSE   ENTER BUY   Q E TAB   ESC LEAVE',VW/2+20,VH-4,'#9a90a8','center',3.4);g.globalAlpha=1}}
+function plate(s,x,y,col,size=4){const w=s.length*size*.62+6,h=size+3.2;g.fillStyle='rgba(10,6,14,.72)';g.fillRect(x-w/2,y-h+1.4,w,h);txt(s,x,y,col,'center',size)}
 function drawMerchant(m,x,y,s=1,big){const bob=Math.sin(tick/20+m.tx)*.6;g.save();g.translate(x,y);g.scale(s,s);
  g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(0,0,6,1.4,0,0,7);g.fill();
  g.fillStyle=m.robe;g.beginPath();g.moveTo(-5.5,0);g.lineTo(-4,-11+bob);g.lineTo(4,-11+bob);g.lineTo(5.5,0);g.fill();
@@ -278,13 +282,13 @@ function drawHome(){const fy=18*T,t=tick;
  R(cx-34,fy-6,3,6,'#5a4a3a');R(cx-36,fy-6,7,1,'#7a6a5a');
  // a well, barrels and crates between the cottage and the market
  {const wx=19.5*T+4;R(wx-6,fy-7,12,7,'#6a6a72');R(wx-6,fy-7,12,1.2,'#8a8a92');R(wx-5,fy-16,1,9,'#4a3424');R(wx+4,fy-16,1,9,'#4a3424');R(wx-7,fy-17,14,2,'#7a3a2a');R(wx-.5,fy-15,1,4,'#8a7a6a')}
- for(const [bx,c] of [[29*T+2,'#7a5434'],[38*T+4,'#6a4a2c'],[48*T,'#7a5434']]){R(bx-4,fy-8,8,8,c);R(bx-4,fy-6,8,.8,'#3a2a1a');R(bx-4,fy-2.5,8,.8,'#3a2a1a')}
+ for(const [bx,c] of [[30.6*T,'#7a5434'],[38*T+4,'#6a4a2c'],[48*T,'#7a5434']]){R(bx-4,fy-8,8,8,c);R(bx-4,fy-6,8,.8,'#3a2a1a');R(bx-4,fy-2.5,8,.8,'#3a2a1a')}
  R(37*T-2,fy-6,7,6,'#8a6a40');R(37*T-2,fy-6,7,.8,'#a08050');
  // string lights over the market
  g.strokeStyle='rgba(40,30,20,.8)';g.lineWidth=.4;g.beginPath();g.moveTo(20*T,fy-40);g.quadraticCurveTo(28*T,fy-30,33*T+8,fy-38);g.quadraticCurveTo(38*T,fy-30,46*T,fy-40);g.stroke();
  for(let i=0;i<18;i++){const k=i/17,x=lerp(20*T,46*T,k),y=fy-40+Math.sin(k*6.283*2)*-5+5;const c=['#ffd27a','#ff8a9a','#7ff6ff','#c9a0ff'][i%4],on=.6+.4*Math.sin(t/14+i);R(x-.7,y,1.4,1.6,c);glow(x,y+1,5,c,.4*on)}
  for(const m of MERCH){const x=m.tx*T+8;drawStall(m,x,fy);drawMerchant(m,x,fy);
-  if(me&&Math.abs(me.x-x)<44){txt(m.name,x,fy-36,m.col,'center',3.6);txt(m.role,x,fy-32,'#c8bcd8','center',2.8)}}
+  if(me&&Math.abs(me.x-x)<44){plate(m.name+'  ·  '+m.role,x,fy-38,m.col,4)}}
  // flowers and grass along the path
  for(let i=0;i<34;i++){const x=11*T+i*13+rnd(i*3)*6;if(x>50*T)break;const sw=Math.sin(t/25+i)*.8;R(x+sw*.5,fy-3,.6,3,'#3a7a3a');R(x+sw-.6,fy-4,1.4,1.4,['#ff8aa8','#fff0b0','#c8a0ff','#8ad8ff'][i%4])}
  // a palm on the hill, the lighthouse and its turning light
@@ -298,8 +302,8 @@ function drawHome(){const fy=18*T,t=tick;
  for(let i=0;i<14;i++){const x=12*T+rnd(i*7)*44*T+Math.sin(t/50+i)*10,y=fy-14-rnd(i*3)*40+Math.cos(t/40+i)*6,a=.5+.5*Math.sin(t/12+i*2);glow(x,y,5,'#fff6a0',.6*a);R(x-.4,y-.4,.8,.8,'#fffbe0')}
  drawRange();for(const v of VILLAGERS)drawVillager(v);
  // signs: the bag, and the dock
- {const sx=8.5*T,sy=fy;R(sx-.6,sy-12,1.2,12,'#4a3424');R(sx-14,sy-20,28,9,'#6a4a30');R(sx-14,sy-20,28,1,'#8a6440');txt('◀ SAIL',sx,sy-14,'#fff7ea','center',3.4)}
- {const sx=26*T,sy=fy;R(sx-.6,sy-10,1.2,10,'#4a3424');R(sx-22,sy-20,44,10,'#6a4a30');R(sx-22,sy-20,44,1,'#8a6440');txt(padOn?'BAG: HOLD L2 + R2':'BAG: HOLD TAB + SHIFT',sx,sy-13.5,'#ffd27a','center',3.2)}}
+ {const sx=8.5*T,sy=fy;R(sx-.6,sy-12,1.2,12,'#4a3424');R(sx-17,sy-22,34,11,'#6a4a30');R(sx-17,sy-22,34,1,'#8a6440');txt('◀ SAIL',sx,sy-14.6,'#fff7ea','center',4.4)}
+ {const sx=28*T,sy=fy;R(sx-.6,sy-10,1.2,10,'#4a3424');R(sx-26,sy-26,52,16,'#6a4a30');R(sx-26,sy-26,52,1,'#8a6440');txt('YOUR BAG',sx,sy-19.5,'#fff7ea','center',4);txt(padOn?'HOLD L2 + R2':'HOLD TAB + SHIFT',sx,sy-13.5,'#ffd27a','center',3.6)}}
 // ---------------- a closer camera, sand, and a village behind the island ----------------
 {const _wm=worldMode;worldMode=function(){WZ=CD&&CD.mode=='home'&&state!='title'?1.3:1;VW=WVW/WZ;VH=WVH/WZ}}
 {const _bs=buildStatic;buildStatic=function(){_bs();if(!CD||CD.mode!='home'||!STATIC)return;const x=STATIC.getContext('2d');x.save();x.setTransform(WS,0,0,WS,0,0);
@@ -331,16 +335,31 @@ function homeBG(){if(ART.homeBG)return ART.homeBG;const W=WVW*WS,H=WVH*WS;const 
 INST.piano=function(m,t,d,v,out){const g=envG(t,.003,v*.55,.25,1.6,out);send(g,.5);const f=lp(2400,.8,g);osc('triangle',mtof(m),t,t+2.4,f);const g2=AC.createGain();g2.gain.value=.35;g2.connect(f);osc('sine',mtof(m+12),t,t+1.2,g2);const g3=AC.createGain();g3.gain.value=.18;g3.connect(f);osc('sine',mtof(m-12),t,t+2.4,g3)};
 SONGS.home={bpm:56,chords:[CHD(45,'m'),CHD(41,'M'),CHD(48,'M'),CHD(40,'M'),CHD(45,'m'),CHD(38,'m'),CHD(41,'M'),CHD(40,'M')],mel:'soft',melody:'-',arp:'piano',arpPat:[0,2,4,2,1,2,4,5],arpEvery:2,pad:0,bassPat:[],drums:null,calm:1,notes:[],len:8*16,bars:8};
 // ---------------- villagers ----------------
+// villagers: walk up to one, stand in front of them and press up (d-pad or left stick) to talk. Each has two
+// conversations about the story, and you hear the next one each time you talk to them.
+Object.assign(WHO,{hob:['OLD HOB','#8ab0d0'],nell:['NELL','#e8a0b0'],pip:['PIP','#ffd27a'],marek:['MAREK','#8ad8a0'],edda:['GRAN EDDA','#c8b8e8']});
 const VILLAGERS=[
- {name:'OLD HOB',x:8*T,col:'#6a8aa8',robe:'#2a3a4a',fish:1,lines:['They are not biting tonight. Never are.','My boy sailed for the mainland. Long time ago now.','Sit a while, if you like. The sea does not mind.']},
- {name:'NELL',x0:20,x1:30,col:'#e8a0b0',robe:'#5a2a3a',lines:['The lighthouse keeper went quiet last spring.','Mirel says I worry too much. She is probably right.','Lovely evening, isn\'t it? They always are, here.']},
- {name:'PIP',x0:34,x1:48,col:'#ffd27a',robe:'#5a4a1a',kid:1,speed:1.2,lines:['Can you hit all four targets? I can! Almost.','Brask let me hold a sword once!','Are you a real hero? You look tired.']},
- {name:'MAREK',x0:44,x1:50,col:'#8ad8a0',robe:'#2a4a32',lines:['The range is just past here. Bolts, arrows, anything.','I used to guard the old kingdom. Now I guard turnips.','Tamsin cheats at cards. Do not tell her I said so.']},
- {name:'GRAN EDDA',x:12.5*T,col:'#c8b8e8',robe:'#3a3050',sit:1,lines:['Come home safe, dear. Everyone used to.','I remember when the Regent was only a boy.','The candles on the tower are for the ones who did not come back.']}];
-VILLAGERS.forEach((v,i)=>{if(v.x==null)v.x=(v.x0+(v.x1-v.x0)*.5)*T;v.dir=i%2?1:-1;v.pause=0;v.say=0;v.line=0;v.face=1});
-function villagersUpdate(){for(const v of VILLAGERS){const near=me&&Math.abs(me.x-v.x)<34&&Math.abs(me.y+me.hh-18*T)<20;
-  if(near){if(!v.say){v.say=240;v.line=(v.line+1)%v.lines.length}v.face=sgn(me.x-v.x)||1}else if(v.say>0)v.say--;
-  if(v.fish||v.sit)continue;if(near){v.walk=0;continue}if(v.pause>0){v.pause--;v.walk=0;continue}
+ {id:'hob',name:'OLD HOB',x:8*T,col:'#6a8aa8',robe:'#2a3a4a',fish:1,talks:[
+  [['hob','Evening. You look like you came a long way, and you are not done yet.'],['hob','Before the Regent, these waters were full. My boy used to row out with me.'],['hob','Then the Veil tore. The fish went quiet, and the dead started walking the shallows at low tide.'],['hob','He sailed for the mainland to see what the Regent was doing. He never came back.'],['hero','I am sorry.'],['hob','Don\'t be sorry. Be quick. Whatever you are doing out there, finish it.']],
+  [['hob','The old songs say the Archmage Vael could part the Veil with a single word.'],['hob','The same songs say he refused to, when it mattered most. Funny, what people remember.'],['hob','Sit with me sometime. The sea does not ask questions.']]]},
+ {id:'nell',name:'NELL',x0:20,x1:30,col:'#e8a0b0',robe:'#5a2a3a',talks:[
+  [['nell','Oh! You are the one Mirel patched up. The quiet one with the staff.'],['nell','The lighthouse keeper used to say the light is for the living, and the candles are for the dead.'],['nell','Since the Regent opened his door, the candles light themselves at night.'],['nell','I don\'t think the dead want to hurt us. I think they are trying to get home.'],['hero','Some of them are. Some are only echoes wearing their faces.']],
+  [['nell','Mirel says the Regent was a kind boy once. He brought his sister seashells from this very beach.'],['nell','Then she fell ill, and the Archmage would not save her. That is the story, anyway.'],['nell','Everyone has a story about the Archmage. Nobody ever asks what he thought.']]]},
+ {id:'pip',name:'PIP',x0:34,x1:48,col:'#ffd27a',robe:'#5a4a1a',kid:1,speed:1.2,talks:[
+  [['pip','Are you a real hero? You look really tired for a hero.'],['pip','Marek says a raven follows you around and TALKS. Can I meet it?'],['raven','...Hello, Pip.'],['pip','IT TALKED!'],['raven','Go and practise at the range. Heroes have to aim, you know.']],
+  [['pip','I hit three targets today! The flying one keeps getting away.'],['pip','When I grow up I am going to sail to the spire and tell the Regent to stop being sad.'],['hero','...That might work better than anything I have tried.']]]},
+ {id:'marek',name:'MAREK',x0:44,x1:50,col:'#8ad8a0',robe:'#2a4a32',talks:[
+  [['marek','I wore the Regent\'s colours once. Stood guard on the Raven Stair for eleven winters.'],['marek','The Warden up there, Maren, was my captain. Fair. Hard. She believed in the law.'],['marek','When the Regent bound her to that tower, I threw down my spear and rowed here.'],['marek','If you climb the stair, be gentle with her. There is still a person in that armour.']],
+  [['marek','Seven shards of the old crown. The Regent took one from every land.'],['marek','Every shard is a bargain with the dead. Take them back, and his door grows weaker.'],['marek','That is what the soldiers whispered, anyway. We were not paid to understand.']]]},
+ {id:'edda',name:'GRAN EDDA',x:12.5*T,col:'#c8b8e8',robe:'#3a3050',sit:1,talks:[
+  [['edda','Come here, dear. Let me look at you. Yes... you have his eyes. The Archmage\'s.'],['edda','I was a maid in the Regent\'s household, a very long time ago. I knew the children.'],['edda','Corvin, serious as a candle. Wren, all laughter. They were never apart.'],['edda','When Wren took ill, the boy begged his father to open the Veil and bring her back.'],['edda','The Archmage said the dead must stay where they fall. The boy never forgave the word.'],['edda','I think the father never forgave himself, either. That is why he let them bury him.']],
+  [['edda','A raven sits on the lighthouse rail every evening. Black as soot, with eyes like a girl\'s.'],['edda','I leave it crusts. It never eats them. It just watches the sea, towards the spire.'],['edda','Some birds are waiting for someone. You can always tell.']]]}];
+VILLAGERS.forEach((v,i)=>{if(v.x==null)v.x=(v.x0+(v.x1-v.x0)*.5)*T;v.dir=i%2?1:-1;v.pause=0;v.face=1;v.ti=0});
+function nearVillager(){if(!CD||CD.mode!='home'||!me)return null;let best=null,bd=1e9;for(const v of VILLAGERS){const d=Math.abs(me.x-v.x);if(d<16&&Math.abs(me.y+me.hh-18*T)<12&&d<bd){bd=d;best=v}}return best}
+function villagerTalk(v){v.face=sgn(me.x-v.x)||1;v.walk=0;v.talking=1;const lines=v.talks[v.ti%v.talks.length];v.ti++;sfx('card');talk(lines,()=>{state='play';v.talking=0})}
+function villagersUpdate(){const nv=nearVillager();for(const v of VILLAGERS){v.near=v===nv;
+  if(v.near||v.talking){v.face=sgn(me.x-v.x)||v.face;v.walk=0;continue}
+  if(v.fish||v.sit)continue;if(v.pause>0){v.pause--;v.walk=0;continue}
   v.x+=v.dir*(v.speed||.4);v.walk=(v.walk||0)+1;v.face=v.dir;if(v.x<v.x0*T||v.x>v.x1*T){v.dir*=-1;v.x=clamp(v.x,v.x0*T,v.x1*T);v.pause=60+Math.floor(rnd(tick+v.x0)*120)}}}
 function drawVillager(v){const fy=18*T,x=v.x,t=tick,s=v.kid?.75:1,leg=v.walk?Math.sin(v.walk/4)*1.5:0;g.save();g.translate(x,fy);g.scale((v.face||1)*s,s);
  g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(0,0,5,1.2,0,0,7);g.fill();
@@ -350,8 +369,8 @@ function drawVillager(v){const fy=18*T,x=v.x,t=tick,s=v.kid?.75:1,leg=v.walk?Mat
  R(-3.4,-11,6.8,1.2,v.col);R(-2.6,-16,5.2,5,'#e8c8a8');R(-3,-17,6,2,v.kid?'#8a5a2a':v.sit?'#e8e8f0':'#4a3424');R(.4,-14.4,1,1,'#1a1010');
  if(v.fish){g.strokeStyle='#8a6a40';g.lineWidth=.6;g.beginPath();g.moveTo(3,-8);g.lineTo(16,-20);g.stroke();g.strokeStyle='rgba(230,230,230,.6)';g.lineWidth=.3;g.beginPath();g.moveTo(16,-20);g.lineTo(18,8+Math.sin(t/30)*1.5);g.stroke();R(17.4,7+Math.sin(t/30)*1.5,1.4,1.4,'#ff5a5a')}
  g.restore();
- if(v.say>0){const a=Math.min(1,v.say/20,(240-v.say)/10),s2=v.lines[v.line],w=s2.length*2.75+10,by=fy-(v.kid?24:v.sit?30:28);g.globalAlpha=a;R(x-w/2,by-7,w,10,'rgba(250,244,230,.92)');g.fillStyle='rgba(250,244,230,.92)';g.beginPath();g.moveTo(x-2,by+3);g.lineTo(x,by+6);g.lineTo(x+2,by+3);g.fill();
-  txt(s2,x,by-.5,'#2a1a20','center',3.1);txt(v.name,x,by-9,v.col,'center',2.8);g.globalAlpha=1}}
+ if(v.near&&!SHOP&&state=='play'){plate(v.name+'   '+(padOn?'▲':'↑')+' TALK',x,fy-(v.kid?22:v.sit?28:26),v.col,4)}
+}
 // ---------------- the practice range ----------------
 const RANGE={line:51,targets:[{tx:58,row:16.2,move:0},{tx:62,row:13,move:1},{tx:66,row:15.6,move:0},{tx:60,row:10.5,move:2}],hits:0};
 function rangeReset(){RANGE.hits=0;for(const q of RANGE.targets){q.down=0;q.x=q.tx*T+8;q.y=q.row*T}}
@@ -363,14 +382,14 @@ function rangeUpdate(){for(const q of RANGE.targets){q.x=q.tx*T+8+(q.move==2?Mat
    if(RANGE.targets.every(z=>z.down>0)){glimAdd(5,q.x,q.y-12);sfx('fanfare');say('ALL FOUR TARGETS DOWN  ·  +5 ✦',120)}
    if(RANGE.hits>(CX.rangeBest||0))CX.rangeBest=RANGE.hits}}}
 function drawRange(){const fy=18*T,lx=RANGE.line*T;
- R(lx-1,fy-1,2,1,'rgba(255,255,255,.7)');R(lx-12,fy-14,1.2,14,'#4a3424');R(lx-24,fy-24,26,10,'#6a4a30');R(lx-24,fy-24,26,1,'#8a6440');
- txt('PRACTICE RANGE',lx-11,fy-19.5,'#fff7ea','center',2.8);txt('BOLTS · ARROWS · STRIKES',lx-11,fy-15.8,'#ffd27a','center',2.2);
+ R(lx-1,fy-1,2,1,'rgba(255,255,255,.7)');R(lx-12,fy-14,1.2,14,'#4a3424');R(lx-34,fy-27,44,14,'#6a4a30');R(lx-34,fy-27,44,1,'#8a6440');
+ txt('PRACTICE RANGE',lx-12,fy-20.5,'#fff7ea','center',4);txt('SHOOT OR STRIKE',lx-12,fy-15,'#ffd27a','center',3.4);
  for(let x=lx+6;x<69*T;x+=10)R(x,fy-.6,5,.6,'rgba(255,240,200,.35)');
  for(const q of RANGE.targets){const up=q.down<=0,k=up?1:Math.max(.08,1-Math.min(1,(150-q.down)/12));
   if(q.move!=2)R(q.x-.8,q.y+6,1.6,fy-q.y-6,'#5a3a24');else{g.strokeStyle='rgba(200,180,140,.5)';g.lineWidth=.4;g.beginPath();g.moveTo(q.x,q.y-8);g.lineTo(q.x,q.y-40);g.stroke()}
   g.save();g.translate(q.x,q.y);g.scale(1,k);for(const [r,c] of [[7,'#f0e6d0'],[5.5,'#c84a4a'],[4,'#f0e6d0'],[2.5,'#c84a4a'],[1,'#ffd27a']]){g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill()}g.restore();
-  if(!up&&q.down>130)txt('+1',q.x,q.y-10-(150-q.down)*.4,'#ffd27a','center',3.4)}
- if(me&&me.x>(RANGE.line-3)*T&&me.x<69*T)txt('TARGETS HIT  '+RANGE.hits+'   ·   BEST  '+(CX.rangeBest||0),(RANGE.line+8)*T,fy-58,'#fff7ea','center',3.2)}
+  if(!up&&q.down>130)txt('+1',q.x,q.y-10-(150-q.down)*.4,'#ffd27a','center',4.6)}
+ if(me&&me.x>(RANGE.line-3)*T&&me.x<69*T)plate('TARGETS  '+RANGE.hits+'    BEST  '+(CX.rangeBest||0),(RANGE.line+8)*T,fy-50,'#fff7ea',4)}
 {const _up=update;update=function(k){_up(k);if(CD&&CD.mode=='home'&&state=='play'){villagersUpdate();rangeUpdate()}}}
 {const _lc2=loadChapter;loadChapter=function(i,keep){_lc2(i,keep);if(CD&&CD.mode=='home')rangeReset()}}
 
