@@ -197,8 +197,12 @@ const ROT_POOL={
  brask:[{name:'MASK VESSEL, CHEAP',up:'mask',off:.6},{name:'KEEN EDGE, CHEAP',up:'edge',off:.6},{name:'SWIFT SOLES, CHEAP',up:'soles',off:.6},{name:'WARD AND TONIC',items:['ward','tonic'],price:50},{name:'TWO WARD CHARMS',items:['ward','ward'],price:55}],
  tamsin:[{name:'PHOENIX PLUME, 40% OFF',items:['plume'],price:48},{name:'TWO THUNDER FLASKS',items:['thunder','thunder'],price:45},{name:'TWO STILLWATER SANDS',items:['sand','sand'],price:70},{name:'TONIC AND FEATHER',items:['tonic','feather'],price:42},{name:'STORM KIT',items:['thunder','ward','feather'],price:75},{name:'THREE FEATHERS',items:['feather','feather','feather'],price:55}]};
 const rotPeriod=()=>Math.floor(Date.now()/ROT_MS),rotLeftMs=()=>ROT_MS-(Date.now()%ROT_MS);
-function rotOffers(m){const p=rotPeriod(),pool=ROT_POOL[m.id].slice(),out=[];let seed=p*7.31+m.tx;while(out.length<3&&pool.length){seed+=1.7;out.push(pool.splice(Math.floor(rnd(seed)*pool.length),1)[0])}return out}
-function rotState(m){cxHome();CX.rot=CX.rot||{};const p=rotPeriod();let r=CX.rot[m.id];if(!r||r.p!=p)r=CX.rot[m.id]={p,n:0,got:[]};return r}
+function rotOffers(m){const p=rotPeriod(),pool=ROT_POOL[m.id].slice(),out=[],f=rotState(m).f||0;let seed=p*7.31+m.tx+f*13.7;while(out.length<3&&pool.length){seed+=1.7;out.push(pool.splice(Math.floor(rnd(seed)*pool.length),1)[0])}return out}
+function rotState(m){cxHome();CX.rot=CX.rot||{};const p=rotPeriod();let r=CX.rot[m.id];if(!r||r.p!=p)r=CX.rot[m.id]={p,n:0,got:[],f:0};return r}
+// force a restock early: 10 glimmer the first time, 10 more each time after, back to 10 when the real restock comes
+const restockCost=m=>10*((rotState(m).f||0)+1);
+function forceRestock(S){const m=S.m,c=restockCost(m);cxHome();if(CX.glim<c&&!MOD.glim){S.msg='A RESTOCK COSTS '+c+' GLIMMER';sfx('deny');return}
+ CX.glim-=c;const R=rotState(m);R.f=(R.f||0)+1;R.n=0;R.got=[];S.sel=0;S.msg='FRESH STOCK!  NEXT RESTOCK COSTS '+restockCost(m);S.buyT=20;sfx('chest');saveX()}
 function bagFree(){cxHome();return CX.bag.reduce((n,s)=>n+(s?STACK-s.n:STACK),0)}
 // one shelf entry, whichever tab it is on
 function shopList(S){const m=S.m;if(S.tab==0)return m.stock.map(id=>{const gd=goodOf(id);return {...gd,icon:id,lore:LORE[id],
@@ -215,6 +219,7 @@ function shopInput(k){const S=SHOP,C=3;S.t++;
  const L=shopList(S),mv=d=>{S.sel=Math.max(0,Math.min(L.length-1,S.sel+d));sfx('menu')};
  if(k.lP&&S.sel%C>0)mv(-1);if(k.rP&&S.sel%C<C-1&&S.sel<L.length-1)mv(1);if(k.uP&&S.sel>=C)mv(-C);if(k.dP&&S.sel+C<L.length)mv(C);
  if(k.backP||k.pauseP){SHOP=null;sfx('menu');return}
+ if(k.veilP&&S.tab==1&&S.t>8){forceRestock(S);return}
  if((k.okP||k.jumpP||k.atkP)&&S.t>8){const gd=L[S.sel];cxHome();if(!gd)return;
   if(!gd.ok()){S.msg=gd.full;sfx('deny');return}if(CX.glim<gd.price){S.msg='YOU NEED '+(gd.price-CX.glim)+' MORE GLIMMER';sfx('deny');return}
   const [ok,msg]=gd.buy();if(!ok){S.msg=msg;sfx('deny');return}
@@ -234,6 +239,7 @@ function shopInput(k){const S=SHOP,C=3;S.t++;
   if(i==1){const ms=rotLeftMs(),h=Math.floor(ms/3600000),mm=Math.floor(ms/60000)%60,R2=rotState(m);txt(h+'H '+String(mm).padStart(2,'0')+'M  ·  '+R2.n+'/'+ROT_MAX,tx+64,Y+9.5,on?'#ffd27a':'#6a5a78','right',2.8)}
   else txt(sub,tx+64,Y+9.5,on?'#c8bcd8':'#5a4a68','right',2.6)});
  txt(padOn?'L1 R1':'Q E',gx+150,Y+9.5,'#6a5a78','left',2.8);
+ if(S.tab==1){const c=restockCost(m),ok=CX.glim>=c,ry=Y+16+2*(40+5)-8;R(gx,ry,W-(gx-X)-6,8,'rgba(255,210,122,.08)');txt((padOn?'△':'E')+'  FORCE A RESTOCK  ·  ✦ '+c+'   (+10 EACH TIME, BACK TO 10 AT THE REAL RESTOCK)',gx+4,ry+5.6,ok?'#ffd27a':'#a06060','left',2.9)}
  // the wares, as cards
  const C=3,cw=64,ch=40,gy=Y+16;
  L.forEach((gd,i)=>{const cx=gx+(i%C)*(cw+5),cy=gy+Math.floor(i/C)*(ch+5),on=i==S.sel,lift=on?-1.5:0,can=gd.ok(),afford=CX.glim>=gd.price,id=gd.icon;

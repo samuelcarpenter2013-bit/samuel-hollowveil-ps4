@@ -4282,8 +4282,12 @@ const ROT_POOL={
  brask:[{name:'MASK VESSEL, CHEAP',up:'mask',off:.6},{name:'KEEN EDGE, CHEAP',up:'edge',off:.6},{name:'SWIFT SOLES, CHEAP',up:'soles',off:.6},{name:'WARD AND TONIC',items:['ward','tonic'],price:50},{name:'TWO WARD CHARMS',items:['ward','ward'],price:55}],
  tamsin:[{name:'PHOENIX PLUME, 40% OFF',items:['plume'],price:48},{name:'TWO THUNDER FLASKS',items:['thunder','thunder'],price:45},{name:'TWO STILLWATER SANDS',items:['sand','sand'],price:70},{name:'TONIC AND FEATHER',items:['tonic','feather'],price:42},{name:'STORM KIT',items:['thunder','ward','feather'],price:75},{name:'THREE FEATHERS',items:['feather','feather','feather'],price:55}]};
 const rotPeriod=()=>Math.floor(Date.now()/ROT_MS),rotLeftMs=()=>ROT_MS-(Date.now()%ROT_MS);
-function rotOffers(m){const p=rotPeriod(),pool=ROT_POOL[m.id].slice(),out=[];let seed=p*7.31+m.tx;while(out.length<3&&pool.length){seed+=1.7;out.push(pool.splice(Math.floor(rnd(seed)*pool.length),1)[0])}return out}
-function rotState(m){cxHome();CX.rot=CX.rot||{};const p=rotPeriod();let r=CX.rot[m.id];if(!r||r.p!=p)r=CX.rot[m.id]={p,n:0,got:[]};return r}
+function rotOffers(m){const p=rotPeriod(),pool=ROT_POOL[m.id].slice(),out=[],f=rotState(m).f||0;let seed=p*7.31+m.tx+f*13.7;while(out.length<3&&pool.length){seed+=1.7;out.push(pool.splice(Math.floor(rnd(seed)*pool.length),1)[0])}return out}
+function rotState(m){cxHome();CX.rot=CX.rot||{};const p=rotPeriod();let r=CX.rot[m.id];if(!r||r.p!=p)r=CX.rot[m.id]={p,n:0,got:[],f:0};return r}
+// force a restock early: 10 glimmer the first time, 10 more each time after, back to 10 when the real restock comes
+const restockCost=m=>10*((rotState(m).f||0)+1);
+function forceRestock(S){const m=S.m,c=restockCost(m);cxHome();if(CX.glim<c&&!MOD.glim){S.msg='A RESTOCK COSTS '+c+' GLIMMER';sfx('deny');return}
+ CX.glim-=c;const R=rotState(m);R.f=(R.f||0)+1;R.n=0;R.got=[];S.sel=0;S.msg='FRESH STOCK!  NEXT RESTOCK COSTS '+restockCost(m);S.buyT=20;sfx('chest');saveX()}
 function bagFree(){cxHome();return CX.bag.reduce((n,s)=>n+(s?STACK-s.n:STACK),0)}
 // one shelf entry, whichever tab it is on
 function shopList(S){const m=S.m;if(S.tab==0)return m.stock.map(id=>{const gd=goodOf(id);return {...gd,icon:id,lore:LORE[id],
@@ -4300,6 +4304,7 @@ function shopInput(k){const S=SHOP,C=3;S.t++;
  const L=shopList(S),mv=d=>{S.sel=Math.max(0,Math.min(L.length-1,S.sel+d));sfx('menu')};
  if(k.lP&&S.sel%C>0)mv(-1);if(k.rP&&S.sel%C<C-1&&S.sel<L.length-1)mv(1);if(k.uP&&S.sel>=C)mv(-C);if(k.dP&&S.sel+C<L.length)mv(C);
  if(k.backP||k.pauseP){SHOP=null;sfx('menu');return}
+ if(k.veilP&&S.tab==1&&S.t>8){forceRestock(S);return}
  if((k.okP||k.jumpP||k.atkP)&&S.t>8){const gd=L[S.sel];cxHome();if(!gd)return;
   if(!gd.ok()){S.msg=gd.full;sfx('deny');return}if(CX.glim<gd.price){S.msg='YOU NEED '+(gd.price-CX.glim)+' MORE GLIMMER';sfx('deny');return}
   const [ok,msg]=gd.buy();if(!ok){S.msg=msg;sfx('deny');return}
@@ -4319,6 +4324,7 @@ function shopInput(k){const S=SHOP,C=3;S.t++;
   if(i==1){const ms=rotLeftMs(),h=Math.floor(ms/3600000),mm=Math.floor(ms/60000)%60,R2=rotState(m);txt(h+'H '+String(mm).padStart(2,'0')+'M  ·  '+R2.n+'/'+ROT_MAX,tx+64,Y+9.5,on?'#ffd27a':'#6a5a78','right',2.8)}
   else txt(sub,tx+64,Y+9.5,on?'#c8bcd8':'#5a4a68','right',2.6)});
  txt(padOn?'L1 R1':'Q E',gx+150,Y+9.5,'#6a5a78','left',2.8);
+ if(S.tab==1){const c=restockCost(m),ok=CX.glim>=c,ry=Y+16+2*(40+5)-8;R(gx,ry,W-(gx-X)-6,8,'rgba(255,210,122,.08)');txt((padOn?'△':'E')+'  FORCE A RESTOCK  ·  ✦ '+c+'   (+10 EACH TIME, BACK TO 10 AT THE REAL RESTOCK)',gx+4,ry+5.6,ok?'#ffd27a':'#a06060','left',2.9)}
  // the wares, as cards
  const C=3,cw=64,ch=40,gy=Y+16;
  L.forEach((gd,i)=>{const cx=gx+(i%C)*(cw+5),cy=gy+Math.floor(i/C)*(ch+5),on=i==S.sel,lift=on?-1.5:0,can=gd.ok(),afford=CX.glim>=gd.price,id=gd.icon;
@@ -8215,7 +8221,7 @@ const VERSIONS=[
  {id:'classic',name:'CLASSIC',tag:'THE ORIGINAL',lines:['Where it all began.','Four chapters of','pure pixel platforming.']},
  {id:'newest',name:'INFINITE',get tag(){return 'VERSION '+COLLECTION_BUILD+'  ·  RECOMMENDED'},lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
  {id:'remastered',name:'REMASTERED',tag:'VERSION 1.3',lines:['The remaster as','it first shipped.','Forms, co-op, bosses.']}];
-const COLLECTION_BUILD='2.15';// shown on the selector, so you can tell which build is installed
+const COLLECTION_BUILD='2.16';// shown on the selector, so you can tell which build is installed
 let VS={sel:1,t:0,go:null,booted:false};
 try{const v=localStorage.getItem('hollowveil-version');const i=VERSIONS.findIndex(q=>q.id==v);if(i>=0)VS.sel=i}catch(e){}
 function versionsOpen(){state='versions';VS.t=0;VS.go=null;fadeA=1;fadeTo=0;songName='';if(AC)playSong('title')}
@@ -8316,7 +8322,8 @@ MENUDESC.version='Play Classic, Remastered or Infinite (this one).';
 
 // ===== patch notes: press OPTIONS on the version selector and a scroll unrolls with the build number and what changed =====
 const PATCHNOTES=[
- {v:'2.15',date:'DEC 2026',fixes:[],added:['Mod menu: INFINITE ITEMS (one of every item, never running out), INFINITE SPECIALS, ALWAYS CRIT, BLIND VEIL SEERS and ENDLESS GLIMMER.','Mod menu: UNLOCK EVERYTHING, MAX OUT THE GAME, +1000 GLIMMER, FILL THE BAG, RESTOCK THE SPECIALS and GO TO THE HOME ISLAND.']},
+ {v:'2.16',date:'DEC 2026',fixes:[],added:['Veil Seers spot you in one second instead of two, but warn you at once: they glow purple inside your circle, their purple eye fills, and the controller rumbles.','Special attacks (○) deal 50% more damage, and every form adds its own effect: fire burns, lightning shocks and arcs, frost freezes, grave reaps, blood bleeds, void unmakes, star bursts, the king staggers, Vael marks.']},
+ {v:'2.15',date:'DEC 2026',fixes:[],added:['Mod menu: INFINITE ITEMS (one of every item, never running out), INFINITE SPECIALS, ALWAYS CRIT, BLIND VEIL SEERS and ENDLESS GLIMMER.','Mod menu: UNLOCK EVERYTHING, MAX OUT THE GAME, +1000 GLIMMER, FILL THE BAG, RESTOCK THE SPECIALS and GO TO THE HOME ISLAND.','Shops: force a SPECIALS restock with △. It costs 10 glimmer, then 10 more each time, back to 10 at the real restock.']},
  {v:'2.14',date:'DEC 2026',fixes:['Updater: downloads stopped with a 404. GitHub hands release files over from another server, and the console kept asking the first one; it now follows each redirect itself.','Updater: it no longer offers the version you already have (it checks both the release and the package\'s own version).','Updater: clearer messages when something goes wrong.'],added:[]},
  {v:'2.13',date:'DEC 2026',fixes:[],added:['The bag is three pages of 4 slots (up, right, down, left); R1 goes to the next page. Anything that no longer fits is sold back for half its price.']},
  {v:'2.12',date:'DEC 2026',fixes:['The updater no longer checks GitHub every time the game starts.'],added:['Updates live in their own panel: press △ on the version selector, then choose CHECK FOR UPDATES.']},
@@ -8589,8 +8596,9 @@ MENUDESC.edit='Paint your own level tile by tile, then play it';
 // While you wear the Veil a soft circle rings you: your presence. Moving widens it a little and a dash widens it
 // a lot; standing still lets it shrink back. Ordinary foes cannot see you through the Veil, but a Veil Seer
 // (map letter v, a pale eye-wisp; at most two in any level) can: if one stays inside your circle for two seconds it
-// tears your veil away and calls every foe nearby. Its eye fills up as it watches, so you can see it coming.
-const VS_MAX=2,VS_BASE=30,VS_SEE=120;
+// tears your veil away and calls every foe nearby. It takes only one second, but you are warned at once: the seer
+// glows purple the moment it enters your circle, its purple eye fills as it watches, and the controller rumbles.
+const VS_MAX=2,VS_BASE=30,VS_SEE=60,VS_PUR='#c070ff';
 VARS.v={base:'w',name:'VEIL SEER',hp:7,tint:'#7ff6ff',chase:.8,seer:1};EK.v=Object.assign({},EK.w,VARS.v);ETYPE.v=ETYPE.w;
 if(typeof ED_TILES!='undefined'){const i=ED_TILES.findIndex(t=>t[0]=='z');ED_TILES.splice(i+1,0,['v','VEIL SEER  ·  SEES THROUGH THE VEIL  ·  2 AT MOST']);ED_FOE.v='#bffcff'}
 let PRES={r:VS_BASE,extra:0};
@@ -8601,17 +8609,34 @@ const seers=()=>foes.filter(f=>f.var=='v'&&f!==host);
 {const _up=update;update=function(k){_up(k);if(state!='play'||!me)return;
  const b=me,mv=Math.abs(b.vx||0)>.5,dash=(b.dash||0)>0;
  if(veil>0&&!host){PRES.extra=Math.min(30,PRES.extra+(dash?1.6:mv?.22:0));PRES.extra=Math.max(0,PRES.extra-(mv||dash?0:.18));PRES.r=VS_BASE+PRES.extra}else{PRES.extra=0;PRES.r=VS_BASE}
+ // while you are veiled, seers within range come looking for you: they wander in a searching weave and drift
+ // closer, so standing still in a corner is not enough. Other foes still cannot find you.
+ if(veil>0&&!host)for(const f of seers()){if(f.frz>0||f.spawnT>0)continue;const dx=b.x-f.x,dy=(b.y-8)-f.y,d=Math.hypot(dx,dy);
+  if(d<260&&d>PRES.r*.55){f.hunt=(f.hunt||0)+1;const sp=.55+Math.min(.5,f.hunt/600),w=Math.sin(f.hunt/40+f.x*.01)*.9;
+   if(f.home0==null){f.home0=f.home;f.homeY0=f.homeY}
+   // it hunts on its own: drifting towards you in a searching weave (its usual flight is set aside meanwhile)
+   f.st='patrol';f.alert=0;moveX(f,dx/d*sp+(-dy/d)*w*.6);moveY(f,dy/d*sp*.8+(dx/d)*w*.35);f.home=f.x;f.homeY=f.y;f.vx=f.vy=0;f.face=sgn(dx)||f.face;f.searching=1}else f.searching=0}
+ else for(const f of seers()){f.hunt=0;f.searching=0;if(f.home0!=null){f.home=lerp(f.home,f.home0,.01);f.homeY=lerp(f.homeY,f.homeY0,.01)}}
  for(const f of seers()){const inside=veil>0&&!host&&Math.hypot(f.x-b.x,f.y-b.y)<PRES.r;
-  if(inside){f.see=(f.see||0)+1;if(f.see%30==1)sfx('alert');if(f.see>=VS_SEE){f.see=0;endVeil();say('A VEIL SEER SEES YOU!',110);sfx('roar');addShake(8);burst(b.x,b.y,'#bffcff',24,2.4,28,0,true);
+  if(inside){f.see=(f.see||0)+1;if(f.see==1){sfx('alert');finRumble(.45,.25,160)}else if(f.see%15==0)finRumble(.2+.6*f.see/VS_SEE,.2,90);if(f.see>=VS_SEE){f.see=0;endVeil();say('A VEIL SEER SEES YOU!',110);sfx('roar');addShake(8);burst(b.x,b.y,'#bffcff',24,2.4,28,0,true);
     for(const o of foes)if(o!==host&&Math.hypot(o.x-b.x,o.y-b.y)<220){o.alert=260}}}
   else f.see=Math.max(0,(f.see||0)-2)}}}
 {const _dw=drawWorldObjects;drawWorldObjects=function(){_dw();if(!me)return;
  if(veil>0&&!host){const b=me,r=PRES.r,danger=Math.max(0,...seers().map(f=>(f.see||0)/VS_SEE),0),pulse=.5+.5*Math.sin(tick/12);
-  g.save();g.strokeStyle=danger>0?`rgba(191,252,255,${.35+danger*.6})`:`rgba(201,160,255,${.22+.08*pulse})`;g.lineWidth=danger>0?1.2:.8;g.setLineDash([3,3]);g.lineDashOffset=-tick/4;
-  g.beginPath();g.arc(b.x,b.y-4,r,0,7);g.stroke();g.setLineDash([]);g.globalAlpha=.06+danger*.1;g.fillStyle=danger>0?'#bffcff':'#c9a0ff';g.beginPath();g.arc(b.x,b.y-4,r,0,7);g.fill();g.restore()}
+  g.save();g.strokeStyle=danger>0?`rgba(200,120,255,${.45+danger*.55})`:`rgba(201,160,255,${.22+.08*pulse})`;g.lineWidth=danger>0?1.2:.8;g.setLineDash([3,3]);g.lineDashOffset=-tick/4;
+  g.beginPath();g.arc(b.x,b.y-4,r,0,7);g.stroke();g.setLineDash([]);g.globalAlpha=.06+danger*.1;g.fillStyle=danger>0?VS_PUR:'#c9a0ff';g.beginPath();g.arc(b.x,b.y-4,r,0,7);g.fill();g.restore()}
+}}
+// drawn after the veil's grey tint, so the warning stays purple and easy to see
+{const _ds=drawScene;drawScene=function(){_ds();if(!me||!foes)return;g.save();g.translate(-wpx(cam.x),-wpx(cam.y));
+ for(const f of seers())if(f.searching&&!(f.see>0)){g.globalAlpha=.6+.4*Math.sin(tick/8);txt('?',f.x,f.y-16,VS_PUR,'center',6);g.globalAlpha=1}
+ // the presence circle turns purple while a seer is inside it
+ {const d=Math.max(0,...seers().map(f=>(f.see||0)/VS_SEE),0);if(d>0&&veil>0&&!host){g.strokeStyle=`rgba(200,120,255,${.55+d*.45})`;g.lineWidth=1.4;g.setLineDash([3,3]);g.lineDashOffset=-tick/3;g.beginPath();g.arc(me.x,me.y-4,PRES.r,0,7);g.stroke();g.setLineDash([]);g.globalAlpha=.1+d*.12;g.fillStyle=VS_PUR;g.beginPath();g.arc(me.x,me.y-4,PRES.r,0,7);g.fill();g.globalAlpha=1}}
  // each seer's eye fills as it watches you
- for(const f of seers()){glow(f.x,f.y-2,12,'#bffcff',.35);if(f.see>0){const k=f.see/VS_SEE;g.strokeStyle='#bffcff';g.lineWidth=1.2;g.beginPath();g.arc(f.x,f.y-16,4,-Math.PI/2,-Math.PI/2+6.283*k);g.stroke();
-   g.fillStyle='#bffcff';g.beginPath();g.ellipse(f.x,f.y-16,2.2,1.2*k+.3,0,0,7);g.fill()}}}}
+ for(const f of seers()){const watching=f.see>0&&veil>0;glow(f.x,f.y-2,12,'#bffcff',.35);
+  if(watching){const k=f.see/VS_SEE,p=.5+.5*Math.sin(tick/3);glow(f.x,f.y-2,26+k*10,VS_PUR,.55+.3*p);
+   g.strokeStyle=VS_PUR;g.lineWidth=1.6;g.beginPath();g.arc(f.x,f.y-18,5,-Math.PI/2,-Math.PI/2+6.283*k);g.stroke();
+   g.fillStyle='#f0d8ff';g.beginPath();g.ellipse(f.x,f.y-18,3.4,1.8,0,0,7);g.fill();g.fillStyle=VS_PUR;g.beginPath();g.arc(f.x,f.y-18,1.4+k*.6,0,7);g.fill()}}
+ g.restore()}}
 // in Infinite Arcade, from the third stretch on, a seer or two watch the road
 {const _lc=loadChapter;loadChapter=function(i,keep){_lc(i,keep);if(!CD||CD.mode!='arcade'||typeof ARCS=='undefined'||!ARCS||ARCS.seg<2||!CD.route)return;
  const n=ARCS.seg>=5?2:1;for(let j=0;j<n;j++){const p=CD.route[Math.floor(CD.route.length*(.35+.35*j))];if(p)spawnFoe('v',p[0]*T+8,(p[1]-4)*T)}}}
@@ -8675,6 +8700,42 @@ function unlockAll(){CX.powers=[...ALLFORMS];CX.ended=true;CX.beyond=true;const 
 {const _hf=hurtFoe;hurtFoe=function(f,n,fromX,src={}){if(MOD.crit&&f&&f!==host&&!(f.spawnT>0)&&!src.critDone){CRITS.push({x:f.x,y:f.y-(f.hh||10)-6,t:40});n*=2;src=Object.assign({},src,{critDone:1})}return _hf(f,n,fromX,src)}}
 {const _hb=hurtBoss;hurtBoss=function(n,fromX,src={}){if(MOD.crit&&boss&&!boss.dead&&!boss.intro){CRITS.push({x:boss.x,y:boss.y-boss.hh-6,t:40});n*=2}return _hb(n,fromX,src)}}
 {const _up=update;update=function(k){if(MOD.blind)for(const f of foes)if(f.var=='v')f.see=0;_up(k);if(MOD.blind)for(const f of foes)if(f.var=='v')f.see=0}}
+
+// ===== special attacks hit harder, and each form's element does something of its own =====
+// Specials (○) deal 50% more damage, and leave a mark that depends on your form:
+//  EMBER BRAND: burns (a few seconds of fire)       STORMCALLER: shocks (stuns, and arcs to two foes nearby)
+//  FROSTBOUND: freezes solid for two seconds          GRAVE BLADE: reaps (mana back, sometimes a heart)
+//  BLOODMOON: bleeds them and mends you               VOIDWALKER: unmakes (they take 50% more damage for a while)
+//  STARFALL: a second starburst on impact             HOLLOW KING: staggers them                VAEL: arcane mark (weakened)
+// Guardians are burned, bled and weakened like anyone, but only stagger for a moment.
+const ELEM_COL={ember:'#ff8a3a',storm:'#fff08a',frost:'#bfe8ff',grave:'#9affc8',blood:'#ff4a6a',void:'#b070ff',star:'#ffe7a0',crown:'#ffd27a',vael:'#7ff6ff'};
+const ELEM_NAME={ember:'BURNING',storm:'SHOCKED',frost:'FROZEN',grave:'REAPED',blood:'BLEEDING',void:'UNMADE',star:'STARSTRUCK',crown:'STAGGERED',vael:'MARKED'};
+let ZAPL=[];
+function elemApply(t,isBoss,x){const F=CX.form;t.etag=ELEM_NAME[F];t.etagT=50;t.ecol=ELEM_COL[F];
+ if(F=='ember'){t.burn=4;t.burnT=24}
+ else if(F=='storm'){t.frz=Math.max(t.frz||0,isBoss?24:75);t.shock=40;if(!isBoss){let n=0;for(const o of foes){if(o===t||o===host||n>=2||Math.hypot(o.x-t.x,o.y-t.y)>80)continue;n++;ZAPL.push({x1:t.x,y1:t.y,x2:o.x,y2:o.y,t:14});o.frz=Math.max(o.frz||0,40);o.shock=30;hurtFoe(o,3,t.x,{item:2})}}sfx('bolt')}
+ else if(F=='frost'){t.frz=Math.max(t.frz||0,isBoss?40:120);t.chill=isBoss?40:120}
+ else if(F=='grave'){if(me){me.mana=Math.min(99,me.mana+8);if(Math.random()<.25&&me.hp<me.maxHp){me.hp++;burst(me.x,me.y,'#9affc8',10,1.6,20,0,true)}}}
+ else if(F=='blood'){t.bleed=3;t.bleedT=30;if(me&&me.hp<me.maxHp&&Math.random()<.4){me.hp++;burst(me.x,me.y,'#ff4a6a',10,1.6,20,0,true)}}
+ else if(F=='void'||F=='vael'){t.weak=F=='void'?240:150}
+ else if(F=='star'){burst(t.x,t.y,'#ffe7a0',18,2.6,24,0,true);if(isBoss)hurtBoss(3,x,{item:2});else hurtFoe(t,3,x,{item:2})}
+ else if(F=='crown'){t.frz=Math.max(t.frz||0,isBoss?20:55)}}
+{const _hf=hurtFoe;hurtFoe=function(f,n,fromX,src={}){if(f&&f.weak>0)n=Math.ceil(n*1.5);if(src.special){n=Math.ceil(n*1.5)}const r=_hf(f,n,fromX,src);if(src.special&&f&&foes.includes(f))elemApply(f,false,fromX);return r}}
+{const _hb=hurtBoss;hurtBoss=function(n,fromX,src={}){if(boss&&boss.weak>0)n=Math.ceil(n*1.5);if(src.special)n=Math.ceil(n*1.5);const r=_hb(n,fromX,src);if(src.special&&boss&&!boss.dead)elemApply(boss,true,fromX);return r}}
+function elemTick(t,isBoss){
+ if(t.burn>0&&--t.burnT<=0){t.burn--;t.burnT=24;if(isBoss)hurtBoss(1,t.x,{item:2});else hurtFoe(t,1,t.x,{item:2})}
+ if(t.bleed>0&&--t.bleedT<=0){t.bleed--;t.bleedT=30;if(isBoss)hurtBoss(1,t.x,{item:2});else hurtFoe(t,1,t.x,{item:2})}
+ for(const k of ['weak','shock','chill','etagT'])if(t[k]>0)t[k]--}
+{const _up=update;update=function(k){_up(k);if(state!='play')return;for(const f of [...foes])if(f!==host)elemTick(f,false);if(boss&&!boss.dead)elemTick(boss,true);for(const z of ZAPL)z.t--;ZAPL=ZAPL.filter(z=>z.t>0)}}
+{const _dw=drawWorldObjects;drawWorldObjects=function(){_dw();const L=[...foes];if(boss&&!boss.dead)L.push(boss);
+ for(const t of L){const h=t.hh||10;
+  if(t.burn>0&&tick%3==0)parts.push({x:t.x+(rnd(tick)-.5)*12,y:t.y+h*.3,vx:0,vy:-1,g:0,t:18,m:18,c:'#ff8a3a',glow:true,s:1.4});
+  if(t.bleed>0&&tick%6==0)parts.push({x:t.x+(rnd(tick)-.5)*8,y:t.y,vx:0,vy:.6,g:.05,t:20,m:20,c:'#c8203a',s:1});
+  if(t.shock>0){g.strokeStyle='rgba(255,240,140,.85)';g.lineWidth=.6;for(let i=0;i<2;i++){g.beginPath();let x=t.x+(rnd(tick+i)-.5)*14,y=t.y-h;g.moveTo(x,y);for(let j=0;j<4;j++){x+=(rnd(tick*3+i+j)-.5)*8;y+=h*.5;g.lineTo(x,y)}g.stroke()}}
+  if(t.chill>0){glow(t.x,t.y,16,'#bfe8ff',.4);if(tick%8==0)parts.push({x:t.x+(rnd(tick)-.5)*12,y:t.y-h*.5,vx:0,vy:.3,g:0,t:24,m:24,c:'#ffffff',s:1})}
+  if(t.weak>0&&tick%10==0)parts.push({x:t.x+(rnd(tick)-.5)*12,y:t.y-h,vx:0,vy:-.4,g:0,t:22,m:22,c:'#b070ff',glow:true,s:1.2});
+  if(t.etagT>0){g.globalAlpha=Math.min(1,t.etagT/12);txt(t.etag,t.x,t.y-h-12-(50-t.etagT)*.2,t.ecol,'center',5.4);g.globalAlpha=1}}
+ for(const z of ZAPL){g.strokeStyle=`rgba(255,240,140,${z.t/14})`;g.lineWidth=1.1;g.beginPath();g.moveTo(z.x1,z.y1);for(let i=1;i<5;i++)g.lineTo(lerp(z.x1,z.x2,i/5)+(rnd(tick+i)-.5)*10,lerp(z.y1,z.y2,i/5)+(rnd(tick*2+i)-.5)*10);g.lineTo(z.x2,z.y2);g.stroke()}}}
 
 // ===== feel: controller rumble, more sound effects, and the sound of each land =====
 // Rumble: every sound that means something physical (a hit taken, a slam, a landing, a guardian falling)
