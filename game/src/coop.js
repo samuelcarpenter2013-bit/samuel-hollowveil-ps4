@@ -88,11 +88,28 @@ function drawTags(){if(!MP())return;for(const P of PL){if(!P.ent||P.down)continu
  g.fillStyle=PCOL[P.i];g.beginPath();g.moveTo(b.x,y+4);g.lineTo(b.x-3,y);g.lineTo(b.x+3,y);g.fill();txt('P'+(P.i+1),b.x,y-1.5,PCOL[P.i],'center',3.4);
  if(P!==PL[0]&&P.wo){wheelIds().forEach((id,i)=>{const a=WANG[i],x=b.x+Math.cos(a)*16,yy=b.y-6+Math.sin(a)*16;g.fillStyle='rgba(8,4,14,.8)';g.beginPath();g.arc(x,yy,5.5,0,7);g.fill();if(i==P.ws){g.strokeStyle='#fff';g.lineWidth=.8;g.stroke()}if(CX.powers.includes(id))sigil(id,x,yy,.45);else lockGlyph(x,yy,.5)})}}}
 {const _ds=drawShots;drawShots=function(){if(MP())for(const P of PL){if(P===CUR||P.host)continue;withP(P,()=>drawHero())}drawTags();_ds()}}
-function drawCoopHUD(){if(!MP())return;txt('P1  ·  '+PL[0].ch.name,32,31,PCOL[0],'left',3.6);
- PL.slice(1).forEach((P,k)=>{const e=P.ent;if(!e)return;const W=74,X=VW-W-6,Y=6+k*21;R(X,Y,W,18,'rgba(6,3,10,.7)');R(X,Y,1.5,18,PCOL[P.i]);
-  txt('P'+(P.i+1)+'  '+P.ch.name,X+5,Y+6,PCOL[P.i],'left',3.6);sigil(P.form,X+W-7,Y+8,.45);
-  if(P.down){txt('DOWN  —  GET CLOSE',X+5,Y+14,'#ff9aa8','left',3.2)}else{for(let i=0;i<e.maxHp;i++){const hx=X+7+i*5.2,hy=Y+12;g.fillStyle=i<e.hp?'#f4f2ff':'#3a3450';g.beginPath();g.moveTo(hx,hy-2.4);g.lineTo(hx+1.8,hy);g.lineTo(hx,hy+2.4);g.lineTo(hx-1.8,hy);g.fill()}
-   R(X+5,Y+15.5,50,1.5,'#1c1630');R(X+5,Y+15.5,50*e.mana/99,1.5,'#2a9fc0')}})}
+function drawCoopHUD(){}
+// the same HUD as player one, for everyone, sized down and tucked into a corner each:
+// P1 top-left, P2 top-right, P3 bottom-left, P4 bottom-right; right-hand ones are mirrored so the heart sits in the corner
+function drawPartyHUD(){for(const P of PL){if(!P.ent)continue;withP(P,()=>drawCornerHUD(P))}}
+function drawCornerHUD(P){const e=me,sx=P.i%2?-1:1,bottom=P.i>=2,X=v=>sx>0?v:VW-v,Y=v=>bottom?VH-v:v,col=PCOL[P.i],al=sx>0?'left':'right';
+ // mana heart in the corner
+ const r=8,hx=X(12),hy=Y(12);g.fillStyle='#0a0612';heartPath(hx,hy,r+1.6);g.fill();g.save();heartPath(hx,hy,r);g.clip();R(hx-r-2,hy-r-2,r*2+4,r*2+4,'#141026');
+ const lvl=hy+r-(e.mana/99)*r*1.85;g.fillStyle=mix(col,'#000000',.25);g.beginPath();g.moveTo(hx-r,hy+r);for(let q=-r;q<=r;q++)g.lineTo(hx+q,lvl+Math.sin(tick/9+q*.5)*.8);g.lineTo(hx+r,hy+r);g.fill();g.restore();
+ g.strokeStyle=col;g.lineWidth=.9;heartPath(hx,hy,r);g.stroke();if(e.mana>=33)glow(hx,hy,12,col,.3+.12*Math.sin(tick/10));
+ if(P.down){serif('DOWN',X(25),Y(bottom?14:11),7,'#ff9aa8',al);txt('A FRIEND MUST GET CLOSE',X(25),Y(bottom?6:19),'#d8c8d0',al,3.2);return}
+ // masks running away from the corner
+ const my=Y(bottom?16:7);for(let i=0;i<e.maxHp;i++){const x=X(25+i*7.5),full=i<e.hp,fill=!full&&i==e.hp&&e.heal?e.heal/42:0;
+  const dia=(c,s)=>{g.fillStyle=c;g.beginPath();g.moveTo(x,my-s);g.lineTo(x+s*.75,my+1);g.lineTo(x,my+s+1.5);g.lineTo(x-s*.75,my+1);g.fill()};
+  dia('#0a0612',4.8);dia(full?'#f4f2ff':'#2a2440',3.7);if(full)dia('#c9d4ff',2.1);if(fill){g.save();g.beginPath();g.rect(x-4,my+5-fill*9,8,9);g.clip();dia('#9ffcff',3.7);g.restore()}}
+ // veil gauge, then the form badge at its end
+ const gw=40,gx=sx>0?X(21):X(21)-gw,gy=Y(bottom?8:14);R(gx-1,gy-1,gw+2,4,'#0a0612');R(gx,gy,gw,2,'#1c1630');
+ const fillW=host?gw*host.hp/host.max:veil?gw*veil/VEIL:cool?gw*(1-cool/COOL):gw,fc=host?(exposed?'#ff6060':'#c9a0ff'):veil?'#c9a0ff':cool?'#5a5070':'#8b5fe0';
+ if(sx>0)R(gx,gy,fillW,2,fc);else R(gx+gw-fillW,gy,fillW,2,fc);
+ const id=CX.form,F=FORMS[id],bx=X(21+gw+8),by=gy+1;g.fillStyle='#0a0612';g.beginPath();g.arc(bx,by,5.5,0,7);g.fill();g.strokeStyle=F.col;g.lineWidth=.7;g.beginPath();g.arc(bx,by,4.8,0,7);g.stroke();sigil(id,bx,by,.5);
+ drawAwareEye(X(21+gw+24),by,awareness(),.5);
+ // who this is
+ txt('P'+(P.i+1)+'  '+P.ch.name+(host?'  ·  DISGUISED':veil?'  ·  VEILED':''),X(25),Y(bottom?1.5:21.5),col,al,3.1)}
 {const _xh=drawXHUD;drawXHUD=function(){_xh();drawCoopHUD()}}
 
 // ---- input per device ----

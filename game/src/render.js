@@ -65,12 +65,15 @@ function bgLayers(name){const k='bg'+name;if(ART[k])return ART[k];const th=THEME
  return ART[k]=[sky,far,mid]}
 
 // ---------------- the stonework, baked once per chapter ----------------
-function stoneTex(v){const k='st'+CD.theme+v;if(ART[k])return ART[k];const [c,x]=cv(32,32),th=TH,dk=mix(th.stone,'#05030c',.6);x.fillStyle=dk;x.fillRect(0,0,32,32);
- const bricks=[[0,0,18,10],[19,0,13,10],[0,11,9,10],[10,11,22,10],[0,22,22,10],[23,22,9,10]];
- bricks.forEach(([a,b,w,h],i)=>{const m=mix(th.stone,'#05030c',rnd(v*17+i)*.25);x.fillStyle=m;x.fillRect(a,b,w,h);x.fillStyle=mix(m,'#ffffff',.22);x.fillRect(a,b,w,1);x.fillStyle=mix(m,'#ffffff',.1);x.fillRect(a,b+1,1,h-2);
-  x.fillStyle=mix(m,'#05030c',.4);x.fillRect(a,b+h-1.5,w,1.5);x.fillRect(a+w-1,b,1,h);
-  for(let k=0;k<10;k++){x.fillStyle=k%2?mix(m,'#05030c',.25):mix(m,'#ffffff',.1);x.fillRect(a+1+Math.floor(rnd(v*31+i*9+k)*(w-2)),b+1+Math.floor(rnd(v*13+i*5+k*3)*(h-3)),1,1)}
-  if(rnd(v*7+i)>.78){x.fillStyle=dk;for(let k=0;k<5;k++)x.fillRect(a+3+k,b+2+k*1.3,1,1.3)}});
+// stone blocks as native 16x16 pixel art: three staggered courses with crisp bevels, mortar, wear and moss
+function stoneTex(v){const k='st'+CD.theme+v;if(ART[k])return ART[k];const [c,x]=cv(16,16),th=TH,mort=mix(th.stone,'#05030c',.62);x.fillStyle=mort;x.fillRect(0,0,16,16);
+ const P=(a,b,col)=>{x.fillStyle=col;x.fillRect(a,b,1,1)};
+ const rows=[[0,4,[[0,9],[10,6]]],[5,5,[[0,4],[5,11]]],[11,5,[[0,11],[12,4]]]];
+ let n=0;for(const [y,h,list] of rows)for(const [a,w] of list){const i=n++,m=mix(th.stone,i%2?'#05030c':'#ffffff',rnd(v*17+i)*.14),hi=mix(m,'#ffffff',.26),lo=mix(m,'#05030c',.38);
+  x.fillStyle=m;x.fillRect(a,y,w,h);x.fillStyle=hi;x.fillRect(a,y,w-1,1);x.fillRect(a,y+1,1,h-2);x.fillStyle=lo;x.fillRect(a+1,y+h-1,w-1,1);x.fillRect(a+w-1,y,1,h);
+  for(let q=0;q<3;q++)P(a+1+Math.floor(rnd(v*31+i*9+q)*(w-2)),y+1+Math.floor(rnd(v*13+i*5+q*3)*(h-2)),q%2?mix(m,'#05030c',.3):mix(m,'#ffffff',.14));
+  if(rnd(v*7+i)>.8&&w>5){for(let q=0;q<3;q++)P(a+2+q,y+1+q%h,lo)}
+  if(th.moss&&rnd(v*11+i)>.82)for(let q=0;q<2;q++)P(a+Math.floor(rnd(v+i+q)*w),y+h-1,th.moss)}
  return ART[k]=c}
 let STATIC=null;
 function drawTileOn(x,tx,ty){const c=tileAt(tx,ty),X=tx*T,Y=ty*T,th=TH,sol=c=='#'||c=='x';
@@ -95,7 +98,7 @@ function buildStatic(){const [c,x]=cv(MW*T,MH*T);
 function rebuildTile(tx,ty){const x=STATIC.getContext('2d');x.save();x.setTransform(1,0,0,1,0,0);for(let j=ty-1;j<=ty+1;j++)for(let i=tx-1;i<=tx+1;i++){x.clearRect(i*T,j*T-3,T,T+6)}for(let j=ty-2;j<=ty+2;j++)for(let i=tx-1;i<=tx+1;i++)if(j>=0&&j<MH&&i>=0&&i<MW)drawTileOn(x,i,j);x.restore()}
 
 // ---------------- dynamic world pieces ----------------
-function drawLiquids(cx,cy){const x0=Math.floor(cx/T),x1=x0+21,y0=Math.floor(cy/T),y1=y0+13,lq=TH.liquid;
+function drawLiquids(cx,cy){const x0=Math.floor(cx/T),x1=x0+Math.ceil(VW/T)+1,y0=Math.floor(cy/T),y1=y0+Math.ceil(VH/T)+1,lq=TH.liquid;
  for(let ty=Math.max(0,y0);ty<Math.min(MH,y1);ty++)for(let tx=Math.max(0,x0);tx<=Math.min(MW-1,x1);tx++){if(tileAt(tx,ty)!='~')continue;const X=tx*T,Y=ty*T,top=tileAt(tx,ty-1)!='~';
   const base=lq=='lava'?'#c2380e':lq=='veil'?'#07040e':'#0b1830',hi=lq=='lava'?'#ffb347':lq=='veil'?'#8ff8ff':'#7fb4ff';
   R(X,Y+(top?3:0),16,top?13:16,base);if(lq=='lava'){for(let i=0;i<4;i++){const ph=Math.sin(tick/20+tx*1.7+i)*1.5;R(X+i*4,Y+6+ph,3,2,'#ff7a2a')}}
@@ -120,7 +123,7 @@ function drawWorldObjects(){
   else{R(X-1.5,Y-18,3,4,'#3a3448');R(X-.5,Y-17,1,2,'#9fb4ff')}}
  for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++)if(map[ty][tx]=='*'){const X=tx*T+8,Y=ty*T+8+Math.sin(tick/12)*2;for(let k=0;k<6;k++){const a=tick/40+k*1.047;R(X+Math.cos(a)*11,Y+Math.sin(a)*5,1,1,'#d9ffff')}
   g.fillStyle='#b8ffff';g.beginPath();g.moveTo(X,Y-8);g.lineTo(X+4,Y);g.lineTo(X,Y+6);g.lineTo(X-4,Y);g.fill();g.fillStyle='#2f9fb8';g.beginPath();g.moveTo(X,Y-8);g.lineTo(X+4,Y);g.lineTo(X,Y+6);g.fill();R(X-1,Y-4,1,4,'#fff')}}
-function drawHints(){if(!CD.hints)return;for(const [hx,hy,s] of CD.hints){const X=hx*T,Y=hy*T,d=Math.abs(me.x-X);const a=clamp(1-(d-60)/80,0,1)*.9;if(a<=0)continue;g.globalAlpha=a;txt(s,X,Y,'#e8e4ff','center',5);g.globalAlpha=1}}
+function drawHints(){if(!CD.hints)return;for(const [hx,hy,s] of CD.hints){const X=hx*T,Y=hy*T,d=Math.abs(me.x-X);const a=clamp(1-(d-60)/80,0,1)*.9;if(a<=0)continue;const t=s.replace(/ {3,}/g,'  ');g.font='8.5px '+FPIX;const w=g.measureText(t).width/2+6,cx=clamp(X,cam.x+w,cam.x+VW-w);g.globalAlpha=a;txt(t,cx,Y,'#f0ecff','center',8.5);g.globalAlpha=1}}
 
 // ---------------- actors ----------------
 function drawSpr(name,pose,i,x,fy,face,o={}){const [S]=SPRITES[name],img=spr(name,pose,i,o.mode||''),w=S.n/2;g.save();g.globalAlpha=o.a??1;{const q=WPASS?1:4;g.translate(Math.round(x*q)/q,Math.round(fy*q)/q)}if(o.rot)g.rotate(o.rot);g.scale(face*(o.sx||1),o.sy||1);g.drawImage(img,-S.foot[0]/2,-S.foot[1]/2,w,w);g.restore()}
@@ -222,6 +225,12 @@ function drawScene(){const cx=Math.round(cam.x),cy=Math.round(cam.y);g.save();
  drawFx();if(!host)drawHero();drawShots();drawLiquids(cx,cy);drawParts();
  g.restore();
  drawLighting(cx,cy);drawWeather();vignette();
- if(veil){g.globalCompositeOperation='saturation';R(0,0,VW,VH,'#808080');g.globalCompositeOperation='source-over';R(0,0,VW,VH,'rgba(60,40,110,.12)')}
+ drawVeilTint(cx,cy);
  if(hurtFlash){R(0,0,VW,VH,`rgba(255,30,60,${hurtFlash/40})`)}
  g.restore()}
+// the Veil drains colour: from the whole screen when you play alone, from a circle around each veiled player in co-op
+function drawVeilTint(cx,cy){
+ if(!MP()){if(veil){g.globalCompositeOperation='saturation';R(0,0,VW,VH,'#808080');g.globalCompositeOperation='source-over';R(0,0,VW,VH,'rgba(60,40,110,.12)')}return}
+ for(const P of PL){const v=P===CUR?veil:P.veil;if(!v||!P.ent||P.host)continue;const b=P===CUR?me:P.ent,x=Math.round(b.x-cx),y=Math.round(b.y-cy),r=58+Math.sin(tick/14+P.i)*2,k=Math.min(1,v/12);
+  g.save();g.beginPath();g.arc(x,y,r*k,0,7);g.clip();g.globalCompositeOperation='saturation';R(x-r,y-r,r*2,r*2,'#808080');g.globalCompositeOperation='source-over';R(x-r,y-r,r*2,r*2,'rgba(60,40,110,.14)');g.restore();
+  g.strokeStyle=`rgba(201,160,255,${.35*k})`;g.lineWidth=1;g.beginPath();g.arc(x,y,r*k,0,7);g.stroke();g.strokeStyle=`rgba(201,160,255,${.15*k})`;g.lineWidth=3;g.beginPath();g.arc(x,y,r*k+2,0,7);g.stroke()}}

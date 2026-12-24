@@ -46,7 +46,7 @@ function drawAwareEye(x,y,state,s=1){const red=state=='see',blue=state=='search'
  if(red||blue){const look=red?0:Math.sin(tick/20)*3.5;g.fillStyle=col;g.beginPath();g.arc(look,0,4,0,7);g.fill();g.fillStyle='#08040e';g.beginPath();g.ellipse(look,0,1.3,3,0,0,7);g.fill();R(look-2,-2.2,1.3,1.3,'#ffffff')}
  else{g.strokeStyle='rgba(232,224,240,.35)';g.beginPath();g.moveTo(-9,1);g.quadraticCurveTo(0,6,9,1);g.stroke();for(const d of [-5,0,5])R(d-.3,3.5,.6,2,'rgba(232,224,240,.35)')}
  g.restore();txt(red?'SEEN':blue?'SEARCHING':'HIDDEN',x,y+12*s,red?'#ff8a96':blue?'#9ad4ff':'rgba(232,224,240,.5)','center',3.2*s)}
-{const _xh=drawXHUD;drawXHUD=function(){_xh();drawAwareEye(MP()?VW-98:VW-20,15,awareness())}}
+{const _xh=drawXHUD;drawXHUD=function(){_xh();if(!wheelOpen&&!MP())drawAwareEye(VW-20,15,awareness())}}
 {const _mh=miniHUD;miniHUD=function(P,r){_mh(P,r);const [x,y,w]=r;withP(P,()=>drawAwareEye(x+w-12,y+10,awareness(),.55))}}
 
 // ---------------- the types tab in the pause menu ----------------

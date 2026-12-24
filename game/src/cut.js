@@ -23,7 +23,7 @@ function drawCut(){const C=CUT;if(!C)return;
  const h=Math.round(20*C.lb*SC)/SC;R(0,0,VW,h,'#000');R(0,VH-h,VW,h,'#000');
  if(C.title){const T=C.title,a=T.a;g.globalAlpha=a;serif(T.n,VW/2,66,7,'#c9b8a0','center',true);g.save();g.shadowColor='#ff3050';g.shadowBlur=12;serif(T.t,VW/2,88,16,'#fff7ea');g.restore();
   g.strokeStyle='#e8dcc488';g.lineWidth=.5;const w=90*a;g.beginPath();g.moveTo(VW/2-w,96);g.lineTo(VW/2+w,96);g.stroke();serif(T.s,VW/2,108,7,'#d8c8b8','center',true);g.globalAlpha=1}
- if(C.cap){g.globalAlpha=C.cap.a;serif(C.cap.s,VW/2,VH-26,7,'#efe6d8','center',true);g.globalAlpha=1}
+ if(C.cap){g.globalAlpha=C.cap.a;serif(C.cap.s,VW/2,VH-27,10,'#efe6d8','center',true);g.globalAlpha=1}
  const hint=padOn?'HOLD ✕ TO SKIP':'HOLD SPACE TO SKIP';txt(hint,VW-8,VH-6,'rgba(220,210,230,.55)','right',3.6);
  if(C.skip>0){g.strokeStyle='#fff7ea';g.lineWidth=1;g.beginPath();g.arc(VW-8-g.measureText(hint).width-8,VH-7.5,3.5,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,C.skip/45));g.stroke()}}
 

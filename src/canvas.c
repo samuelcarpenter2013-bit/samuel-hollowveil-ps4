@@ -927,7 +927,22 @@ static int text_runs(int font, const char* s, size_t n, Run* runs, int max) {
     return k;
 }
 static float run_size(int face, float size) { return face == F_FALLBACK ? size * 0.9f : size; }
+/* text widths are asked for every frame (centring, wrapping): remember them */
+typedef struct { char* str; int n, font, size8; float w; } AdvEnt;
+#define ACACHE 512
+static AdvEnt acache[ACACHE];
+static float text_advance_raw(int font, float size, const char* s, size_t n);
 static float text_advance(int font, float size, const char* s, size_t n) {
+    int size8 = (int)(size * 8 + .5f);
+    uint32_t h = 2166136261u ^ (uint32_t)font * 16777619u ^ (uint32_t)size8 * 2654435761u;
+    for(size_t i = 0; i < n; i++) { h ^= (uint8_t)s[i]; h *= 16777619u; }
+    AdvEnt* e = &acache[h % ACACHE];
+    if(e->str && e->font == font && e->size8 == size8 && e->n == (int)n && !memcmp(e->str, s, n)) return e->w * (size / (size8 / 8.f));
+    free(e->str); e->str = malloc(n ? n : 1); memcpy(e->str, s, n); e->n = (int)n; e->font = font; e->size8 = size8;
+    e->w = text_advance_raw(font, size8 / 8.f, s, n);
+    return e->w * (size / (size8 / 8.f));
+}
+static float text_advance_raw(int font, float size, const char* s, size_t n) {
     Run runs[64]; int k = text_runs(font, s, n, runs, 64);
     float w = 0; plutovg_rect_t ext;
     for(int i = 0; i < k; i++)

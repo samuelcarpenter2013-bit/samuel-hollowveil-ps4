@@ -1,7 +1,8 @@
 // a heart-shaped path centred on (x,y), r is half its width
 function heartPath(x,y,r){g.beginPath();g.moveTo(x,y+r);g.bezierCurveTo(x-r*1.4,y+r*.1,x-r*1.05,y-r*1.1,x,y-r*.42);g.bezierCurveTo(x+r*1.05,y-r*1.1,x+r*1.4,y+r*.1,x,y+r);g.closePath()}
 // ===== HUD, dialogue, menus =====
-function drawHUD(){const p=me;
+// one player's HUD: mana heart, masks, veil gauge and form badge, drawn for whoever is the current player
+function drawPlayerHUD(){const p=me;
  // mana vessel
  const vx=16,vy=15,r=11;g.fillStyle='#0a0612';heartPath(vx,vy,r+1.8);g.fill();g.save();heartPath(vx,vy,r);g.clip();R(vx-r-2,vy-r-2,r*2+4,r*2+4,'#141026');
  const lvl=vy+r-(p.mana/99)*r*1.85;g.fillStyle='#2a9fc0';g.beginPath();g.moveTo(vx-r,vy+r);for(let x=-r;x<=r;x+=1)g.lineTo(vx+x,lvl+Math.sin(tick/9+x*.5)*1);g.lineTo(vx+r,vy+r);g.fill();
@@ -15,11 +16,14 @@ function drawHUD(){const p=me;
  const gx=32,gy=20;g.fillStyle='#0a0612';g.fillRect(gx-1,gy-1,52,5);R(gx,gy,50,3,'#1c1630');
  if(host){const hh=host;R(gx,gy,50*hh.hp/hh.max,3,exposed?'#ff6060':'#c9a0ff');txt(exposed?'EXPOSED':'DISGUISED  ·  '+hh.k.name,gx+54,gy+3,exposed?'#ff8080':'#d8c8ff','left',4)}
  else if(veil){R(gx,gy,50*veil/VEIL,3,'#c9a0ff');txt('VEILED  '+Math.ceil(veil/60),gx+54,gy+3,'#e0d0ff','left',4)}
- else if(cool){R(gx,gy,50*(1-cool/COOL),3,'#5a5070');txt('VEIL',gx+54,gy+3,'#8a80a0','left',4)}else{R(gx,gy,50,3,'#8b5fe0');txt('VEIL  ·  E',gx+54,gy+3,'#c9b8ff','left',4)}
+ else if(cool){R(gx,gy,50*(1-cool/COOL),3,'#5a5070');txt('VEIL',gx+54,gy+3,'#8a80a0','left',4)}else{R(gx,gy,50,3,'#8b5fe0');txt(padOn?'VEIL  ·  △':'VEIL  ·  E',gx+54,gy+3,'#c9b8ff','left',4)}
+ drawFormBadge()}
+function drawHUD(){
+ if(!MP())drawPlayerHUD();else drawPartyHUD();
  // boss bar
  if(boss&&!boss.intro&&!boss.dead){const w=200,x=VW/2-w/2,y=VH-14;R(x-1,y-1,w+2,5,'#0a0612');R(x,y,w,3,'#2a0a14');R(x,y,w*boss.hp/boss.max,3,boss.phase==2?'#d04aff':'#e0344e');R(x,y,w*boss.hp/boss.max,1,'#ff9aaa');
   serif(boss.phase==2&&boss.id=='corvin'?'CORVIN, THE HOLLOW CROWN':boss.name,VW/2,y-3,6.5,'#f3ead8')}
- if(toastT){g.globalAlpha=Math.min(1,toastT/20);const w=Math.min(300,toast.length*3.6+20);R(VW/2-w/2,VH-34,w,11,'rgba(5,3,10,.7)');txt(toast,VW/2,VH-26.5,'#f4eeff','center',5);g.globalAlpha=1}
+ if(toastT){g.globalAlpha=Math.min(1,toastT/20);const w=Math.min(310,toast.length*4.7+24);const ty=MP()&&PL.length>2?VH-66:VH-34;R(VW/2-w/2,ty-1,w,13,'rgba(5,3,10,.75)');txt(toast,VW/2,ty+8,'#f4eeff','center',6.5);g.globalAlpha=1}
  if(bannerT&&banner){const a=Math.min(1,bannerT/40,(260-bannerT)/40);g.globalAlpha=Math.max(0,a);serif(banner[0],VW/2,62,7,'#c9b8a0',undefined,true);serif(banner[1],VW/2,84,17,'#fff7ea');
   g.strokeStyle='#e8dcc488';g.lineWidth=.5;g.beginPath();g.moveTo(VW/2-80,92);g.lineTo(VW/2+80,92);g.stroke();serif(banner[2]||'',VW/2,104,7,'#d8c8b8',undefined,true);g.globalAlpha=1}}
 // boss title cards
@@ -71,4 +75,4 @@ function drawLogo(y=46){flourish(104,y-28,62);g.save();g.shadowColor='#ff3050';g
 function menuList(items,sel,y,x=104){items.forEach((m,i)=>{const on=i==sel,lab=typeof m=='string'?m:m[0];serif(lab,x,y+i*12,on?10:8.5,on?'#ffffff':'#c9b9b0');if(on){g.font='600 10px '+FSERIF;const w=g.measureText(lab).width/2+9,p=Math.sin(tick/10);for(const d of [-1,1]){const X=x+d*(w+p),Y=y+i*12-3.5;g.fillStyle='#ff4560';g.beginPath();g.moveTo(X-d*3,Y);g.lineTo(X+d*3,Y-2.5);g.lineTo(X+d*9,Y);g.lineTo(X+d*3,Y+2.5);g.fill()}}})}
 const CONTROLS=[['MOVE','← →  /  A D','LEFT STICK'],['JUMP · DOUBLE JUMP · GLIDE','SPACE (HOLD TO GLIDE)','CROSS / A'],['DASH','SHIFT','R2 / RT'],['STRIKE  (↑ UP · ↓ IN AIR: BOUNCE)','X','SQUARE / X'],
  ['ARCANE BOLT','F','R1 / RB'],['MEND A WOUND','HOLD R','L1 / LB'],['FORM WHEEL','HOLD TAB  ·  1-4','HOLD L2 / LT'],['WEAR THE VEIL','E','TRIANGLE / Y'],['POSSESS · LEAVE','Q','CIRCLE / B'],['READ · LOOK UP','↑','UP'],['MAP · PAUSE','M · ESC','SHARE · OPTIONS'],['MOD MENU','`','TOUCHPAD']];
-function drawControls(){R(0,0,VW,VH,'rgba(4,2,8,.88)');serif('CONTROLS',VW/2,20,11,'#fff7ea');flourish(VW/2,26,60);CONTROLS.forEach(([a,b,c],i)=>{const y=37+i*10.4;serif(a,30,y,7,'#d8c8b8','left');txt(b,206,y,'#f4eeff','center',4.5);txt(c,276,y,'#b8a8d8','center',4.5)});txt('KEYBOARD',206,32,'#8a80a0','center',4);txt('CONTROLLER',276,32,'#8a80a0','center',4);serif('ESC / SPACE TO RETURN',VW/2,172,6.5,'#a9939a')}
+function drawControls(){R(0,0,VW,VH,'rgba(4,2,8,.88)');serif('CONTROLS',VW/2,20,11,'#fff7ea');flourish(VW/2,26,60);CONTROLS.forEach(([a,b,c],i)=>{const y=37+i*10.4;serif(a,30,y,7,'#d8c8b8','left');if(!CONSOLE)txt(b,206,y,'#f4eeff','center',4.5);txt(c,CONSOLE?240:276,y,'#b8a8d8','center',4.5)});if(!CONSOLE)txt('KEYBOARD',206,32,'#8a80a0','center',4);txt('CONTROLLER',CONSOLE?240:276,32,'#8a80a0','center',4);serif(CONSOLE?'○  TO RETURN':'ESC / SPACE TO RETURN',VW/2,172,6.5,'#a9939a')}

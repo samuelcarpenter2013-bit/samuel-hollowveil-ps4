@@ -69,7 +69,10 @@ static void wait_flip(int64_t arg) {
         sceVideoOutGetFlipStatus(video, &st);
         if(st.flipArg >= arg) return;
         OrbisKernelEvent ev; int n;
-        if(sceKernelWaitEqueue(flip_queue, &ev, 1, &n, 0) != 0) return;
+        /* never wait forever: a lost flip event (system overlays, notifications) must not hang the game */
+        OrbisKernelUseconds to = 50000;
+        if(sceKernelWaitEqueue(flip_queue, &ev, 1, &n, &to) != 0) return;
+        if(n == 0) { static int lost; if(++lost % 60 == 1) plat_log("video: flip wait timed out"); return; }
     }
 }
 

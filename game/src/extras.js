@@ -106,20 +106,23 @@ let wheelOpen=false,wheelSel=0,wheelT=0;
 function wheelDir(k){if(k.u&&!k.d)return 0;if(k.d&&k.r)return 1;if(k.d&&k.l)return 3;if(k.d)return 2;if(k.r)return 1;if(k.l)return 3;return -1}
 function setForm(id){if(id==CX.form)return;if(!CX.powers.includes(id)){sfx('deny');say('THAT POWER SLEEPS  —  '+FORMS[id].how,160);return}
  CX.form=id;saveX();sfx('select');burst(me.x,me.y,FORMS[id].col,24,2,30,0,true);say(FORMS[id].name+'  ·  '+FORMS[id].sub,100)}
-function drawWheel(){const a=Math.min(1,wheelT/6),cx=VW/2,cy=VH/2+6,R0=48;g.globalAlpha=a;
- const bg=g.createRadialGradient(cx,cy,10,cx,cy,170);bg.addColorStop(0,'rgba(10,4,16,.55)');bg.addColorStop(1,'rgba(4,2,8,.85)');g.fillStyle=bg;g.fillRect(0,0,VW,VH);
- g.strokeStyle='rgba(232,220,196,.25)';g.lineWidth=7;g.beginPath();g.arc(cx,cy,R0,0,7);g.stroke();g.strokeStyle='rgba(201,164,106,.5)';g.lineWidth=.5;g.beginPath();g.arc(cx,cy,R0+4,0,7);g.stroke();g.beginPath();g.arc(cx,cy,R0-4,0,7);g.stroke();
- const sa=WANG[wheelSel];g.strokeStyle=FORMS[wheelIds()[wheelSel]].col;g.lineWidth=7;g.beginPath();g.arc(cx,cy,R0,sa-.45,sa+.45);g.stroke();
- wheelIds().forEach((id,i)=>{const x=cx+Math.cos(WANG[i])*R0,y=cy+Math.sin(WANG[i])*R0,on=i==wheelSel,has=CX.powers.includes(id),r=on?16:13,F=FORMS[id];
-  if(on)glow(x,y,30,has?F.col:'#6a6078',.7);
-  g.fillStyle='#0b0812';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle=has?F.col:'#4a4058';g.lineWidth=on?1.4:.8;g.beginPath();g.arc(x,y,r,0,7);g.stroke();
-  if(has)sigil(id,x,y,on?1.45:1.15);else lockGlyph(x,y,on?1.5:1.2);
-  if(id==CX.form){R(x-4,y+r+2,8,.8,'#e8c87a')}
-  txt(has?F.name:'? ? ?',x,y+r+(i==0?-r*2-4:9),on?'#fff7ea':has?'#b8acc8':'#5a5068','center',3.6)});
+function drawWheel(){const a=Math.min(1,wheelT/6),cx=VW/2,cy=VH/2-4,RX=100,RY=54;g.globalAlpha=a;
+ const bg=g.createRadialGradient(cx,cy,10,cx,cy,190);bg.addColorStop(0,'rgba(10,4,16,.62)');bg.addColorStop(1,'rgba(4,2,8,.9)');g.fillStyle=bg;g.fillRect(0,0,VW,VH);
+ // the ring: a wide oval so all four forms and their names fit on screen at a readable size
+ const ring=(rx,ry)=>{g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,7);g.stroke()};
+ g.strokeStyle='rgba(232,220,196,.22)';g.lineWidth=10;ring(RX,RY);g.strokeStyle='rgba(201,164,106,.55)';g.lineWidth=.6;ring(RX+6,RY+6);ring(RX-6,RY-6);
+ const sa=WANG[wheelSel];g.strokeStyle=FORMS[wheelIds()[wheelSel]].col;g.lineWidth=10;g.beginPath();g.ellipse(cx,cy,RX,RY,0,sa-.42,sa+.42);g.stroke();
+ wheelIds().forEach((id,i)=>{const x=cx+Math.cos(WANG[i])*RX,y=cy+Math.sin(WANG[i])*RY,on=i==wheelSel,has=CX.powers.includes(id),r=on?22:18,F=FORMS[id];
+  if(on)glow(x,y,44,has?F.col:'#6a6078',.75);
+  g.fillStyle='#0b0812';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle=has?F.col:'#4a4058';g.lineWidth=on?1.8:1;g.beginPath();g.arc(x,y,r,0,7);g.stroke();
+  if(has)sigil(id,x,y,on?2.1:1.7);else lockGlyph(x,y,on?2.1:1.7);
+  if(id==CX.form){R(x-6,y+r+2,12,1,'#e8c87a')}
+  // the name above the top icon, under the others
+  txt(has?F.name:'? ? ?',x,i==0?y-r-5:y+r+8,on?'#fff7ea':has?'#c8bcd8':'#5a5068','center',on?5.6:4.8)});
  const F=FORMS[wheelIds()[wheelSel]],has=CX.powers.includes(wheelIds()[wheelSel]);
- serif(has?F.name:'SEALED',cx,cy-3,8,'#fff7ea');txt(has?F.sub:'NOT YET AWAKENED',cx,cy+4,has?F.col:'#7a7088','center',3.4);
- wrapTxt(has?F.desc:F.how,cx,cy+11,58,5,'#c9b9c8',3.2);
- serif('FORMS',cx,18,9,'#e8dcc4');txt(padOn?'MOVE THE STICK  ·  RELEASE L2 TO CHOOSE':'ARROWS TO AIM  ·  RELEASE TAB TO CHOOSE  ·  OR PRESS 1-4',cx,VH-6,'#9a90a8','center',3.6);g.globalAlpha=1}
+ serif(has?F.name:'SEALED',cx,cy-8,12,'#fff7ea');txt(has?F.sub:'NOT YET AWAKENED',cx,cy+2,has?F.col:'#7a7088','center',4.6);
+ wrapTxt(has?F.desc:F.how,cx,cy+11,118,6,'#d8cce0',4.1);
+ serif('FORMS',14,14,9,'#e8dcc4','left');txt(padOn?'MOVE THE STICK  ·  RELEASE L2 TO CHOOSE':'ARROWS TO AIM  ·  RELEASE TAB TO CHOOSE  ·  OR PRESS 1-4',cx,VH-3,'#9a90a8','center',4);g.globalAlpha=1}
 function wrapTxt(s,x,y,w,lh,c,sz,al='center'){g.font=sz+'px '+FPIX;const words=s.split(' ');let line='',yy=y;for(const wd of words){const t=line?line+' '+wd:wd;if(g.measureText(t).width>w&&line){txt(line,x,yy,c,al,sz);line=wd;yy+=lh}else line=t}if(line)txt(line,x,yy,c,al,sz);return yy}
 
 // ---- chests ----
@@ -236,9 +239,10 @@ function xStep(k){if(POSS){possStep();return null}CX.stats.time++;if(CX.stats.ti
 {const _up=update;update=function(k){steerSouls();extraShots();_up(k)}}
 
 // ---- HUD additions: form badge, waypoint marker, the wheel ----
-function drawXHUD(){const id=CX.form,F=FORMS[id];const bx=16,by=36;
+function drawFormBadge(){const id=CX.form,F=FORMS[id];const bx=16,by=36;
  g.fillStyle='#0a0612';g.beginPath();g.arc(bx,by,7.5,0,7);g.fill();g.strokeStyle=F.col;g.lineWidth=.8;g.beginPath();g.arc(bx,by,6.5,0,7);g.stroke();sigil(id,bx,by,.7);
- txt(padOn?'L2':'TAB',bx,by+12,'#8a80a0','center',3.2);
+ txt(padOn?'L2':'TAB',bx,by+12,'#8a80a0','center',3.2)}
+function drawXHUD(){
  if(WAYPT&&WAYPT.ch==CH){const sx=(WAYPT.x-cam.x)*UVW/WVW,sy=(WAYPT.y-cam.y)*UVH/WVH,on=sx>8&&sx<VW-8&&sy>8&&sy<VH-8,dist=Math.round(Math.hypot(me.x-WAYPT.x,me.y-WAYPT.y)/T);
   if(on){const b=Math.sin(tick/8)*2;g.fillStyle='#ff4aa0';g.beginPath();g.moveTo(sx,sy-10+b);g.lineTo(sx+4,sy-15+b);g.lineTo(sx,sy-20+b);g.lineTo(sx-4,sy-15+b);g.fill();txt(dist+'M',sx,sy-23+b,'#ffd0e8','center',3.6)}
   else{const a=Math.atan2(sy-VH/2,sx-VW/2),ex=clamp(VW/2+Math.cos(a)*200,10,VW-10),ey=clamp(VH/2+Math.sin(a)*200,14,VH-14);g.save();g.translate(ex,ey);g.rotate(a);g.fillStyle='#ff4aa0';g.beginPath();g.moveTo(6,0);g.lineTo(-3,-4);g.lineTo(-1,0);g.lineTo(-3,4);g.fill();g.restore();txt(dist+'M',ex,ey+(ey>VH/2?-7:10),'#ffd0e8','center',3.6)}}

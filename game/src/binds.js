@@ -19,7 +19,7 @@ const kbOf=a=>BIND[a].k.filter(Boolean).map(keyName).join(' / ')||'—';
 // raw gamepad state, for capturing a new button
 let PADRAW=[],PADPREV=[];
 function readPad(){const pads=navigator.getGamepads?navigator.getGamepads():[];let p=null;for(const q of pads)if(q){p=q;break}PADPREV=PADRAW;PADRAW=p?p.buttons.map(b=>b.pressed):[];return p}
-readInput=function(){const p=readPad();padOn=!!p;const b=i=>i>=0&&!!PADRAW[i],ax=i=>p&&p.axes[i]||0,K=c=>!!keys[c],A=a=>BIND[a].k.some(c=>c&&keys[c])||b(BIND[a].p);
+readInput=function(){const p=readPad();padOn=!!p||CONSOLE;const b=i=>i>=0&&!!PADRAW[i],ax=i=>p&&p.axes[i]||0,K=c=>!!keys[c],A=a=>BIND[a].k.some(c=>c&&keys[c])||b(BIND[a].p);
  const n={l:A('l')||ax(0)<-.4,r:A('r')||ax(0)>.4,u:A('u')||ax(1)<-.5,d:A('d')||ax(1)>.5,jump:A('jump'),atk:A('atk'),dash:A('dash'),bolt:A('bolt'),heal:A('heal'),veil:A('veil'),poss:A('poss'),
   pause:A('pause'),map:A('map'),wheel:A('wheel'),mod:A('mod'),tabL:K('KeyQ')||b(4),tabR:K('KeyE')||b(5),f1:K('Digit1'),f2:K('Digit2'),f3:K('Digit3'),f4:K('Digit4'),
   ok:K('Enter')||K('Space')||K('KeyZ')||K('KeyX')||b(0),back:K('Escape')||K('Backspace')||b(1)};
@@ -29,34 +29,35 @@ readInput=function(){const p=readPad();padOn=!!p;const b=i=>i>=0&&!!PADRAW[i],ax
 // ---- the settings screen (pause tab and title menu share it) ----
 // rows: audio settings, then every action; columns on action rows: key 1, key 2, controller
 let sRow=0,sCol=0,sTop=0,CAP=null,capT=0;
-const SROWS=()=>[{t:'mus'},{t:'sfx'},{t:'shk'},{t:'fps'},{t:'split'},...BIND_ORDER.map(a=>({t:'bind',a})),{t:'reset'}];
+const SROWS=()=>[{t:'mus'},{t:'sfx'},{t:'shk'},{t:'fps'},{t:'gfx'},{t:'split'},...BIND_ORDER.map(a=>({t:'bind',a})),{t:'reset'}];
 addEventListener('keydown',e=>{if(!CAP||CAP.col==2)return;e.preventDefault();
  if(e.code=='Escape'){CAP=null;capT=12;return}
  if(e.code=='Backspace'||e.code=='Delete'){BIND[CAP.a].k[CAP.col]='';CAP=null;capT=12;saveBinds();return}
  for(const a of BIND_ORDER)for(let i=0;i<2;i++)if(BIND[a].k[i]==e.code)BIND[a].k[i]='';
  BIND[CAP.a].k[CAP.col]=e.code;saveBinds();sfx('select');CAP=null;capT=12},true);
-function settingsInput(k){const rows=SROWS();
+function settingsInput(k){const rows=SROWS();if(CONSOLE)sCol=2;
  if(CAP){CAP.t++;if(CAP.col==2){for(let i=0;i<PADRAW.length;i++)if(PADRAW[i]&&!PADPREV[i]&&CAP.t>6){for(const a of BIND_ORDER)if(BIND[a].p==i)BIND[a].p=-1;BIND[CAP.a].p=i;saveBinds();sfx('select');CAP=null;capT=12;return}}
   if(CAP&&CAP.t>360){CAP=null;capT=6}return true}
  if(k.uP){sRow=(sRow+rows.length-1)%rows.length;sfx('menu')}if(k.dP){sRow=(sRow+1)%rows.length;sfx('menu')}
  const R=rows[sRow];
- if(R.t=='bind'){if(k.lP){sCol=(sCol+2)%3;sfx('menu')}if(k.rP){sCol=(sCol+1)%3;sfx('menu')}
+ if(R.t=='bind'){if(!CONSOLE&&k.lP){sCol=(sCol+2)%3;sfx('menu')}if(!CONSOLE&&k.rP){sCol=(sCol+1)%3;sfx('menu')}
   if(k.okP){CAP={a:R.a,col:sCol,t:0};sfx('select')}
   if(k.atkP&&!k.okP){if(sCol<2)BIND[R.a].k[sCol]='';else BIND[R.a].p=-1;saveBinds();sfx('menu')}}
  else if(R.t=='reset'){if(k.okP){resetBinds();saveBinds();sfx('select')}}
- else if(k.lP||k.rP||k.okP){const d=k.lP?-1:1;if(R.t=='mus')OPT.music=clamp(OPT.music+d,0,10);if(R.t=='sfx')OPT.sfx=clamp(OPT.sfx+d,0,10);if(R.t=='shk')OPT.shake=OPT.shake?0:1;if(R.t=='fps')OPT.fps=OPT.fps?0:1;if(R.t=='split')OPT.split=OPT.split?0:1;saveOpt();sfx('menu')}
+ else if(k.lP||k.rP||k.okP){const d=k.lP?-1:1;if(R.t=='mus')OPT.music=clamp(OPT.music+d,0,10);if(R.t=='sfx')OPT.sfx=clamp(OPT.sfx+d,0,10);if(R.t=='shk')OPT.shake=OPT.shake?0:1;if(R.t=='fps')OPT.fps=OPT.fps?0:1;if(R.t=='gfx')OPT.gfx=OPT.gfx?0:1;if(R.t=='split')OPT.split=OPT.split?0:1;saveOpt();sfx('menu')}
  return false}
 function drawSettings(y0=30){const rows=SROWS(),vis=11,rh=11.2;sTop=clamp(sRow-5,0,rows.length-vis);
  const X=18,W=VW-36;R(X-6,y0-6,W+12,vis*rh+22,'rgba(6,3,10,.82)');R(X-6,y0-6,W+12,.6,'rgba(201,164,106,.55)');
- txt('KEY 1',196,y0+2,'#8a80a0','center',3.6);txt('KEY 2',236,y0+2,'#8a80a0','center',3.6);txt('CONTROLLER',282,y0+2,'#8a80a0','center',3.6);
+ if(!CONSOLE){txt('KEY 1',196,y0+2,'#8a80a0','center',3.6);txt('KEY 2',236,y0+2,'#8a80a0','center',3.6)}txt('CONTROLLER',282,y0+2,'#8a80a0','center',3.6);
  for(let j=0;j<vis;j++){const i=sTop+j,Rw=rows[i];if(!Rw)break;const y=y0+12+j*rh,on=i==sRow;
   if(on){const sg=g.createLinearGradient(X,0,X+W,0);sg.addColorStop(0,'rgba(192,40,74,.55)');sg.addColorStop(1,'rgba(122,26,160,.08)');g.fillStyle=sg;g.fillRect(X-4,y-7.5,W+8,10.5);R(X-4,y-7.5,1.4,10.5,'#ffd27a')}
-  const lab={mus:'MUSIC',sfx:'SOUND EFFECTS',shk:'SCREEN SHAKE',fps:'FPS COUNTER',split:'MULTIPLAYER SCREEN',reset:'RESET ALL BUTTONS TO DEFAULT'}[Rw.t]||BIND_NAMES[Rw.a];
+  const lab={mus:'MUSIC',sfx:'SOUND EFFECTS',shk:'SCREEN SHAKE',fps:'FPS COUNTER',gfx:'GRAPHICS',split:'MULTIPLAYER SCREEN',reset:'RESET ALL BUTTONS TO DEFAULT'}[Rw.t]||BIND_NAMES[Rw.a];
   serif(lab,X+4,y,on?7.2:6.6,on?'#ffffff':'#c8bcc8','left');
   if(Rw.t=='mus'||Rw.t=='sfx'){const v=Rw.t=='mus'?OPT.music:OPT.sfx;for(let q=0;q<10;q++)R(180+q*11,y-5,9,4.5,q<v?(on?'#ffd27a':'#c9a046'):'rgba(255,255,255,.1)')}
   else if(Rw.t=='shk'||Rw.t=='fps')txt((Rw.t=='shk'?OPT.shake:OPT.fps)?'ON':'OFF',290,y,on?'#ffd27a':'#c9a046','right',4.5);
+  else if(Rw.t=='gfx')txt(OPT.gfx?'HIGH':'STANDARD',290,y,on?'#ffd27a':'#c9a046','right',4.5);
   else if(Rw.t=='split')txt(OPT.split?'SPLIT SCREEN':'ONE SHARED SCREEN',290,y,on?'#ffd27a':'#c9a046','right',4.2);
-  else if(Rw.t=='bind'){const B=BIND[Rw.a];[[196,keyName(B.k[0])],[236,keyName(B.k[1])],[282,padName(B.p)]].forEach(([cx,s],c)=>{const sel=on&&c==sCol,cap=CAP&&CAP.a==Rw.a&&CAP.col==c;
+  else if(Rw.t=='bind'){const B=BIND[Rw.a];[[196,keyName(B.k[0]),0],[236,keyName(B.k[1]),1],[282,padName(B.p),2]].filter(q=>!CONSOLE||q[2]==2).forEach(([cx,s,c])=>{const sel=on&&c==sCol,cap=CAP&&CAP.a==Rw.a&&CAP.col==c;
     if(sel||cap){R(cx-19,y-6.5,38,8.5,cap?'rgba(255,210,122,.25)':'rgba(255,255,255,.1)');g.strokeStyle=cap?'#ffd27a':'#fff7ea';g.lineWidth=.5;g.strokeRect(cx-19,y-6.5,38,8.5)}
     txt(cap?(c==2?'PRESS…':'PRESS…'):s,cx,y,cap?'#ffd27a':sel?'#ffffff':'#b8acc8','center',3.8)})}}
  if(sTop>0)txt('▲',VW/2,y0+5,'#6a6078','center',3.5);if(sTop+vis<rows.length)txt('▼',VW/2,y0+12+vis*rh-2,'#6a6078','center',3.5);

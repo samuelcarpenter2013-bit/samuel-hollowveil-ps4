@@ -270,7 +270,8 @@ int hvr_run(const HvrConfig* cfg) {
             if(t_last == 0) t_last = now;
             if(n >= 600) {
                 char b[160];
-                snprintf(b, sizeof b, "perf: game %.1f ms/frame, %.1f fps, audio nodes %d", sum_js / n, n * 1000.0 / (now - t_last), hvr_audio_node_count());
+                { JSMemoryUsage mu; JS_ComputeMemoryUsage(rt, &mu);
+                  snprintf(b, sizeof b, "perf: frame %d, %.0f s, game %.1f ms/frame, %.1f fps, audio nodes %d, js %.1f MB", frame_no, plat_real_ms() / 1000.0, sum_js / n, n * 1000.0 / (now - t_last), hvr_audio_node_count(), mu.memory_used_size / 1048576.0); }
                 if(!cfg->quiet) plat_log(b);
                 sum_js = 0; n = 0; t_last = now;
             }

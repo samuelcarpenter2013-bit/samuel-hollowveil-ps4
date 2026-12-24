@@ -78,15 +78,15 @@ let lastSfx={};
 function sfx(n){if(!AC||AC.state!='running')return;const now=AC.currentTime;if(lastSfx[n]&&now-lastSfx[n]<.035)return;lastSfx[n]=now;
  if(n.startsWith('voice:')){const [f,ty]=VOICE[n.slice(6)]||[200,'square'];sweep(ty,f*(1+Math.random()*.25),f*.9,.04,.05,0,1600);return}
  switch(n){
- case 'jump':sweep('square',180,420,.09,.08,0,2400);noise(.06,.05,'highpass',3000,6000);break;
- case 'djump':sweep('triangle',300,900,.14,.12);noise(.12,.06,'bandpass',2000,5000,0,2,.3);break;
+ case 'jump':sweep('square',180,420,.09,.13,0,2400);noise(.07,.09,'highpass',2500,6000);break;
+ case 'djump':sweep('triangle',300,900,.14,.16);noise(.12,.06,'bandpass',2000,5000,0,2,.3);break;
  case 'walljump':noise(.07,.1,'bandpass',800,2400);sweep('square',220,500,.08,.06,0,2000);break;
- case 'land':noise(.08,.12,'lowpass',900,200);break;
- case 'step':noise(.03,.025,'bandpass',600+Math.random()*300,300,0,2);break;
+ case 'land':noise(.1,.22,'lowpass',900,160);sweep('sine',120,50,.08,.12);break;
+ case 'step':noise(.04,.075,'bandpass',500+Math.random()*350,260,0,2);sweep('sine',95+Math.random()*20,60,.03,.035);break;
  case 'dash':noise(.2,.16,'bandpass',600,3600,0,1.4,.2);sweep('sawtooth',90,40,.18,.05,0,800);break;
- case 'slash':noise(.12,.14,'bandpass',5200,1400,0,1.2,.15);break;
- case 'slash3':noise(.18,.18,'bandpass',4000,900,0,1,.2);sweep('sawtooth',260,90,.15,.05,0,1800);break;
- case 'hit':noise(.07,.22,'lowpass',2600,300);sweep('square',160,60,.08,.12,0,900);break;
+ case 'slash':noise(.12,.22,'bandpass',4200+Math.random()*900,1200,0,1.2,.15);sweep('sawtooth',480,170,.07,.035,0,2800);break;
+ case 'slash3':noise(.18,.27,'bandpass',3600,800,0,1,.2);sweep('sawtooth',260,90,.15,.08,0,1800);break;
+ case 'hit':noise(.08,.3,'lowpass',2600,300);sweep('square',160,60,.08,.16,0,900);break;
  case 'hitBoss':noise(.09,.24,'lowpass',2000,200);sweep('square',120,45,.1,.15,0,800);break;
  case 'kill':noise(.4,.16,'bandpass',1600,180,0,1,.4);sweep('triangle',400,60,.35,.12);break;
  case 'hurt':sweep('sawtooth',300,70,.25,.2,0,1600);noise(.18,.2,'lowpass',3000,200);break;
