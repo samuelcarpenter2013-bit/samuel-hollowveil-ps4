@@ -35,7 +35,7 @@ Branch `wip-editor-and-story`. `main` is unchanged and still has the last PS4 fi
   - EXTRAS title submenu.
 
 ## HollowVeil (Dec 23, 2026)
-- Renamed to **HollowVeil**. The PS4 build is a NEW app (TITLE_ID HLWV00002, CONTENT_ID IV0000-HLWV00002_00-HOLLOWVEIL000000) so it installs beside the old "Hollowveil Remastered" (HLWV00001). Both use the same save folder /data/hollowveil.
+- PS4 apps so far, all installable side by side: HLWV00001 "Hollowveil Remastered", HLWV00002 "HollowVeil", HLWV00003 "HollowVeil v2.1" (current; CONTENT_ID IV0000-HLWV00003_00-HOLLOWVEILV21000, artifact HollowVeil-v2.1-PS4). All share /data/hollowveil saves.
 - Build outputs: game/HollowVeil.html (browser/Mac, with editor), game/HollowVeil-PS4.html. CI artifact: HollowVeil-PS4.
 - HollowVeil Classic: the original pre-remaster game (game/classic/Hollowveil-original.html) is wrapped by build.py into CLASSIC_BOOT(document, rAF, AudioContext, CLS). game/src/classic.js runs it (own canvas 320*CLS x 192*CLS, its clock = our 60 Hz steps, shared AudioContext, own save key 'hollowveil2'). Main-menu item HOLLOWVEIL CLASSIC shows the old logo card (game/classic/old_logo.b64, 144x144 RGBA). Hold OPTIONS / Esc 1.5 s to return.
 - ROOT CAUSE of the PS4 start-up freeze (since 452d9dd): the heap lock in src/ps4_malloc.c was not re-entrant, and musl's realloc/calloc call malloc internally, which --wrap routes back into __wrap_malloc while the lock is held -> the game thread waited on itself forever. Now re-entrant (owner = pthread_self, depth count); stress-tested on Linux with a fake realloc that re-enters (old lock hangs, new passes, TSAN clean). Check with: llvm-objdump callers of __wrap_* (realloc/calloc -> __wrap_malloc is expected).
