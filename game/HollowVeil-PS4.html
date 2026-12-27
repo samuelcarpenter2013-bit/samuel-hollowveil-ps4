@@ -8221,7 +8221,7 @@ const VERSIONS=[
  {id:'classic',name:'CLASSIC',tag:'THE ORIGINAL',lines:['Where it all began.','Four chapters of','pure pixel platforming.']},
  {id:'newest',name:'INFINITE',get tag(){return 'VERSION '+COLLECTION_BUILD+'  ·  RECOMMENDED'},lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
  {id:'remastered',name:'REMASTERED',tag:'VERSION 1.3',lines:['The remaster as','it first shipped.','Forms, co-op, bosses.']}];
-const COLLECTION_BUILD='2.18';// shown on the selector, so you can tell which build is installed
+const COLLECTION_BUILD='2.19';// shown on the selector, so you can tell which build is installed
 let VS={sel:1,t:0,go:null,booted:false};
 try{const v=localStorage.getItem('hollowveil-version');const i=VERSIONS.findIndex(q=>q.id==v);if(i>=0)VS.sel=i}catch(e){}
 function versionsOpen(){state='versions';VS.t=0;VS.go=null;fadeA=1;fadeTo=0;songName='';if(AC)playSong('title')}
@@ -8322,6 +8322,7 @@ MENUDESC.version='Play Classic, Remastered or Infinite (this one).';
 
 // ===== patch notes: press OPTIONS on the version selector and a scroll unrolls with the build number and what changed =====
 const PATCHNOTES=[
+ {v:'2.19',date:'DEC 2026',fixes:['Updater: if the GitHub API cannot be reached, it tries two more ways (the repository\'s own file and a mirror).','Updater: when something fails it says which step it was on and the code, and writes every attempt to /data/hollowveil-updater.log.'],added:['LEVELS: download levels from GitHub into the level builder\'s save slots (△ on the version selector, then the LEVELS tab). Four to start.']},
  {v:'2.18',date:'DEC 2026',fixes:[],added:['Memories: seven cinematic flashbacks between chapters tell what happened to the Archmage\'s family: Ilse, Aldric, Corvin and Wren, from the lighthouse years to the night the Regent sealed his father away.']},
  {v:'2.17',date:'DEC 2026',fixes:[],added:['A new end to the story. The Regent rises, seizes his father and drags him through the door; the last fight happens falling through the portal among streaming spirits.','THE WAY BACK: run every land backwards at double speed, one short stretch each, against the bad souls of the whole game (fast and fierce, one hit each), past every guardian still suffering.','The ending: in the crypt where it began, father and son die together, the raven is gone, and the world is free.']},
  {v:'2.16',date:'DEC 2026',fixes:[],added:['Veil Seers spot you in one second instead of two, but warn you at once: they glow purple inside your circle, their purple eye fills, and the controller rumbles. While you are veiled, a seer nearby comes looking for you, weaving closer.','Special attacks (○) deal 50% more damage, and every form adds its own effect: fire burns, lightning shocks and arcs, frost freezes, grave reaps, blood bleeds, void unmakes, star bursts, the king staggers, Vael marks.']},
@@ -8395,64 +8396,107 @@ SONGS.select={bpm:92,chords:[CHD(40,'m'),CHD(48,'M'),CHD(43,'M'),CHD(50,'M'),CHD
 {const S=SONGS.select;S.notes=[];S.melody.split('|').forEach((bar,bi)=>{const toks=bar.trim().split(/\s+/);toks.forEach((tok,i)=>{if(tok=='.'||tok=='-')return;let len=1;for(let j=i+1;j<toks.length&&toks[j]=='-';j++)len++;S.notes.push([bi*16+i*2,nn(tok),len*2])})});S.len=Math.max(S.chords.length,S.melody.split('|').length)*16}
 {const _st=step;step=function(k){_st(k);if(state=='versions'&&AC&&songName!='select')playSong('select')}}
 
-// ===== the updater: on the version selector, check GitHub for a newer HollowVeil Collection and install it =====
-// It reads the newest RELEASE of samuelcarpenter2013-bit/samuel-hollowveil-ps4 (a release appears when the
-// "Build PS4 package" workflow is run with a tag such as v2.12). On PS4 it downloads the package to /data/pkg and
-// hands it to the system installer, which installs it in the background (watch the notifications, then reopen the
-// game). If the system will not take it, the package stays in /data/pkg for GoldHEN's Package Installer.
-// On a Mac it opens the release page instead. It never checks by itself: △ on the selector opens the UPDATES panel on
-// the right, and it only goes to GitHub when you choose CHECK FOR UPDATES there.
-const UPD_REPO='samuelcarpenter2013-bit/samuel-hollowveil-ps4',UPD_API='https://api.github.com/repos/'+UPD_REPO+'/releases/latest',UPD_PAGE='https://github.com/'+UPD_REPO+'/releases/latest';
+// ===== UPDATES and LEVELS: a panel on the version selector (△ opens it, L1/R1 switches tabs) =====
+// UPDATES: checks GitHub for a newer HollowVeil Collection only when you ask. It tries three routes in turn
+// (the GitHub API, the raw file release/latest.json in the repository, and the jsDelivr mirror of that file),
+// so one blocked server is not the end of it. On PS4 the newest package is downloaded to /data/pkg and handed to
+// the system installer; on a Mac the release page opens. Every attempt is written to /data/hollowveil-updater.log.
+// LEVELS: downloads levels from the repository's levels/ folder (levels/index.json lists them) into one of the
+// level builder's three save slots. Then open the LEVEL EDITOR, load that slot, and play.
+const UPD_OWNER='samuelcarpenter2013-bit',UPD_REPO_N='samuel-hollowveil-ps4',UPD_REPO=UPD_OWNER+'/'+UPD_REPO_N;
+const UPD_API='https://api.github.com/repos/'+UPD_REPO+'/releases/latest',UPD_PAGE='https://github.com/'+UPD_REPO+'/releases/latest';
+const RAW=p=>['https://raw.githubusercontent.com/'+UPD_REPO+'/main/'+p,'https://cdn.jsdelivr.net/gh/'+UPD_REPO+'@main/'+p];
 const UPD_CID='IV0000-HLWV00006_00-HOLLOWVEILCOLL00',UPD_PATH='/data/pkg/HollowVeil-Collection-update.pkg';
-const UPD={st:'idle',msg:'',ver:null,url:null,size:0,page:null,t:0,open:false,quiet:true,got:0,total:0};
+const UPD={st:'idle',msg:'',ver:null,url:null,size:0,page:null,t:0,open:false,got:0,total:0,tab:0,log:[]};
+const LVL={st:'idle',msg:'',list:[],sel:0,slot:0,scroll:0};
 const verNum=v=>{const m=String(v||'').replace(/^v/i,'').split('.');return [parseInt(m[0])||0,parseInt(m[1])||0]};
 const newer=(a,b)=>{const x=verNum(a),y=verNum(b);return x[0]!=y[0]?x[0]>y[0]:x[1]>y[1]};
 const hasNative=()=>typeof N!='undefined'&&N&&typeof N.netStart=='function';
-function updRead(js){let j;try{j=JSON.parse(js)}catch(e){UPD.st='error';UPD.msg='GITHUB SENT SOMETHING ODD BACK';return}
- const tag=j.tag_name||'';UPD.page=j.html_url||UPD_PAGE;const a=(j.assets||[]).find(x=>/PS4\.pkg$/i.test(x.name||''));
- if(!tag){UPD.st='error';UPD.msg='NO RELEASES ON GITHUB YET';return}
- const fileVer=a&&(String(a.name).match(/v?(\d+\.\d+)/)||[])[1];
+const STAGE=['STARTING','STARTING THE NETWORK','PREPARING','CONNECTING','MAKING THE REQUEST','SENDING (SECURE CONNECTION)','WAITING FOR AN ANSWER','DOWNLOADING','SAVING'];
+const hex=e=>(e>>>0).toString(16).toUpperCase();
+function errText(p){const e=p.err;if(e==-404)return 'NOT FOUND (404)';if(e==-403)return 'GITHUB SAID NO (403)';if(e==-5)return 'THE FILE CAME IN INCOMPLETE';if(e==-1||e==-2)return 'COULD NOT WRITE TO THE DRIVE';if(e==-310)return 'TOO MANY REDIRECTS';if(e==-100)return 'ONLY WORKS ON PS4 AND MAC';
+ return 'FAILED WHILE '+(STAGE[p.stage]||'WORKING')+'  ·  CODE '+(e<0&&e>-1000?(-e):hex(e))}
+// one network job at a time: a list of addresses tried in turn, to memory (text) or to a file
+let NETJ=null;
+function netGet(urls,path,ok,fail,label){NETJ={urls:urls.slice(),path:path||'',ok,fail,label,errs:[]};netNext()}
+function netNext(){const J=NETJ;if(!J)return;const u=J.urls.shift();if(!u){NETJ=null;J.fail(J.errs);return}J.cur=u;
+ if(hasNative()){const r=N.netStart(u,J.path);if(r<0){J.errs.push({u,err:r,stage:0});netNext()}return}
+ J.web=1;try{fetch(u,{headers:/api\.github/.test(u)?{Accept:'application/vnd.github+json'}:{}}).then(r=>r.ok?r.text():Promise.reject(-r.status)).then(t=>{if(NETJ!==J)return;NETJ=null;J.ok(t,{})}).catch(e=>{if(NETJ!==J)return;J.errs.push({u,err:typeof e=='number'?e:-1,stage:6});netNext()})}catch(e){J.errs.push({u,err:-1,stage:0});netNext()}}
+function netTick(){const J=NETJ;if(!J||J.web||!hasNative())return;const p=N.netPoll();J.p=p;
+ if(p.state==3){J.errs.push({u:J.cur,err:p.err,stage:p.stage});netNext()}else if(p.state==2){NETJ=null;J.ok(p.text,p)}}
+const urlHost=u=>(u.match(/\/\/([^/]+)/)||[])[1]||u;
+function errSummary(errs){return errs.map(e=>urlHost(e.u).replace(/^(api|raw|cdn)\./,'$1 ').toUpperCase()+': '+errText(e)).join('  /  ')}
+// ---- UPDATES ----
+function updFound(tag,url,size,page){UPD.page=page||UPD_PAGE;const fileVer=url&&(String(url).match(/v(\d+\.\d+)-PS4/)||[])[1];
  if(!newer(tag,COLLECTION_BUILD)||(fileVer&&!newer(fileVer,COLLECTION_BUILD))){UPD.st='latest';UPD.msg=verNum(tag)+''==verNum(COLLECTION_BUILD)+''?'YOU ALREADY HAVE '+COLLECTION_BUILD+', THE NEWEST VERSION':'YOU HAVE '+COLLECTION_BUILD+'  ·  NOTHING NEWER ON GITHUB';return}
- UPD.ver=tag.replace(/^v/i,'');UPD.url=a?a.browser_download_url:null;UPD.size=a?a.size:0;UPD.st='found';UPD.open=true;sfx('fanfare');
- UPD.msg='VERSION '+UPD.ver+' IS OUT'+(a?'  ·  '+(a.size/1048576).toFixed(1)+' MB':'')}
-function updCheck(quiet){UPD.quiet=quiet;UPD.st='checking';UPD.msg='CHECKING GITHUB…';UPD.t=0;if(!quiet)UPD.open=true;
- if(hasNative()){const r=N.netStart(UPD_API,'');if(r<0){UPD.st='error';UPD.msg=r==-100?'THE UPDATER WORKS ON THE PS4 AND MAC':'COULD NOT START THE CHECK ('+r+')'}return}
- try{fetch(UPD_API,{headers:{Accept:'application/vnd.github+json'}}).then(r=>r.ok?r.text():Promise.reject(r.status)).then(updRead).catch(e=>{UPD.st='error';UPD.msg='COULD NOT REACH GITHUB'+(typeof e=='number'?' ('+e+')':'')})}catch(e){UPD.st='error';UPD.msg='COULD NOT REACH GITHUB'}}
-function updDownload(){if(UPD.ver&&!newer(UPD.ver,COLLECTION_BUILD)){UPD.st='latest';UPD.msg='YOU ALREADY HAVE '+COLLECTION_BUILD;return}if(!UPD.url){UPD.st='error';UPD.msg='THAT RELEASE HAS NO PS4 PACKAGE';return}
+ UPD.ver=String(tag).replace(/^v/i,'');UPD.url=url;UPD.size=size||0;UPD.st='found';sfx('fanfare');UPD.msg='VERSION '+UPD.ver+' IS OUT'+(size?'  ·  '+(size/1048576).toFixed(1)+' MB':'')}
+function updCheck(){UPD.st='checking';UPD.msg='CHECKING GITHUB…';UPD.t=0;
+ // route 1: the GitHub API
+ netGet([UPD_API],'',t=>{let j;try{j=JSON.parse(t)}catch(e){}const a=j&&(j.assets||[]).find(x=>/PS4\.pkg$/i.test(x.name||''));
+   if(j&&j.tag_name)updFound(j.tag_name,a&&a.browser_download_url,a&&a.size,j.html_url);else{UPD.st='error';UPD.msg='NO RELEASES ON GITHUB YET  ·  RUN THE RELEASE WORKFLOW'}},
+  errs1=>{// routes 2 and 3: release/latest.json in the repository, straight and through the mirror
+   UPD.msg='THE GITHUB API DID NOT ANSWER  ·  TRYING ANOTHER WAY…';
+   netGet(RAW('release/latest.json'),'',t=>{let j;try{j=JSON.parse(t)}catch(e){}if(j&&j.version)updFound(j.version,j.pkg,j.size,j.page);else{UPD.st='error';UPD.msg='GITHUB SENT SOMETHING ODD BACK'}},
+    errs2=>{UPD.st='error';UPD.msg='COULD NOT REACH GITHUB  ·  '+errSummary(errs1.concat(errs2))})})}
+function updDownload(){if(UPD.ver&&!newer(UPD.ver,COLLECTION_BUILD)){UPD.st='latest';UPD.msg='YOU ALREADY HAVE '+COLLECTION_BUILD;return}
+ if(!UPD.url){UPD.st='error';UPD.msg='THAT RELEASE HAS NO PS4 PACKAGE';return}
  if(!hasNative()){try{window.open(UPD.page||UPD_PAGE,'_blank')}catch(e){}UPD.st='done';UPD.msg='THE DOWNLOAD PAGE IS OPEN IN YOUR BROWSER';return}
- const r=N.netStart(UPD.url,UPD_PATH);if(r<0){UPD.st='error';UPD.msg='COULD NOT START THE DOWNLOAD ('+r+')';return}UPD.st='downloading';UPD.msg='DOWNLOADING VERSION '+UPD.ver+'…'}
-function updTick(){UPD.t++;if(!hasNative()||(UPD.st!='checking'&&UPD.st!='downloading'))return;const p=N.netPoll();UPD.got=p.got;UPD.total=p.total||UPD.size;
- if(p.state==3){const was=UPD.st,e=p.err;UPD.st='error';UPD.msg=(was=='checking'?'COULD NOT CHECK GITHUB':'THE DOWNLOAD STOPPED')+'  ·  '+(e==-404?'NOT FOUND (404)':e==-403?'GITHUB SAID NO (403), TRY AGAIN LATER':e==-5?'THE FILE CAME IN INCOMPLETE':e==-1||e==-2?'COULD NOT WRITE TO THE PS4\'S DRIVE':e==-310?'TOO MANY REDIRECTS':'CODE '+e);return}
- if(p.state!=2)return;
- if(UPD.st=='checking'){updRead(p.text);if(UPD.st!='found'&&UPD.quiet)UPD.open=false;return}
- // downloaded: hand it to the system installer
- const r=N.pkgInstall(UPD_PATH,UPD_CID,'HollowVeil Collection '+UPD.ver,p.got);
- if(r==0){UPD.st='done';UPD.msg='INSTALLING '+UPD.ver+' IN THE BACKGROUND  ·  WATCH YOUR NOTIFICATIONS, THEN REOPEN THE GAME';sfx('fanfare')}
- else{UPD.st='manual';UPD.msg='SAVED TO /data/pkg  ·  INSTALL IT WITH GOLDHEN\'S PACKAGE INSTALLER (CODE '+(r>>>0).toString(16).toUpperCase()+')'}}
+ UPD.st='downloading';UPD.msg='DOWNLOADING VERSION '+UPD.ver+'…';
+ netGet([UPD.url],UPD_PATH,(t,p)=>{const r=N.pkgInstall(UPD_PATH,UPD_CID,'HollowVeil Collection '+UPD.ver,p.got||UPD.size);
+   if(r==0){UPD.st='done';UPD.msg='INSTALLING '+UPD.ver+' IN THE BACKGROUND  ·  WATCH YOUR NOTIFICATIONS, THEN REOPEN THE GAME';sfx('fanfare')}
+   else{UPD.st='manual';UPD.msg='DOWNLOADED, BUT THE PS4 WOULD NOT INSTALL IT (CODE '+hex(r)+')  ·  IT IS SAVED IN /data/pkg: INSTALL IT WITH GOLDHEN\'S PACKAGE INSTALLER'}},
+  errs=>{UPD.st='error';UPD.msg='THE DOWNLOAD STOPPED  ·  '+errText(errs[errs.length-1])+(errs[errs.length-1].err==-404?'  ·  IS VERSION '+UPD.ver+' PUBLISHED AS A RELEASE?':'')})}
+// ---- LEVELS ----
+function lvlList(){LVL.st='loading';LVL.msg='LOOKING FOR LEVELS ON GITHUB…';
+ netGet(RAW('levels/index.json'),'',t=>{let j;try{j=JSON.parse(t)}catch(e){}const L=j&&(j.levels||j);if(!Array.isArray(L)||!L.length){LVL.st='error';LVL.msg='NO LEVELS ON GITHUB YET';return}
+   LVL.list=L;LVL.sel=0;LVL.st='list';LVL.msg=L.length+' LEVEL'+(L.length>1?'S':'')+' ON GITHUB';const s=edSlots(),e=s.findIndex(q=>!q);LVL.slot=e<0?0:e},
+  errs=>{LVL.st='error';LVL.msg='COULD NOT REACH GITHUB  ·  '+errSummary(errs)})}
+function lvlDownload(){const it=LVL.list[LVL.sel];if(!it)return;LVL.st='getting';LVL.msg='DOWNLOADING '+it.name+'…';
+ netGet(RAW('levels/'+it.file),'',t=>{let L;try{L=JSON.parse(t)}catch(e){}
+   if(!edValid(L)){LVL.st='list';LVL.msg='THAT LEVEL FILE IS BROKEN';sfx('deny');return}
+   const s=edSlots(),lv={w:L.w,h:L.h,theme:L.theme||'crypt',rows:L.rows,name:it.name};s[LVL.slot]=lv;
+   try{localStorage.setItem(ED_SLOTS,JSON.stringify(s));LVL.st='list';LVL.msg=it.name+' IS IN SLOT '+(LVL.slot+1)+'  ·  OPEN THE LEVEL EDITOR AND LOAD SLOT '+(LVL.slot+1);sfx('fanfare')}
+   catch(e){LVL.st='list';LVL.msg='COULD NOT SAVE THE LEVEL';sfx('deny')}},
+  errs=>{LVL.st='list';LVL.msg='DOWNLOAD FAILED  ·  '+errSummary(errs);sfx('deny')})}
 let UPK=0;
-{const _st=step;step=function(k){
- if(state=='versions'&&!fadeCb&&!(typeof PN!='undefined'&&PN.open)){updTick();
-  if(UPD.open){
+{const _st=step;step=function(k){netTick();
+ if(state=='versions'&&!fadeCb&&!(typeof PN!='undefined'&&PN.open)){UPD.t++;
+  if(UPD.open){const busy=!!NETJ;
    if(k.backP||k.veilP){UPD.open=false;sfx('menu');return}
-   if(k.okP||k.jumpP){if(UPD.st=='found'){updDownload();sfx('select')}else if(UPD.st!='checking'&&UPD.st!='downloading'){updCheck(false);sfx('menu')}return}
+   if((k.tabLP||k.tabRP)&&!busy){UPD.tab=UPD.tab?0:1;sfx('card');if(UPD.tab==1&&LVL.st=='idle')lvlList();return}
+   if(UPD.tab==0){if((k.okP||k.jumpP)&&!busy){if(UPD.st=='found'){updDownload();sfx('select')}else{updCheck();sfx('menu')}}}
+   else{const n=LVL.list.length;
+    if(k.uP&&n){LVL.sel=(LVL.sel+n-1)%n;sfx('menu')}if(k.dP&&n){LVL.sel=(LVL.sel+1)%n;sfx('menu')}
+    if(k.lP){LVL.slot=(LVL.slot+2)%3;sfx('menu')}if(k.rP){LVL.slot=(LVL.slot+1)%3;sfx('menu')}
+    if((k.okP||k.jumpP)&&!busy){if(LVL.st=='list'&&n)lvlDownload();else if(LVL.st=='error'||LVL.st=='idle')lvlList()}}
    VS.t++;return}
   if(k.veilP){UPD.open=true;sfx('card');return}}
- else if(UPD.st=='downloading')updTick();
  _st(k)}}
 {const _rn=render;render=function(){_rn();if(state!='versions')return;g.setTransform(SC,0,0,SC,0,0);
  UPK=lerp(UPK,UPD.open?1:0,.2);const found=UPD.st=='found'||UPD.st=='downloading';
- if(UPK<.98){g.globalAlpha=1-UPK;txt((padOn?'△':'E')+'  UPDATES',VW/2,VH-10,found?'#ffd27a':'#7a6a88','center',3.4);g.globalAlpha=1}
- if(UPK<.02)return;const W=124,X=VW-W*ease(UPK),Y=34,H=VH-52;
+ if(UPK<.98){g.globalAlpha=1-UPK;txt((padOn?'△':'E')+'  UPDATES & LEVELS',VW/2,VH-10,found?'#ffd27a':'#7a6a88','center',3.4);g.globalAlpha=1}
+ if(UPK<.02)return;const W=150,X=VW-W*ease(UPK),Y=26,H=VH-40;
  g.globalAlpha=UPK*.5;R(0,0,VW,VH,'#04020a');g.globalAlpha=1;R(X,Y,W,H,'rgba(14,9,20,.96)');R(X,Y,1,H,'#ffd27a');
- serif('UPDATES',X+W/2,Y+11,8,'#fff7ea');txt('INSTALLED  ·  '+COLLECTION_BUILD,X+W/2,Y+19,'#8a7a98','center',3.2);R(X+8,Y+23,W-16,.5,'rgba(232,220,196,.25)');
- const btn=UPD.st=='found'?(hasNative()?'DOWNLOAD AND INSTALL':'OPEN DOWNLOAD PAGE'):UPD.st=='checking'?'CHECKING…':UPD.st=='downloading'?'DOWNLOADING…':'CHECK FOR UPDATES',busy=UPD.st=='checking'||UPD.st=='downloading';
- R(X+8,Y+29,W-16,13,busy?'#2a1e30':UPD.st=='found'?'#5a4420':'#2e2240');R(X+8,Y+29,W-16,1,busy?'#5a4a68':'#ffd27a');txt((busy?'':padOn?'✕  ':'ENTER  ')+btn,X+W/2,Y+37.5,busy?'#a898b8':'#fff7ea','center',3.6);
- const col=UPD.st=='error'?'#ff9aa8':UPD.st=='found'||UPD.st=='done'?'#ffd27a':'#e8dcc4';
- if(UPD.msg)wrapLine(UPD.msg,30).forEach((l,i)=>txt(l,X+W/2,Y+52+i*6,col,'center',3.3));
- if(UPD.st=='downloading'){const k=UPD.total?UPD.got/UPD.total:0;R(X+10,Y+78,W-20,3,'#2a1e30');R(X+10,Y+78,(W-20)*k,3,'#ffd27a');txt((UPD.got/1048576).toFixed(1)+' / '+(UPD.total/1048576).toFixed(1)+' MB',X+W/2,Y+87,'#c8bcd8','center',3.2)}
- if(UPD.st=='checking')for(let i=0;i<3;i++){g.globalAlpha=.3+.7*((Math.floor(tick/10)+i)%3==0);R(X+W/2-6+i*5,Y+60,3,3,'#ffd27a');g.globalAlpha=1}
- if(UPD.st=='idle')wrapLine('Checks the HollowVeil releases on GitHub. Nothing is downloaded until you say so.',30).forEach((l,i)=>txt(l,X+W/2,Y+54+i*6,'#8a7a98','center',3.1));
- txt(padOn?'△ / ○  CLOSE':'E / ESC  CLOSE',X+W/2,Y+H-5,'#7a6a88','center',3.2)}}
+ // the two tabs
+ ['UPDATES','LEVELS'].forEach((t,i)=>{const on=UPD.tab==i,tx=X+6+i*(W/2-4);R(tx,Y+4,W/2-8,11,on?'#3a2a48':'#1c1422');if(on)R(tx,Y+14,W/2-8,1,'#ffd27a');txt(t,tx+(W/2-8)/2,Y+11.5,on?'#fff7ea':'#8a7a98','center',3.8)});
+ txt(padOn?'L1 R1  TABS   ·   △ / ○  CLOSE':'Q E  TABS   ·   ESC  CLOSE',X+W/2,Y+21,'#6a5a78','center',2.8);
+ const wrapAt=36,lines=(s,y,col)=>{wrapLine(s,wrapAt).slice(0,7).forEach((l,i)=>txt(l,X+W/2,y+i*5.6,col,'center',3.2))};
+ if(UPD.tab==0){txt('INSTALLED  ·  '+COLLECTION_BUILD,X+W/2,Y+30,'#8a7a98','center',3.2);
+  const busy=UPD.st=='checking'||UPD.st=='downloading',btn=UPD.st=='found'?(hasNative()?'DOWNLOAD AND INSTALL':'OPEN DOWNLOAD PAGE'):UPD.st=='checking'?'CHECKING…':UPD.st=='downloading'?'DOWNLOADING…':'CHECK FOR UPDATES';
+  R(X+8,Y+35,W-16,13,busy?'#2a1e30':UPD.st=='found'?'#5a4420':'#2e2240');R(X+8,Y+35,W-16,1,busy?'#5a4a68':'#ffd27a');txt((busy?'':padOn?'✕  ':'ENTER  ')+btn,X+W/2,Y+43.5,busy?'#a898b8':'#fff7ea','center',3.6);
+  const col=UPD.st=='error'?'#ff9aa8':UPD.st=='found'||UPD.st=='done'?'#ffd27a':'#e8dcc4';
+  if(UPD.st=='idle')lines('Checks the HollowVeil releases on GitHub. Nothing is downloaded until you say so.',Y+58,'#8a7a98');else lines(UPD.msg,Y+58,col);
+  if(UPD.st=='downloading'&&NETJ&&NETJ.p){const p=NETJ.p,k=p.total?p.got/p.total:0;R(X+10,Y+H-30,W-20,3,'#2a1e30');R(X+10,Y+H-30,(W-20)*k,3,'#ffd27a');txt((p.got/1048576).toFixed(1)+' / '+((p.total||UPD.size)/1048576).toFixed(1)+' MB',X+W/2,Y+H-22,'#c8bcd8','center',3.2)}}
+ else{const busy=LVL.st=='loading'||LVL.st=='getting';
+  if(LVL.st=='list'||LVL.st=='getting'){const rows=6;const first=Math.max(0,Math.min(LVL.sel-2,LVL.list.length-rows));
+   for(let r=0;r<Math.min(rows,LVL.list.length);r++){const i=first+r,it=LVL.list[i],on=i==LVL.sel,y=Y+28+r*9;if(on){R(X+4,y-5.5,W-8,8.5,'rgba(255,210,122,.14)');R(X+4,y-5.5,1,8.5,'#ffd27a')}
+    txt(it.name,X+8,y,on?'#fff7ea':'#c8bcd8','left',3.4);txt((it.theme||'').toUpperCase(),X+W-6,y,'#6a5a78','right',2.6)}
+   const it=LVL.list[LVL.sel];if(it){R(X+6,Y+84,W-12,.5,'rgba(232,220,196,.2)');txt('BY '+(it.by||'?'),X+W/2,Y+90,'#8a7a98','center',3);wrapLine(it.about||'',36).slice(0,2).forEach((l,i)=>txt(l,X+W/2,Y+96+i*5.4,'#d8ccbc','center',3))}
+   const s=edSlots(),sl=s[LVL.slot];txt('◀  SAVE INTO SLOT '+(LVL.slot+1)+'  ▶',X+W/2,Y+111,'#ffd27a','center',3.4);txt(sl?'(REPLACES '+(sl.name||'YOUR LEVEL')+')':'(EMPTY)',X+W/2,Y+116.5,sl?'#c06060':'#6a5a78','center',2.8);
+   R(X+8,Y+120,W-16,12,busy?'#2a1e30':'#2e2240');R(X+8,Y+120,W-16,1,busy?'#5a4a68':'#ffd27a');txt(busy?'DOWNLOADING…':(padOn?'✕  ':'ENTER  ')+'DOWNLOAD THIS LEVEL',X+W/2,Y+128,'#fff7ea','center',3.4)}
+  if(LVL.msg)lines(LVL.msg,LVL.st=='list'||LVL.st=='getting'?Y+138:Y+40,LVL.st=='error'?'#ff9aa8':'#e8dcc4');
+  if(LVL.st=='error')txt((padOn?'✕':'ENTER')+'  TRY AGAIN',X+W/2,Y+80,'#fff7ea','center',3.4)}
+ }}
 
 // ===== level editor: paint a level on a grid, then play it =====
 // From the title menu: LEVEL EDITOR. Your work is kept between sessions, and there are three save slots.

@@ -1,0 +1,32 @@
+{
+ "levels": [
+  {
+   "file": "lantern-steps.json",
+   "name": "LANTERN STEPS",
+   "by": "HOLLOWVEIL",
+   "theme": "crypt",
+   "about": "A gentle climb through the crypt. Good first download."
+  },
+  {
+   "file": "iron-gauntlet.json",
+   "name": "IRON GAUNTLET",
+   "by": "HOLLOWVEIL",
+   "theme": "foundry",
+   "about": "Furnace floors, sliding platforms and a lot of hammers."
+  },
+  {
+   "file": "wheel-of-the-drowned.json",
+   "name": "WHEEL OF THE DROWNED",
+   "by": "HOLLOWVEIL",
+   "theme": "bell",
+   "about": "Turning wheels over the drowned town. Time your jumps."
+  },
+  {
+   "file": "the-high-spire.json",
+   "name": "THE HIGH SPIRE",
+   "by": "HOLLOWVEIL",
+   "theme": "spire",
+   "about": "The hardest of the four. Bring hearts."
+  }
+ ]
+}

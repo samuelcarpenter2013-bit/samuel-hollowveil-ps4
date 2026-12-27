@@ -30,6 +30,8 @@ void plat_rumble(int pad, float strong, float weak, int ms);
 /* updater (PS4): background HTTPS download to memory (path empty) or a file, then install the package */
 int  plat_net_start(const char* url, const char* path);
 void plat_net_poll(int* state, long long* got, long long* total, int* err, const char** text);
+int  plat_net_stage(void);
+const char* plat_net_final(void);
 int  plat_pkg_install(const char* path, const char* content_id, const char* name, long long size);
 /* freeze diagnostics: where the game thread is, and a counter that moves every finished frame */
 extern volatile const char* hvr_stage;

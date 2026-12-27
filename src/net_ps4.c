@@ -22,9 +22,14 @@ static volatile long long dl_got = 0, dl_total = 0;
 static volatile int dl_err = 0;
 static char dl_url[2048], dl_path[512];
 static char* dl_mem = NULL; static size_t dl_mem_len = 0;
+static volatile int dl_stage = 0; /* 1 init 2 template 3 connect 4 request 5 send 6 status 7 read 8 file */
+static char dl_final[2048];
+/* every attempt is written to /data/hollowveil-updater.log, so a failure can be read back later */
+static void ulog(const char* fmt, long long a, long long b) { FILE* l = fopen("/data/hollowveil-updater.log", "a"); if (!l) return; fprintf(l, fmt, a, b); fputc('\n', l); fclose(l); }
 
 static int net_init(void) {
     if (net_ready) return 0;
+
     sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_NET);
     sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_SSL);
     sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_HTTP);
@@ -39,12 +44,12 @@ static int net_init(void) {
    files from a different server, and the library's own redirect kept asking the first one, which answers 404) */
 static int open_req(int tpl, char* url, int* conn_out, int* req_out) {
     for (int hop = 0; hop < 6; hop++) {
-        int conn = sceHttpCreateConnectionWithURL(tpl, url, 1); if (conn < 0) return conn;
-        int req = sceHttpCreateRequestWithURL(conn, 0 /* GET */, url, 0); if (req < 0) { sceHttpDeleteConnection(conn); return req; }
+        dl_stage = 3; int conn = sceHttpCreateConnectionWithURL(tpl, url, 1); if (conn < 0) return conn;
+        dl_stage = 4; int req = sceHttpCreateRequestWithURL(conn, 0 /* GET */, url, 0); if (req < 0) { sceHttpDeleteConnection(conn); return req; }
         ((int (*)(int, int))sceHttpSetAutoRedirect)(req, 0);
         if (strstr(url, "api.github.com")) sceHttpAddRequestHeader(req, "Accept", "application/vnd.github+json", 0);
-        int r = sceHttpSendRequest(req, NULL, 0); if (r < 0) { sceHttpDeleteRequest(req); sceHttpDeleteConnection(conn); return r; }
-        int status = 0; sceHttpGetStatusCode(req, &status);
+        dl_stage = 5; int r = sceHttpSendRequest(req, NULL, 0); if (r < 0) { sceHttpDeleteRequest(req); sceHttpDeleteConnection(conn); return r; }
+        dl_stage = 6; int status = 0; sceHttpGetStatusCode(req, &status);
         if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
             char* hdr = NULL; size_t hs = 0; char next[2048]; next[0] = 0;
             if (sceHttpGetAllResponseHeaders(req, &hdr, &hs) >= 0 && hdr) {
@@ -61,15 +66,15 @@ static int open_req(int tpl, char* url, int* conn_out, int* req_out) {
             snprintf(url, 2048, "%s", next); continue;
         }
         if (status < 200 || status >= 300) { sceHttpDeleteRequest(req); sceHttpDeleteConnection(conn); return -status; }
-        *conn_out = conn; *req_out = req; return 0;
+        snprintf(dl_final, sizeof dl_final, "%s", url); *conn_out = conn; *req_out = req; return 0;
     }
     return -310; /* too many redirects */
 }
 
 static void* dl_thread(void* arg) {
-    int r = net_init(); int tpl = -1, conn = -1, req = -1; FILE* f = NULL;
+    dl_stage = 1; int r = net_init(); int tpl = -1, conn = -1, req = -1; FILE* f = NULL;
     if (r < 0) { dl_err = r; goto fail; }
-    tpl = sceHttpCreateTemplate(http_ctx, "HollowVeil-Updater/1.0", 2 /* HTTP/1.1 */, 1);
+    dl_stage = 2; tpl = sceHttpCreateTemplate(http_ctx, "HollowVeil-Updater/1.0", 2 /* HTTP/1.1 */, 1);
     if (tpl < 0) { dl_err = tpl; goto fail; }
     sceHttpsDisableOption(tpl, 0x01); /* the console's certificate list is old; we only read our own repository */
     char url[2048]; snprintf(url, sizeof url, "%s", dl_url);
@@ -77,7 +82,7 @@ static void* dl_thread(void* arg) {
     int res = 0; size_t len = 0;
     if (sceHttpGetResponseContentLength(req, &res, &len) >= 0 && res == 0) dl_total = (long long)len;
     if (dl_path[0]) { if (!strncmp(dl_path, "/data/pkg/", 10)) mkdir("/data/pkg", 0777); f = fopen(dl_path, "wb"); if (!f) { dl_err = -1; goto fail; } }
-    static char buf[64 * 1024];
+    dl_stage = 7; static char buf[64 * 1024];
     for (;;) {
         int n = sceHttpReadData(req, buf, sizeof buf);
         if (n < 0) { dl_err = n; goto fail; }
@@ -89,8 +94,9 @@ static void* dl_thread(void* arg) {
     if (f) fclose(f);
     if (dl_total && dl_got < dl_total) { dl_err = -5; f = NULL; goto fail; }
     sceHttpDeleteRequest(req); sceHttpDeleteConnection(conn); sceHttpDeleteTemplate(tpl);
-    dl_state = 2; return NULL;
+    ulog("ok %lld bytes (stage %lld)", dl_got, dl_stage); dl_state = 2; return NULL;
 fail:
+    ulog("failed: code %llx at stage %lld", (long long)(unsigned)dl_err, dl_stage);
     if (f) fclose(f);
     if (req >= 0) sceHttpDeleteRequest(req); if (conn >= 0) sceHttpDeleteConnection(conn); if (tpl >= 0) sceHttpDeleteTemplate(tpl);
     dl_state = 3; return NULL;
@@ -100,9 +106,12 @@ int plat_net_start(const char* url, const char* path) {
     if (dl_state == 1) return -1;
     snprintf(dl_url, sizeof dl_url, "%s", url); snprintf(dl_path, sizeof dl_path, "%s", path ? path : "");
     free(dl_mem); dl_mem = NULL; dl_mem_len = 0; dl_got = 0; dl_total = 0; dl_err = 0; dl_state = 1;
+    dl_stage = 0; dl_final[0] = 0; { FILE* l = fopen("/data/hollowveil-updater.log", "a"); if (l) { fprintf(l, "GET %s\n", dl_url); fclose(l); } }
     pthread_t t; if (pthread_create(&t, NULL, dl_thread, NULL) != 0) { dl_state = 3; dl_err = -4; return -4; }
     pthread_detach(t); return 0;
 }
+int plat_net_stage(void) { return dl_stage; }
+const char* plat_net_final(void) { return dl_final; }
 void plat_net_poll(int* state, long long* got, long long* total, int* err, const char** text) {
     *state = dl_state; *got = dl_got; *total = dl_total; *err = dl_err; *text = (dl_state == 2 && dl_mem) ? dl_mem : "";
 }

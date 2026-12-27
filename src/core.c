@@ -130,7 +130,8 @@ static JSValue n_net_poll(JSContext* ctx, JSValueConst t, int argc, JSValueConst
     JSValue o = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, o, "state", JS_NewInt32(ctx, st)); JS_SetPropertyStr(ctx, o, "got", JS_NewFloat64(ctx, (double)got));
     JS_SetPropertyStr(ctx, o, "total", JS_NewFloat64(ctx, (double)total)); JS_SetPropertyStr(ctx, o, "err", JS_NewInt32(ctx, err));
-    JS_SetPropertyStr(ctx, o, "text", JS_NewString(ctx, text)); return o;
+    JS_SetPropertyStr(ctx, o, "text", JS_NewString(ctx, text));
+    JS_SetPropertyStr(ctx, o, "stage", JS_NewInt32(ctx, plat_net_stage())); JS_SetPropertyStr(ctx, o, "final", JS_NewString(ctx, plat_net_final())); return o;
 }
 static JSValue n_pkg_install(JSContext* ctx, JSValueConst t, int argc, JSValueConst* argv) {
     const char* p = JS_ToCString(ctx, argv[0]); const char* c = JS_ToCString(ctx, argv[1]); const char* n = JS_ToCString(ctx, argv[2]);

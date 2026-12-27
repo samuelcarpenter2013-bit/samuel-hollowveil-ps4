@@ -1,0 +1,7 @@
+{
+ "version": "2.19",
+ "tag": "v2.19",
+ "pkg": "https://github.com/samuelcarpenter2013-bit/samuel-hollowveil-ps4/releases/download/v2.19/HollowVeil-Collection-v2.19-PS4.pkg",
+ "page": "https://github.com/samuelcarpenter2013-bit/samuel-hollowveil-ps4/releases/tag/v2.19",
+ "note": "Written with each build. The in-game updater reads this when the GitHub API cannot be reached; the package itself comes from the release, so the release must be published."
+}
