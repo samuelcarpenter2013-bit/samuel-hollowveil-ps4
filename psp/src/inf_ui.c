@@ -103,7 +103,7 @@ static const char* CONTROL_LINES[] = {
     "✕  JUMP   (AGAIN IN THE AIR: DOUBLE JUMP,  HOLD: GLIDE)",
     "□  STRIKE   (UP + □ / DOWN + □ IN THE AIR: BOUNCE)",
     "△  WEAR THE VEIL      ○  POSSESS A FOE  /  LEAVE IT",
-    "CIRCLE PAD  ·  FLICK LEFT / RIGHT: DASH   ·   PUSH UP: ARCANE BOLT",
+    "R  ·  DASH  (OR FLICK THE CIRCLE PAD)   ·   CIRCLE PAD UP: ARCANE BOLT",
     "CIRCLE PAD  ·  HOLD DOWN WHILE STANDING: MEND A WOUND (33 MANA)",
     "HOLD L  ·  FORM WHEEL,  R CYCLES,  LET GO OF L TO TAKE THE FORM",
     "HOLD L + △  ·  SWAP THE WHEEL TO YOUR BAG,  R CYCLES,  ✕ USES",
@@ -262,6 +262,8 @@ static void play_input(void) {
     int dashP = 0, boltP = 0, heal = ay > .6f;
     if(fabsf(ax) > .7f && fabsf(nub_prevx) <= .7f) { dashP = 1; if(W.host < 0 && !me.atk) me.face = ax > 0 ? 1 : -1; }
     if(ay < -.7f && nub_prevy >= -.7f) boltP = 1;
+    /* R on its own dashes (while L is held, R cycles the wheel instead) */
+    if(PRESSED(B_R) && !HELD(B_L) && !wheel_open) dashP = 1;
     nub_prevx = ax; nub_prevy = ay;
     int l = HELD(B_LEFT) != 0, r = HELD(B_RIGHT) != 0, u = HELD(B_UP) != 0, d = HELD(B_DOWN) != 0;
     if(wheel_open) { inf_keys(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); return; }

@@ -22,7 +22,7 @@ Both files must stay together in that folder. Your save (`HOLLOWVEIL.SAV`) is wr
 | □ | Strike (Up + □ strikes upward; Down + □ in the air bounces) |
 | △ | Wear the Veil |
 | ○ | Possess a foe / leave it |
-| Circle pad left / right (flick) | Dash |
+| R | Dash (in Original, hold R to sprint). Flicking the circle pad left / right also dashes |
 | Circle pad up | Arcane bolt |
 | Circle pad down (hold, standing) | Mend a wound (33 mana) |
 | Hold L | Form wheel; **R** cycles; let go of L to take the form |

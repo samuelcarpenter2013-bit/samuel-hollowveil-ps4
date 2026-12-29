@@ -269,7 +269,8 @@ void cl_tick(void) {
     music(); t++;
     CK k; memset(&k, 0, sizeof k);
     k.l = HELD(B_LEFT) != 0; k.r = HELD(B_RIGHT) != 0; k.u = HELD(B_UP) != 0; k.d = HELD(B_DOWN) != 0; k.jump = HELD(B_X) != 0; k.jumpP = PRESSED(B_X);
-    k.dash = fabsf(IN.ax) > .7f; k.dashP = k.dash && fabsf(pax) <= .7f; if(k.dashP && host < 0) me.face = IN.ax > 0 ? 1 : -1; if(k.dash) { if(IN.ax > 0) k.r = 1; else k.l = 1; }
+    int nub = fabsf(IN.ax) > .7f; k.dashP = nub && fabsf(pax) <= .7f; if(k.dashP && host < 0) me.face = IN.ax > 0 ? 1 : -1; if(nub) { if(IN.ax > 0) k.r = 1; else k.l = 1; }
+    k.dash = nub || HELD(B_R); if(PRESSED(B_R)) k.dashP = 1;   /* R dashes, hold it to sprint */
     k.boltP = IN.ay < -.7f && pay >= -.7f; pax = IN.ax; pay = IN.ay;
     k.atkP = PRESSED(B_SQ); k.veilP = PRESSED(B_TRI); k.possP = PRESSED(B_O);
     if(state == CS_PLAY) { if(PRESSED(B_START)) { state = CS_PAUSE; menuSel = 0; } else if(PRESSED(B_SELECT)) { state = CS_MODS; menuSel = 0; } else update(&k); return; }
@@ -291,7 +292,7 @@ void cl_draw(void) {
     ox = 0; oy = 0;
     if(state == CS_TITLE) { title_bg(); build_menu(); list(MENU, nmenu, 100, 104); text_sh(F_PIX9, "UP / DOWN  ·  ✕", 104 * K, 184 * K, 9, 0xFFA9939A, 0); return; }
     if(state == CS_HELP) { title_bg(); Rs(14, 70, 292, 118, 0xEE000000);
-        static const char* H[] = { "D-PAD MOVE     ✕ JUMP (AGAIN: DOUBLE, HOLD: GLIDE)", "CIRCLE PAD LEFT / RIGHT: DASH (HOLD TO SPRINT)", "WALLS: SLIDE + KICK OFF     □ STRIKE     DOWN+□ IN AIR: BOUNCE", "CIRCLE PAD UP: ARCANE BOLT", "△ VEIL (30 SEC, 3 SEC COOLDOWN)     ○ POSSESS / LEAVE", "START PAUSE     SELECT MODS" };
+        static const char* H[] = { "D-PAD MOVE     ✕ JUMP (AGAIN: DOUBLE, HOLD: GLIDE)", "R: DASH (HOLD TO SPRINT)  ·  OR FLICK THE CIRCLE PAD", "WALLS: SLIDE + KICK OFF     □ STRIKE     DOWN+□ IN AIR: BOUNCE", "CIRCLE PAD UP: ARCANE BOLT", "△ VEIL (30 SEC, 3 SEC COOLDOWN)     ○ POSSESS / LEAVE", "START PAUSE     SELECT MODS" };
         for(int i = 0; i < 6; i++) text_sh(F_PIX9, H[i], 160 * K, (86 + i * 15) * K, 9, 0xFFFFFFFF, 0); text_sh(F_PIX9, "✕ TO GO BACK", 160 * K, 182 * K, 9, 0xFFFFD24A, 0); return; }
     if(state == CS_END) { title_bg(); text_sh(F_SER22, "THE END", 104 * K, 112 * K, 26, 0xFFFFD9A0, 0); text_sh(F_SER14, "Thank you for playing", 104 * K, 130 * K, 14, 0xFFF3EAD8, 0); return; }
     if(state == CS_STORY) { gfx_rect(0, 0, SW, SH, 0xFF0C0914, 0); for(int i = 0; i < 40; i++) Rs(fmodf(i * 71, 320), fmodf(fmodf(192 - (t * (.2f + i % 3 * .1f) + i * 29), 192) + 192, 192), 1, 1, 0xFF3A3A82);
