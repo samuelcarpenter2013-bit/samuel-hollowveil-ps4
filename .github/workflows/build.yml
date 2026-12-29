@@ -111,9 +111,10 @@ jobs:
       - name: Make the CIA (installs to the HOME Menu)
         run: |
           cd psp
-          ../ctrtools/bannertool makebanner -i 3ds/banner.png -a 3ds/banner.wav -o banner.bnr
-          ../ctrtools/bannertool makesmdh -s "HollowVeil Portable" -l "HollowVeil Portable: Original + Infinite" -p "Samuel" -i 3ds/icon.png -o icon.icn
-          ../ctrtools/makerom -f cia -o HollowVeil.cia -target t -exefslogo -elf HollowVeil.elf -rsf 3ds/hollowveil.rsf -icon icon.icn -banner banner.bnr -DAPP_ROMFS=romfs3ds -major 0 -minor 1 -micro 0
+          run() { "$@" > step.log 2>&1; r=$?; cat step.log; if [ $r -ne 0 ]; then tail -n 6 step.log | while IFS= read -r l; do echo "::error::$1: $l"; done; exit $r; fi; }
+          run ../ctrtools/bannertool makebanner -i 3ds/banner.png -a 3ds/banner.wav -o banner.bnr
+          run ../ctrtools/bannertool makesmdh -s "HollowVeil Portable" -l "HollowVeil Portable: Original + Infinite" -p "Samuel" -i 3ds/icon.png -o icon.icn
+          run ../ctrtools/makerom -f cia -o HollowVeil.cia -target t -exefslogo -elf HollowVeil.elf -rsf 3ds/hollowveil.rsf -icon icon.icn -banner banner.bnr -DAPP_ROMFS=romfs3ds -major 0 -minor 1 -micro 0
           ls -la HollowVeil.cia HollowVeil.3dsx
           mkdir -p ../out3ds && cp HollowVeil.cia HollowVeil.3dsx ../out3ds/ && cp README-3DS.md ../out3ds/README-3DS.txt
       - uses: actions/upload-artifact@v4
