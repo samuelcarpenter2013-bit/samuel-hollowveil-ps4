@@ -199,7 +199,7 @@ for k, E in J['ek'].items():
         1 if E.get('fly') else 0, 1 if E.get('armor') else 0, E.get('base', k), E.get('scale', 1), E.get('tint', '-'), esc(E['name']).replace(' ', '_')))
 L.append('ORDER ' + ' '.join(str(i) for i in J['order']))
 for c in J['chapters']:
-    L.append('CH %d %s %s %d %d %d' % (c['idx'], c['theme'], c['music'], c['w'], c['h'], (1 if c['bonus'] else 0)))
+    L.append('CH %d %s %s %d %d %d %d' % (c['idx'], c['theme'], c['music'], c['w'], c['h'], (1 if c['bonus'] else 0), (1 if c['act'] else 0)))
     L.append('NUM ' + esc(c['num']))
     L.append('TITLE ' + esc(c['title']))
     L.append('SUB ' + esc(c['sub'] or ''))

@@ -102,7 +102,7 @@ static const char* CONTROL_LINES[] = {
     "D-PAD  ·  MOVE   (DOWN + ✕ DROPS THROUGH A BEAM,  UP READS STONES / OPENS CHESTS)",
     "✕  JUMP   (AGAIN IN THE AIR: DOUBLE JUMP,  HOLD: GLIDE)",
     "□  STRIKE   (UP + □ / DOWN + □ IN THE AIR: BOUNCE)",
-    "△  WEAR THE VEIL      ○  POSSESS A FOE  /  LEAVE IT",
+    "△  WEAR THE VEIL    ○  SPECIAL (3 CHARGES)  ·  WHILE VEILED: POSSESS / LEAVE",
     "R  ·  DASH  (OR FLICK THE CIRCLE PAD)   ·   CIRCLE PAD UP: ARCANE BOLT",
     "CIRCLE PAD  ·  HOLD DOWN WHILE STANDING: MEND A WOUND (33 MANA)",
     "HOLD L  ·  FORM WHEEL,  R CYCLES,  LET GO OF L TO TAKE THE FORM",
@@ -135,23 +135,23 @@ static void draw_settings(void) {
 }
 
 /* ---------------- mods (SELECT) ---------------- */
-static const char* MOD_NAMES[] = { "GOD MODE", "INFINITE MANA", "INFINITE ITEMS", "INFINITE VEIL", "ONE-HIT KILLS", "UNLOCK EVERY FORM", "FILL THE BAG", "UNLOCK EVERY CHAPTER", "MAX OUT THE GAME", "SKIP THIS CHAPTER" };
-#define NMODS 10
+static const char* MOD_NAMES[] = { "GOD MODE", "INFINITE MANA", "INFINITE ITEMS", "INFINITE VEIL", "ONE-HIT KILLS", "INFINITE SPECIALS", "UNLOCK EVERY FORM", "FILL THE BAG", "UNLOCK EVERY CHAPTER", "MAX OUT THE GAME", "SKIP THIS CHAPTER" };
+#define NMODS 11
 static void mods_tick(void) {
     if(PRESSED(B_UP)) sel = (sel + NMODS - 1) % NMODS; if(PRESSED(B_DOWN)) sel = (sel + 1) % NMODS;
     if(PRESSED(B_SELECT) || PRESSED(B_O) || PRESSED(B_START)) { ui = UI_PLAY; snd_muffle(0); return; }
     if(!PRESSED(B_X)) return; snd_sfx("select");
     if(sel < MOD_COUNT) { MODS[sel] = !MODS[sel]; for(int i = 0; i < MOD_COUNT; i++) SV.mods[i] = (u8)MODS[i]; }
-    else if(sel == 5) { for(int f = 0; f < 9; f++) SV.powers |= 1u << f; say("EVERY FORM IS YOURS", 90); }
-    else if(sel == 6) { for(int i = 0; i < 12; i++) SV.bag[i] = (u8)(1 + i % 4); say("THE BAG IS FULL", 90); }
-    else if(sel == 7) { SV.reached = NORDER - 1; SV.bonus_done = 0xFFFFFF; say("EVERY CHAPTER IS OPEN", 90); }
-    else if(sel == 8) { for(int f = 0; f < 9; f++) SV.powers |= 1u << f; SV.masks = 10; me.maxHp = 15; me.hp = 15; me.mana = 99; for(int i = 0; i < 12; i++) SV.bag[i] = (u8)(1 + i % 4); SV.reached = NORDER - 1; say("MAXED OUT", 90); }
-    else if(sel == 9 && W.mode != 2) { ui = UI_PLAY; snd_muffle(0); if(W.mode == 0 && W.cd->ar[0].final) inf_ending(); else next_chapter(); }
+    else if(sel == 6) { for(int f = 0; f < 9; f++) SV.powers |= 1u << f; say("EVERY FORM IS YOURS", 90); }
+    else if(sel == 7) { for(int i = 0; i < 12; i++) SV.bag[i] = (u8)(1 + i % 4); say("THE BAG IS FULL", 90); }
+    else if(sel == 8) { SV.reached = NORDER - 1; SV.bonus_done = 0xFFFFFF; say("EVERY CHAPTER IS OPEN", 90); }
+    else if(sel == 9) { for(int f = 0; f < 9; f++) SV.powers |= 1u << f; SV.masks = 10; me.maxHp = 15; me.hp = 15; me.mana = 99; for(int i = 0; i < 12; i++) SV.bag[i] = (u8)(1 + i % 4); SV.reached = NORDER - 1; say("MAXED OUT", 90); }
+    else if(sel == 10 && W.mode != 2) { ui = UI_PLAY; snd_muffle(0); if(W.mode == 0 && W.cd->ar[0].final) inf_ending(); else next_chapter(); }
     save_write();
 }
 static void draw_mods(void) {
     gfx_rect(0, 0, SW, SH, 0xD8060410, 0); text_sh(F_SER22, "Mod Menu", SW / 2, 34, 22, 0xFFFF7A9A, 0);
-    for(int i = 0; i < NMODS; i++) { u32 c = i == sel ? 0xFFFFFFFF : 0xFFC9B9B0; float y = 62 + i * 19; text_sh(F_PIX9, MOD_NAMES[i], 120, y, 9, c, -1);
+    for(int i = 0; i < NMODS; i++) { u32 c = i == sel ? 0xFFFFFFFF : 0xFFC9B9B0; float y = 58 + i * 18; text_sh(F_PIX9, MOD_NAMES[i], 120, y, 9, c, -1);
         if(i < MOD_COUNT) text_sh(F_PIX9, MODS[i] ? "ON" : "OFF", 360, y, 9, MODS[i] ? 0xFF8AFFC8 : 0xFF7A7088, 1); else text_sh(F_PIX9, "✕", 360, y, 9, C_DIM, 1);
         if(i == sel) gfx_rect(106, y - 4, 4, 2, 0xFFFF4560, 0); }
     text_sh(F_PIX9, "✕ TOGGLE / DO     SELECT CLOSE", SW / 2, SH - 14, 9, C_DIM, 0);
@@ -214,6 +214,10 @@ void hud_draw(void) {
     const char* vs; char vb[32];
     if(host) vs = W.exposed ? "EXPOSED" : "DISGUISED"; else if(W.veil) { snprintf(vb, 32, "VEILED %d", (W.veil + 59) / 60); vs = vb; } else if(W.cool) { snprintf(vb, 32, "VEIL IN %d", (W.cool + 59) / 60); vs = vb; } else vs = "VEIL READY  △";
     text_sh(F_PIX9, vs, 12, 41, 9, host && W.exposed ? 0xFFFF6060 : 0xFF9FE8E8, -1);
+    /* special charges, under the veil line */
+    if(!host) for(int i = 0; i < 3; i++) { float x = 16 + i * 13, y = 50; int full = MODS[MOD_SPECIAL] || i < me.spc; u32 c = FORMS[SV.form].col;
+        if(full) glow(x, y, 8, c, .35f); gfx_rect(x - 4, y - 4, 8, 8, full ? c : 0xFF2A2438, 0); gfx_rect(x - 2, y - 2, 4, 4, full ? 0xFFFFFFFF : 0xFF14101C, 0);
+        if(!full && i == me.spc && !MODS[MOD_SPECIAL]) gfx_rect(x - 4, y + 5, 8 * me.spT / 180.f, 1, c, 0); }
     /* form */
     gfx_rect(SW - 38, 6, 30, 30, 0x99100C18, 0); sigil(form_id(SV.form), SW - 23, 21, 1, 0xFFFFFFFF);
     text_sh(F_PIX9, "L", SW - 42, 34, 9, C_DIM, 1);

@@ -75,7 +75,7 @@ void draw_bottom(void) {
         extern Hero me; char b[64]; snprintf(b, 64, "FORMS %d / 9    MASKS %d    BAG %d / 12", __builtin_popcount(SV.powers), SV.masks, 0); int n = 0; for(int i = 0; i < 12; i++) n += SV.bag[i] != 0;
         snprintf(b, 64, "FORMS %d / 9    MASKS %d    BAG %d / 12", __builtin_popcount(SV.powers), SV.masks, n); text_sh(F_PIX9, b, 160, 50, 9, 0xFFFFD27A, 0);
     }
-    static const char* L[] = { "B  JUMP  ·  HOLD TO GLIDE", "Y  STRIKE", "X  WEAR THE VEIL", "A  POSSESS  /  LEAVE", "R / ZR  DASH", "CIRCLE PAD UP / C-STICK UP  BOLT", "ZL / HOLD CIRCLE PAD DOWN  MEND",
+    static const char* L[] = { "B  JUMP  ·  HOLD TO GLIDE", "Y  STRIKE", "X  WEAR THE VEIL", "A  SPECIAL  ·  VEILED: POSSESS / LEAVE", "R / ZR  DASH", "CIRCLE PAD UP / C-STICK UP  BOLT", "ZL / HOLD CIRCLE PAD DOWN  MEND",
         "HOLD L  FORM WHEEL  ·  R CYCLES", "HOLD L + X  BAG  ·  R CYCLES  ·  B USES", "START  PAUSE      SELECT  MODS" };
     for(int i = 0; i < 10; i++) text_sh(F_PIX9, L[i], 16, 74 + i * 16, 9, i % 2 ? 0xFFE8DCC8 : 0xFFF3EAD8, -1);
     gfx_screen(0);

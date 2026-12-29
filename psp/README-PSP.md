@@ -21,7 +21,7 @@ Both files must stay together in that folder. Your save (`HOLLOWVEIL.SAV`) is wr
 | ✕ | Jump (again in the air: double jump; hold: glide) |
 | □ | Strike (Up + □ strikes upward; Down + □ in the air bounces) |
 | △ | Wear the Veil |
-| ○ | Possess a foe / leave it |
+| ○ | Your form's special (3 charges, one returns every 3 seconds). While veiled: possess a foe / leave it |
 | R | Dash (in Original, hold R to sprint). Flicking the circle pad left / right also dashes |
 | Circle pad up | Arcane bolt |
 | Circle pad down (hold, standing) | Mend a wound (33 mana) |

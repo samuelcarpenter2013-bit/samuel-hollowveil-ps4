@@ -23,7 +23,7 @@ typedef struct {
     Talk intro, outro, p2;
 } ArenaDef;
 typedef struct {
-    int idx, theme, w, h, bonus; char music[16]; char num[16], title[48], sub[96];
+    int idx, theme, w, h, bonus, act; char music[16]; char num[16], title[48], sub[96];
     char* rows;
     int na; ArenaDef ar[3];
     int nh; struct { int x, y; char t[96]; } hint[6];
@@ -56,6 +56,7 @@ typedef struct {
     int atkK;   /* 1..3 horizontal combo, 4 up, 5 down */
     int inv, hp, maxHp, heal, cast, hurtT, land, walk, drop, lookT, lookDir, glide, ride;
     float mana, safex, safey;
+    int spc, spcd, spT;   /* special charges (3), cooldown, refill timer */
 } Hero;
 enum { SH_BOLT, SH_ARROW, SH_WAVE, SH_FIRE, SH_LANCE, SH_ICE, SH_SOUL, SH_CRESCENT, SH_SCYTHE, SH_SPARK, SH_ORB, SH_SHARDFALL, SH_PILLAR, SH_ROCK, SH_GLOB, SH_LOCK, SH_STAR, SH_BOMB };
 typedef struct { int used, k; float x, y, vx, vy, r, g; int dmg, me, life, parry, ground, tele, home, seek, ret; u32 c; int hit[6], nhit; int from; } Shot;
@@ -74,6 +75,12 @@ typedef struct { int x, y, type, t; } PGate;
 typedef struct { float x, y; int on; } Crystal;
 typedef struct { int k; float ax, ay, a, sp, x, y, px, py; } Mover;
 
+/* ○ specials, one per form */
+enum { SP_NOVA, SP_FIREBALL, SP_SKY, SP_REAPER, SP_GLACIER, SP_MOON, SP_HOLE, SP_METEORS, SP_DECREE };
+typedef struct { float x, y, vx, vy, ty; int done; } SpBit;
+typedef struct { int used, k, t, face, life, warn, n, healed; float x, y, vx, r; u32 col; int hit[16], nhit; SpBit b[8]; int nb; } Spec;
+#define MAXSPEC 8
+extern Spec SPX[MAXSPEC];
 #define MAXFOE 48
 #define MAXSHOT 96
 #define MAXPART 600
@@ -137,5 +144,5 @@ void world_draw(void);
 void hud_draw(void);
 void stone_draw(int theme, int v, float x, float y);
 extern int MODS[8];
-enum { MOD_GOD, MOD_MANA, MOD_ITEMS, MOD_VEIL, MOD_ONEHIT, MOD_COUNT };
+enum { MOD_GOD, MOD_MANA, MOD_ITEMS, MOD_VEIL, MOD_ONEHIT, MOD_SPECIAL, MOD_COUNT };
 #endif

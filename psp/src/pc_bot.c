@@ -19,6 +19,7 @@ static u32 walker(int f, float* ax, float* ay) {
     if(f % 90 == 45) *ax = 1;            /* dash flick */
     if(f % 300 == 150) *ay = -1;         /* bolt */
     if(f % 17 == 0) b |= B_X;            /* also skips text */
+    if(f % 70 == 35) b |= B_O;           /* special */
     return b;
 }
 void pc_bot_install(const char* name) {

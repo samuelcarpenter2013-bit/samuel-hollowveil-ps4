@@ -28,7 +28,7 @@ Your save and log live in `sd:/3ds/HollowVeil/`.
 | B | Jump (again in the air: double jump; hold: glide) |
 | Y | Strike |
 | X | Wear the Veil |
-| A | Possess a foe / leave it |
+| A | Your form's special (3 charges, one returns every 3 seconds). While veiled: possess a foe / leave it |
 | R or ZR | Dash (also: flick the circle pad left / right) |
 | Circle pad up or C-stick up | Arcane bolt |
 | ZL, or hold the circle pad down | Mend a wound |

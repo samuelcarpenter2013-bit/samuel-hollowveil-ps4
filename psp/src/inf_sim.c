@@ -280,6 +280,7 @@ static void veil_input(Keys* k) {
         else if(!W.cool || MODS[MOD_VEIL]) { W.veil = VEIL_T; W.cool = 0; snd_sfx("veil"); for(int i = 0; i < 24; i++) { float a = i / 24.f * 6.28f; part(me.x + cosf(a) * 14, me.y + sinf(a) * 14, -cosf(a) * .8f, -sinf(a) * .8f, 0, 20, 0xFFC9A0FF, 1, 1); } }
         else { say("THE VEIL IS RECOVERING", 60); snd_sfx("deny"); }
     }
+    if(k->possP && W.host < 0 && !W.veil && !W.deadT) { extern void cast_special(void); cast_special(); k->possP = 0; }
     if(k->possP) {
         if(W.host >= 0) release_host();
         else if(W.veil) {
@@ -733,6 +734,7 @@ void world_load(ChapDef* cd, int keep) {
     memset(&W, 0, sizeof W);
     W.mode = mode; W.arc_seg = aseg; W.arc_kills = akills; W.arc_base = abase; W.arc_t = at;
     W.shrine = shrine; W.shard = shard; W.lit = lit; W.cleared = cleared; W.met = met;
+    if(cd->act || cd->bonus) shard = 1;   /* only the main chapters hide a shard; their parts and the trials open freely */
     W.cd = cd; W.th = &THM[cd->theme]; W.MW = cd->w; W.MH = cd->h; W.host = -1; W.arena = -1;
     if(oldth && oldth != W.th) { char p[24]; snprintf(p, 24, "bg_%s", oldth->name); dat_tex_drop(p); }
     W.map = malloc(W.MW * W.MH); memcpy(W.map, cd->rows, W.MW * W.MH); W.gates = calloc(W.MW * W.MH, 1);
@@ -768,8 +770,8 @@ void world_load(ChapDef* cd, int keep) {
     float spx = sx, spy = sy; for(int i = 0; i < W.nshrine; i++) if(W.shrines[i].i == W.shrine) { spx = W.shrines[i].x; spy = W.shrines[i].y - 1.5f; }
     W.startx = sx; W.starty = sy;
     float mana = keep ? me.mana : 0;
-    memset(&me, 0, sizeof me);
-    me.x = spx; me.y = spy; me.hw = 5; me.hh = 9; me.face = 1; me.dj = me.airDash = 1; me.inv = 60; me.maxHp = 5 + SV.masks; me.hp = me.maxHp; me.mana = mana; me.safex = spx; me.safey = spy; me.ride = -1;
+    memset(&me, 0, sizeof me); memset(SPX, 0, sizeof SPX);
+    me.x = spx; me.y = spy; me.hw = 5; me.hh = 9; me.face = 1; me.dj = me.airDash = 1; me.inv = 60; me.maxHp = 5 + SV.masks; me.hp = me.maxHp; me.mana = mana; me.safex = spx; me.safey = spy; me.ride = -1; me.spc = 3;
     for(int i = 0; i < cd->na; i++) { ArenaDef* a = &cd->ar[i]; if(a->boss[0] && W.art[i].state == 2 && a->sx >= 0 && !W.shard) set_tile(a->sx, a->sy, '*'); }
     /* snap camera */
     W.look = 0; W.camx = clampf(me.x - SW / 2, 0, fmaxf(0, W.MW * T - SW)); W.camy = clampf(me.y - SH * .56f, 0, fmaxf(0, W.MH * T - SH));
@@ -827,6 +829,7 @@ void world_update(void) {
     for(int i = 0; i < MAXFOE; i++) if(W.foes[i].used) foe_update(&W.foes[i]);
     if(W.boss.on) boss_update();
     shots_update(); parts_update(); gates_tick();
+    { extern void specials_update(void); specials_update(); }
     if(W.host < 0 && !W.deadT) {
         if(hazard_at(me.x, me.y, me.hw, me.hh) || me.y > W.MH * T + 30) {
             if(W.mode == 2 && !MODS[MOD_GOD]) { burst(me.x, me.y, 0xFFFF5A7A, 26, 2.4f, 34, 0, 1, 1.5f); snd_sfx("hurt"); me.hp = 0; arc_end(); return; }
@@ -843,3 +846,72 @@ void world_update(void) {
     cam_update(k);
 }
 static void the_end(void) { extern void inf_ending(void); inf_ending(); }
+
+/* ---------------- ○ specials (when not veiled): one per form, three charges, one back every 3 seconds ---------------- */
+Spec SPX[MAXSPEC];
+static const char* SPNAME[9] = { "ARCANE NOVA", "GREAT FIREBALL", "SKYFALL", "SOUL REAPER", "GLACIER LINE", "CRIMSON MOON", "SINGULARITY", "METEOR SHOWER", "KING'S DECREE" };
+static int sp_has(Spec* s, int id) { for(int i = 0; i < s->nhit; i++) if(s->hit[i] == id) return 1; return 0; }
+/* hits everything in the box once per special; returns how many it hit; status: 1 stun, 2 burn */
+static int sp_hit(Spec* s, float x, float y, float w, float h, int dmg, int status, int stunT) {
+    int n = 0;
+    for(int i = 0; i < MAXFOE; i++) { Foe* f = &W.foes[i]; if(!f->used || i == W.host || f->spawnT > 0) continue; int id = i * 64 + (f->gen & 63);
+        if(fabsf(f->x - x) < w / 2 + f->hw && fabsf(f->y - y) < h / 2 + f->hh && !sp_has(s, id)) { if(s->nhit < 16) s->hit[s->nhit++] = id; n++;
+            hurt_foe(f, dmg, x, 1, 1); if(f->used) { if(status == 1 && f->stun < stunT) f->stun = stunT; if(status == 2) f->burn = 180; } } }
+    Boss* b = &W.boss;
+    if(b->on && !b->dead && !b->intro && !sp_has(s, 9999) && fabsf(b->x - x) < w / 2 + b->hw && fabsf(b->y - y) < h / 2 + b->hh) { if(s->nhit < 16) s->hit[s->nhit++] = 9999; n++; hurt_boss(dmg, x); }
+    return n;
+}
+static float sp_ground(float x, float y) { for(int k = 0; k < 24; k++) { int ty = (int)floorf(y / T) + k; if(solid_t((int)floorf(x / T), ty) || tile_at((int)floorf(x / T), ty) == '=') return ty * T; } return y + 40; }
+static Spec* sp_new(int k) { for(int i = 0; i < MAXSPEC; i++) if(!SPX[i].used) { Spec* s = &SPX[i]; memset(s, 0, sizeof *s); s->used = 1; s->k = k; s->face = me.face; s->col = FORMS[SV.form].col; return s; } return NULL; }
+void cast_special(void) {
+    if(me.spcd > 0) return;
+    if(me.spc < 1 && !MODS[MOD_SPECIAL]) { say("NO CHARGES LEFT  —  ONE RETURNS EVERY 3 SECONDS", 90); snd_sfx("deny"); return; }
+    if(!MODS[MOD_SPECIAL]) me.spc--; me.spcd = 40; me.cast = 14; end_veil(); say(SPNAME[SV.form], 60);
+    int id = SV.form, f = me.face; float x = me.x, y = me.y; Spec* s;
+    switch(id) {
+    case 0: if((s = sp_new(SP_NOVA))) { s->x = x; s->y = y; } snd_sfx("flare"); add_shake(6); break;
+    case 1: if((s = sp_new(SP_FIREBALL))) { s->x = x + f * 14; s->y = y - 4; s->vx = f * 3.6f; s->r = 11; s->life = 90; } snd_sfx("bolt"); me.vx -= f * 2; break;
+    case 2: { Foe* best = NULL; float bd = 220; for(int i = 0; i < MAXFOE; i++) { Foe* e = &W.foes[i]; if(!e->used || i == W.host) continue; float dx = (e->x - x) * f; if(dx > -10 && dx < bd && fabsf(e->y - y) < 90) { bd = dx; best = e; } }
+        float tx = best ? best->x : x + f * 110, ty = best ? best->y : y; if(W.boss.on && !W.boss.dead) { float dx = (W.boss.x - x) * f; if(dx > -10 && dx < 220 && (!best || dx < bd)) { tx = W.boss.x; ty = W.boss.y; } }
+        if((s = sp_new(SP_SKY))) { s->x = tx; s->y = sp_ground(tx, ty - 10); s->warn = 16; } snd_sfx("charge"); break; }
+    case 3: if((s = sp_new(SP_REAPER))) { s->x = x + f * 16; s->y = y; s->vx = f * 5.2f; s->life = 70; } snd_sfx("slash3"); add_shake(5); break;
+    case 4: if((s = sp_new(SP_GLACIER))) { s->x = x; s->y = y; } snd_sfx("parry"); break;
+    case 5: if((s = sp_new(SP_MOON))) { s->x = x; s->y = y; } snd_sfx("summon"); add_shake(6); break;
+    case 6: if((s = sp_new(SP_HOLE))) { s->x = x + f * 56; s->y = y - 6; s->life = 110; } snd_sfx("orb"); break;
+    case 7: if((s = sp_new(SP_METEORS))) { s->x = x; s->y = y; } snd_sfx("flare"); break;
+    case 8: for(int d = -1; d <= 1; d += 2) if((s = sp_new(SP_DECREE))) { s->x = x; s->y = sp_ground(x, y) - 1; s->vx = d * 4.6f; s->life = 70; s->face = d; } snd_sfx("slamBig"); add_shake(16); hit_stop(6); break;
+    }
+}
+void specials_update(void) {
+    if(me.spcd > 0) me.spcd--;
+    if(me.spc < 3) { if(++me.spT >= 180) { me.spT = 0; me.spc++; } } else me.spT = 0;
+    for(int i = 0; i < MAXSPEC; i++) { Spec* s = &SPX[i]; if(!s->used) continue; s->t++;
+        switch(s->k) {
+        case SP_NOVA: s->r = fminf(78, s->r + 5); sp_hit(s, s->x, s->y, s->r * 2, s->r * 2, 6, 0, 0); if(s->r >= 78) s->used = 0; break;
+        case SP_FIREBALL: { s->x += s->vx; s->life--; if(W.tick % 2 == 0) part(s->x - s->vx * 2, s->y + (rnd(W.tick) - .5f) * 8, -s->vx * .2f, -.3f, -.02f, 18, 0xFFFFB347, 1, 1.6f);
+            int hitF = 0; for(int k = 0; k < MAXFOE; k++) { Foe* e = &W.foes[k]; if(e->used && k != W.host && fabsf(e->x - s->x) < s->r + e->hw && fabsf(e->y - s->y) < s->r + e->hh) hitF = 1; }
+            if(W.boss.on && !W.boss.dead && fabsf(W.boss.x - s->x) < s->r + W.boss.hw && fabsf(W.boss.y - s->y) < s->r + W.boss.hh) hitF = 1;
+            if(hitF || solid_p(s->x + sgnf(s->vx) * s->r, s->y) || s->life <= 0) { sp_hit(s, s->x, s->y, 96, 96, 10, 2, 0); burst(s->x, s->y, 0xFFFF8A3A, 40, 3.2f, 40, .03f, 1, 1.5f); burst(s->x, s->y, 0xFFFFE08A, 20, 2, 30, 0, 1, 1.5f); add_shake(14); hit_stop(5); snd_sfx("slamBig"); s->used = 0; }
+            break; }
+        case SP_SKY: if(s->t == s->warn) { sp_hit(s, s->x, s->y - 60, 34, 140, 12, 1, 40); add_shake(14); hit_stop(6); snd_sfx("pillar"); burst(s->x, s->y, 0xFFE8E0FF, 30, 3, 30, 0, 1, 1.5f); } if(s->t > s->warn + 14) s->used = 0; break;
+        case SP_REAPER: s->x += s->vx; s->life--; sp_hit(s, s->x, s->y, 40, 44, 7, 0, 0); if(s->life <= 0 || solid_p(s->x + sgnf(s->vx) * 16, s->y)) { burst(s->x, s->y, s->col, 20, 2, 24, 0, 1, 1.5f); s->used = 0; } break;
+        case SP_GLACIER: if(s->t % 4 == 1 && s->n < 8) { s->n++; float x = s->x + s->face * s->n * 22, gy = sp_ground(x, s->y);
+                if(solid_p(x, s->y)) s->n = 8; else { if(s->nb < 8) { SpBit* q = &s->b[s->nb++]; q->x = x; q->y = gy; q->ty = (float)s->t; } sp_hit(s, x, gy - 16, 24, 34, 6, 1, 90); snd_sfx("crumble"); burst(x, gy - 6, 0xFFBFF4FF, 10, 1.6f, 20, .05f, 1, 1.5f); } }
+            if(s->t > 70) s->used = 0; break;
+        case SP_MOON: { s->r = fminf(70, s->r + 4.5f); int got = sp_hit(s, s->x, s->y, s->r * 2, s->r * 2, 6, 0, 0); if(got && s->healed < 2 && me.hp < me.maxHp) { me.hp++; s->healed++; burst(me.x, me.y, 0xFFFF3A5A, 12, 1.6f, 20, 0, 1, 1.5f); } if(s->r >= 70) s->used = 0; break; }
+        case SP_HOLE: s->life--;
+            for(int k = 0; k < MAXFOE; k++) { Foe* e = &W.foes[k]; if(!e->used || k == W.host) continue; float dx = s->x - e->x, dy = s->y - e->y, d = hypotf(dx, dy);
+                if(d < 110 && d > 4) { move_x(&e->x, e->y, e->hw, e->hh, dx / d * 1.3f); if(e->k->fly) move_y(e->x, &e->y, e->hw, e->hh, dy / d * 1.3f, 1); } }
+            if(s->t % 10 == 0) { s->nhit = 0; sp_hit(s, s->x, s->y, 40, 40, 1, 0, 0); }
+            if(W.tick % 2 == 0) part(s->x + (rnd(W.tick) - .5f) * 90, s->y + (rnd(W.tick + 3) - .5f) * 90, 0, 0, 0, 14, 0xFFB070FF, 1, 1);
+            if(s->life <= 0) { burst(s->x, s->y, 0xFFB070FF, 30, 2.6f, 30, 0, 1, 1.5f); snd_sfx("release"); s->used = 0; } break;
+        case SP_METEORS: if(s->t % 9 == 1 && s->n < 6 && s->nb < 8) { s->n++; float x = s->x + s->face * (40 + s->n * 20) + (rnd(s->t) - .5f) * 20; SpBit* m = &s->b[s->nb++]; m->x = x; m->y = W.camy - 10; m->ty = sp_ground(x, s->y - 30); m->vy = 7; m->done = 0; }
+            { int all = 1; for(int k = 0; k < s->nb; k++) { SpBit* m = &s->b[k]; if(m->done) continue; all = 0; m->y += m->vy; m->vy += .4f;
+                    if(m->y >= m->ty) { m->done = 1; int keep = s->nhit; s->nhit = 0; sp_hit(s, m->x, m->ty - 10, 44, 40, 5, 0, 0); s->nhit = keep; burst(m->x, m->ty, 0xFFFFE6A0, 18, 2.2f, 24, .04f, 1, 1.5f); add_shake(5); snd_sfx("slam"); } }
+              if(s->n >= 6 && all) s->used = 0; }
+            break;
+        case SP_DECREE: s->x += s->vx; s->life--; sp_hit(s, s->x, s->y - 12, 30, 30, 9, 0, 0); if(W.tick % 2 == 0) burst(s->x, s->y, 0xFFFFD27A, 4, 1.4f, 16, .06f, 1, 1.5f);
+            if(s->life <= 0 || solid_p(s->x + sgnf(s->vx) * 8, s->y - 8)) s->used = 0; break;
+        }
+    }
+}

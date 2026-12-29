@@ -49,7 +49,7 @@ void inf_data_load(void) {
             char* p = l + 6; int v, n; while(NORDER < 40 && sscanf(p, "%d%n", &v, &n) == 1) { ORDER[NORDER++] = v; p += n; }
         } else if(!strncmp(l, "CH ", 3) && NCH < 48) {
             C = &CHS[NCH++]; memset(C, 0, sizeof *C); A = NULL; char th[16];
-            sscanf(l + 3, "%d %15s %15s %d %d %d", &C->idx, th, C->music, &C->w, &C->h, &C->bonus);
+            sscanf(l + 3, "%d %15s %15s %d %d %d %d", &C->idx, th, C->music, &C->w, &C->h, &C->bonus, &C->act);
             C->theme = theme_of(th); C->rows = malloc(C->w * C->h); memset(C->rows, '.', C->w * C->h); rows = 0;
         } else if(!strncmp(l, "ARC ", 4) && NARC < 32) {
             C = &ARCS[NARC++]; memset(C, 0, sizeof *C); A = NULL; char th[16];

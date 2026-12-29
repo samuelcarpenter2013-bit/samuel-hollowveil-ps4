@@ -254,6 +254,23 @@ static void draw_weather(void) {
         gfx_rect(x, y, 1, 1, alpha(W.th->dust, i % 3 ? .5f : .8f), 0); }
 }
 
+static void draw_specials(void) {
+    for(int i = 0; i < MAXSPEC; i++) { Spec* s = &SPX[i]; if(!s->used) continue; float X = SX(s->x), Y = SY(s->y); u32 c = s->col;
+        switch(s->k) {
+        case SP_NOVA: case SP_MOON: { float R = s->r, mx = s->k == SP_NOVA ? 78 : 70, a = 1 - R / mx; u32 cc = s->k == SP_MOON ? 0xFFFF3A5A : c;
+            glow(X, Y, R + 20, cc, a * .6f); for(int k = 0; k < 40; k++) { float an = k / 40.f * 6.283f; gfx_rect(X + cosf(an) * R - 2, Y + sinf(an) * R - 2, 4, 4, alpha(cc, a), D_ADD); if(s->k == SP_NOVA) gfx_rect(X + cosf(an) * R * .8f - 1, Y + sinf(an) * R * .8f - 1, 2, 2, alpha(0xFFFFFFFF, a), 0); } break; }
+        case SP_FIREBALL: glow(X, Y, 40, 0xFFFF8A3A, .9f); gfx_rect(X - 10, Y - 10, 20, 20, 0xFFFF5A1A, 0); gfx_rect(X - 7, Y - 7, 14, 14, 0xFFFFB347, 0); gfx_rect(X - 4, Y - 4, 8, 8, 0xFFFFF3C0, 0); break;
+        case SP_SKY: if(s->t < s->warn) { gfx_rect(X - 1, 0, 2, Y, alpha(0xFFE8E0FF, .4f + .4f * sinf(s->t)), 0); glow(X, Y, 20, c, .6f); }
+            else { float a = 1 - (s->t - s->warn) / 14.f; glow(X, Y - 20, 60, c, .9f * a); float py = 0, px = X; while(py < Y) { float ny = fminf(py + 14, Y), nx = X + (rnd(ny + s->t) - .5f) * 16; for(int k = 0; k < 7; k++) { float t = k / 7.f; gfx_rect(lerpf(px, nx, t) - 2, lerpf(py, ny, t) - 2, 4, 4, alpha(0xFFFFFFFF, a), D_ADD); } px = nx; py = ny; } } break;
+        case SP_REAPER: glow(X, Y, 34, c, .7f); for(int k = -6; k <= 6; k++) { float an = k * .2f; float r = 22; gfx_rect(X + sgnf(s->vx) * cosf(an) * r - 3, Y + sinf(an) * r - 3, 6, 6, alpha(c, .85f), 0); } break;
+        case SP_GLACIER: for(int k = 0; k < s->nb; k++) { SpBit* q = &s->b[k]; float age = s->t - q->ty, h = fminf(1, age / 4) * (age < 50 ? 1 : fmaxf(0, 1 - (age - 50) / 20)); float bx = SX(q->x), by = SY(q->y);
+                gfx_rect(bx - 6, by - 22 * h, 12, 22 * h, 0xFFBFF4FF, 0); gfx_rect(bx - 2, by - 30 * h, 5, 8 * h, 0xFFBFF4FF, 0); gfx_rect(bx - 2, by - 26 * h, 2, 26 * h, 0xFFFFFFFF, 0); } break;
+        case SP_HOLE: { float r = 16 + sinf(W.tick / 5.f) * 2; glow(X, Y, 56, 0xFFB070FF, .8f); gfx_rect(X - r, Y - r * .7f, r * 2, r * 1.4f, 0xFF05000A, 0); gfx_rect(X - r * .7f, Y - r, r * 1.4f, r * 2, 0xFF05000A, 0);
+            for(int k = 0; k < 10; k++) { float an = W.tick / 6.f + k * .45f; gfx_rect(X + cosf(an) * (r + 2) - 1, Y + sinf(an) * (r + 2) - 1, 2, 2, 0xFFD8A0FF, 0); } break; }
+        case SP_METEORS: for(int k = 0; k < s->nb; k++) { SpBit* m = &s->b[k]; if(m->done) continue; float mx = SX(m->x), my = SY(m->y); glow(mx, my, 22, 0xFFFFE6A0, .9f); gfx_rect(mx - 4, my - 4, 8, 8, 0xFFFFF3C0, 0); gfx_rect(mx - 1, my - 24, 2, 22, 0x73FFE6A0, 0); } break;
+        case SP_DECREE: glow(X, Y - 10, 30, 0xFFFFD27A, .8f); for(int k = 0; k < 13; k++) { float w = (13 - k) * 1.2f; gfx_rect(X - w / 2, Y - k * 2 - 2, w, 2, 0xFFFFD27A, 0); } break;
+        } }
+}
 void world_draw(void) {
     if(!T_LIGHT) { T_LIGHT = tex_rgba(64, 64, LPX);
         static u8 vp[64 * 64 * 4]; for(int y = 0; y < 64; y++) for(int x = 0; x < 64; x++) { float dx = (x - 31.5f) / 32, dy = (y - 31.5f) / 32, d = sqrtf(dx * dx + dy * dy); u8* p = vp + (y * 64 + x) * 4; p[0] = p[1] = p[2] = 0; p[3] = (u8)(clampf((d - .55f) / .6f, 0, 1) * 170); }
@@ -269,6 +286,7 @@ void world_draw(void) {
     draw_fx();
     if(W.host < 0) draw_hero();
     draw_shots();
+    draw_specials();
     draw_parts(0); draw_parts(1);
     draw_lighting();
     draw_weather();
