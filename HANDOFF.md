@@ -74,3 +74,10 @@ Branch `wip-editor-and-story`. `main` is unchanged and still has the last PS4 fi
 - 2.19: updater.js rewritten: netGet() tries URLs in turn (API, then raw.githubusercontent / jsDelivr release/latest.json), errors name the stage (N.netPoll().stage) and code, log at /data/hollowveil-updater.log. LEVELS tab downloads levels/<file> listed in levels/index.json into builder slots (ED_SLOTS). KEEP release/latest.json UPDATED with each version bump (version, tag, pkg URL).
 - 2.20: story4.js (end of order): four main-like chapters (act:1, main4:1) appended to PARTS_AFTER of parents 0..3; renumberStory() walks nextOf from 0 to MAINN-1 and sets every num (I..X, parts ·B ·C); story3 now tags its chapters s3:1. Regent memory moved after the last part of parent 4. mylevels.js: MY LEVELS menu item (localStorage hollowveil-mylevels), DL_CH chapter (mode 'dl'), selector LEVELS tab saves there too. Tests /tmp/s4.js /tmp/s4bot.js /tmp/mylv.js.
 - 2.20 also: arcade2.js (after mylevels): arcade runs start at 3 hp / max 5 sparks, one life (respawnAtShrine and hazardHit end the run), extra foes per stretch; mylevels DL chapter builds edNew() when no level is set (sweep fix).
+
+## HollowVeil Portable (PSP), psp/
+- Native C port (not the JS engine: QuickJS would run ~3-5 FPS on a PSP). Original (Classic) + Infinite only, no network.
+- Content comes from the JS game: psp/tools/export*.js run in hvr-linux dump sprites/levels/backgrounds/fonts; rec_songs.py + sfx.js record audio; pack.py builds psp/data/HOLLOWVEIL.DAT (committed, ~26 MB).
+- PC test build: cd psp && make -f Makefile.pc && ln -sf data/HOLLOWVEIL.DAT . && ./hv-pc --bot step0|stepN|bonusN|arcade|classic --frames N --shot F:path.png
+- PSP build: CI job "PSP EBOOT" (docker ghcr.io/pspdev/pspdev) -> artifact HollowVeil-Portable-PSP (PSP/GAME/HollowVeil/EBOOT.PBP + DAT); included in releases.
+- Controls: face buttons as PS4; circle pad flick L/R dash, up bolt, hold down mend; hold L wheel + R cycle; L+△ bag, ✕ use; START pause; SELECT mods.
