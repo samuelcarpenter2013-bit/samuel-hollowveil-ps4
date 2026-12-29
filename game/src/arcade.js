@@ -88,7 +88,7 @@ function arcEnd(){if(!ARCS||ARCS.over)return;ARCS.over=true;const dist=arcDist()
   const mana=me.mana;loadChapter(ARC_CH,true);me.mana=mana;fadeIn(40);say(ARCS.lives==1?'LAST LIFE':ARCS.lives+' LIVES LEFT',100);return}_rs()}}
 {const _kf=killFoe;killFoe=function(f){_kf(f);if(CD&&CD.mode=='arcade'&&ARCS&&f!==host)ARCS.kills++}}
 {const _up=update;update=function(k){_up(k);if(ARCS&&!ARCS.over&&CD&&CD.mode=='arcade')ARCS.t++}}
-{const _dh=drawHUD;drawHUD=function(){_dh();if(!ARCS||!CD||CD.mode!='arcade')return;const dist=arcDist(),s=dist+'M   ·   SCORE '+(dist*10+ARCS.kills*50)+'   ·   LIVES '+ARCS.lives;
+{const _dh=drawHUD;drawHUD=function(){_dh();if(!ARCS||!CD||CD.mode!='arcade')return;const dist=arcDist(),s=dist+'M   ·   SCORE '+(dist*10+ARCS.kills*50)+'   ·   SPARKS '+(me?Math.max(0,me.hp):0)+' / '+(me?me.maxHp:5);
  R(VW/2-62,3,124,11,'rgba(6,3,10,.75)');R(VW/2-62,13.4,124,.6,'rgba(201,164,106,.6)');txt(s,VW/2,10.5,'#ffd27a','center',4.4)}}
 // menu: on the main menu under PLAY, and in EXTRAS
 MENUDESC.arcade='An endless, ever-changing land. Run as far as you can.';

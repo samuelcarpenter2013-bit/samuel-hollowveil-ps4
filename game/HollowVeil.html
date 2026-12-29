@@ -3668,7 +3668,7 @@ function arcEnd(){if(!ARCS||ARCS.over)return;ARCS.over=true;const dist=arcDist()
   const mana=me.mana;loadChapter(ARC_CH,true);me.mana=mana;fadeIn(40);say(ARCS.lives==1?'LAST LIFE':ARCS.lives+' LIVES LEFT',100);return}_rs()}}
 {const _kf=killFoe;killFoe=function(f){_kf(f);if(CD&&CD.mode=='arcade'&&ARCS&&f!==host)ARCS.kills++}}
 {const _up=update;update=function(k){_up(k);if(ARCS&&!ARCS.over&&CD&&CD.mode=='arcade')ARCS.t++}}
-{const _dh=drawHUD;drawHUD=function(){_dh();if(!ARCS||!CD||CD.mode!='arcade')return;const dist=arcDist(),s=dist+'M   ·   SCORE '+(dist*10+ARCS.kills*50)+'   ·   LIVES '+ARCS.lives;
+{const _dh=drawHUD;drawHUD=function(){_dh();if(!ARCS||!CD||CD.mode!='arcade')return;const dist=arcDist(),s=dist+'M   ·   SCORE '+(dist*10+ARCS.kills*50)+'   ·   SPARKS '+(me?Math.max(0,me.hp):0)+' / '+(me?me.maxHp:5);
  R(VW/2-62,3,124,11,'rgba(6,3,10,.75)');R(VW/2-62,13.4,124,.6,'rgba(201,164,106,.6)');txt(s,VW/2,10.5,'#ffd27a','center',4.4)}}
 // menu: on the main menu under PLAY, and in EXTRAS
 MENUDESC.arcade='An endless, ever-changing land. Run as far as you can.';
@@ -3893,7 +3893,7 @@ const STORY3=[
   label:'THE CHOIR\'S LAST GUARD',after:[['raven','The Regent\'s hall is above us. This is the last of the climb.'],['hero','Then let us finish it.']]}];
 const STORY3_0=CHAPTERS.length;
 STORY3.forEach(d=>{const W=150;
- const ch={num:d.num,title:d.title,sub:d.sub,theme:d.theme,music:d.music,w:W,h:ARC_H,act:1,parent:d.parent,hints:[],lore:d.lore,intro:d.intro,after:d.after,arenas:[],seed:d.seed,
+ const ch={num:d.num,s3:1,title:d.title,sub:d.sub,theme:d.theme,music:d.music,w:W,h:ARC_H,act:1,parent:d.parent,hints:[],lore:d.lore,intro:d.intro,after:d.after,arenas:[],seed:d.seed,
   build(m){const self=this;self.arenas=[];
    self.route=arcLay(m,self.seed,d.seg,W,{len:64,lay(m,x,gy,route,ground){
     ground(x,W,gy);m.set(x+2,gy-1,'r');const a0=x+6,a1=x+36;
@@ -3907,7 +3907,7 @@ STORY3.forEach(d=>{const W=150;
  for(let k=0;k<40;k++){const g=buildMap(ch);const n=g.flat().filter(c=>c=='M'||c=='V'||c=='O').length;if(n>=3&&arcSolvable(g.map(r=>r.map(c=>c=='|'?'.':c))))break;ch.seed+=101}
  CHAPTERS.push(ch)});
 // the first lore stone near the start of each
-{const _b=buildMap;buildMap=function(cd){const g=_b(cd);if(cd.act&&cd.seed&&STORY3.some(s=>s.num==cd.num)){for(let y=1;y<cd.h-1;y++)if(g[y][14]=='.'&&g[y+1][14]=='#'){g[y][14]='r';break}}return g}}
+{const _b=buildMap;buildMap=function(cd){const g=_b(cd);if(cd.act&&cd.seed&&cd.s3){for(let y=1;y<cd.h-1;y++)if(g[y][14]=='.'&&g[y+1][14]=='#'){g[y][14]='r';break}}return g}}
 // the story's order: a chapter can now have several parts after it
 const PARTS_AFTER={};
 for(let p=0;p<MAINN;p++){const L=[];if(ACT_AFTER[p]!=null)L.push(ACT_AFTER[p]);STORY3.forEach((d,k)=>{if(d.parent==p)(d.parent==0?L.unshift(STORY3_0+k):L.push(STORY3_0+k))});if(L.length)PARTS_AFTER[p]=L}
@@ -8221,7 +8221,7 @@ const VERSIONS=[
  {id:'classic',name:'CLASSIC',tag:'THE ORIGINAL',lines:['Where it all began.','Four chapters of','pure pixel platforming.']},
  {id:'newest',name:'INFINITE',get tag(){return 'VERSION '+COLLECTION_BUILD+'  ·  RECOMMENDED'},lines:['Everything, and more: Infinite Arcade,','six new lands in the Wilds, the level','builder, rumble, richer art and sound.']},
  {id:'remastered',name:'REMASTERED',tag:'VERSION 1.3',lines:['The remaster as','it first shipped.','Forms, co-op, bosses.']}];
-const COLLECTION_BUILD='2.19';// shown on the selector, so you can tell which build is installed
+const COLLECTION_BUILD='2.20';// shown on the selector, so you can tell which build is installed
 let VS={sel:1,t:0,go:null,booted:false};
 try{const v=localStorage.getItem('hollowveil-version');const i=VERSIONS.findIndex(q=>q.id==v);if(i>=0)VS.sel=i}catch(e){}
 function versionsOpen(){state='versions';VS.t=0;VS.go=null;fadeA=1;fadeTo=0;songName='';if(AC)playSong('title')}
@@ -8322,6 +8322,7 @@ MENUDESC.version='Play Classic, Remastered or Infinite (this one).';
 
 // ===== patch notes: press OPTIONS on the version selector and a scroll unrolls with the build number and what changed =====
 const PATCHNOTES=[
+ {v:'2.20',date:'DEC 2026',fixes:[],added:['The story now runs from Chapter I to Chapter X: four new chapters (The Weeping Marsh, The Silent Library, The Deep Mines and The Frozen Pass), and every chapter is numbered in story order.','MY LEVELS on the main menu: levels you download from GitHub are kept there, apart from the main game and the builder\'s slots. Play them, delete them, or get more.','Infinite Arcade is harder: 3 sparks to start (heal up to 5), more foes every stretch, and one life. Spikes, pits or your last spark end the run.']},
  {v:'2.19',date:'DEC 2026',fixes:['Updater: if the GitHub API cannot be reached, it tries two more ways (the repository\'s own file and a mirror).','Updater: when something fails it says which step it was on and the code, and writes every attempt to /data/hollowveil-updater.log.'],added:['LEVELS: download levels from GitHub into the level builder\'s save slots (△ on the version selector, then the LEVELS tab). Four to start.']},
  {v:'2.18',date:'DEC 2026',fixes:[],added:['Memories: seven cinematic flashbacks between chapters tell what happened to the Archmage\'s family: Ilse, Aldric, Corvin and Wren, from the lighthouse years to the night the Regent sealed his father away.']},
  {v:'2.17',date:'DEC 2026',fixes:[],added:['A new end to the story. The Regent rises, seizes his father and drags him through the door; the last fight happens falling through the portal among streaming spirits.','THE WAY BACK: run every land backwards at double speed, one short stretch each, against the bad souls of the whole game (fast and fierce, one hit each), past every guardian still suffering.','The ending: in the crypt where it began, father and son die together, the raven is gone, and the world is free.']},
@@ -8401,8 +8402,8 @@ SONGS.select={bpm:92,chords:[CHD(40,'m'),CHD(48,'M'),CHD(43,'M'),CHD(50,'M'),CHD
 // (the GitHub API, the raw file release/latest.json in the repository, and the jsDelivr mirror of that file),
 // so one blocked server is not the end of it. On PS4 the newest package is downloaded to /data/pkg and handed to
 // the system installer; on a Mac the release page opens. Every attempt is written to /data/hollowveil-updater.log.
-// LEVELS: downloads levels from the repository's levels/ folder (levels/index.json lists them) into one of the
-// level builder's three save slots. Then open the LEVEL EDITOR, load that slot, and play.
+// LEVELS: downloads levels from the repository's levels/ folder (levels/index.json lists them) into MY LEVELS
+// (a menu of its own on Infinite's main menu), not into the level builder's slots.
 const UPD_OWNER='samuelcarpenter2013-bit',UPD_REPO_N='samuel-hollowveil-ps4',UPD_REPO=UPD_OWNER+'/'+UPD_REPO_N;
 const UPD_API='https://api.github.com/repos/'+UPD_REPO+'/releases/latest',UPD_PAGE='https://github.com/'+UPD_REPO+'/releases/latest';
 const RAW=p=>['https://raw.githubusercontent.com/'+UPD_REPO+'/main/'+p,'https://cdn.jsdelivr.net/gh/'+UPD_REPO+'@main/'+p];
@@ -8451,13 +8452,13 @@ function lvlList(){LVL.st='loading';LVL.msg='LOOKING FOR LEVELS ON GITHUB…';
  netGet(RAW('levels/index.json'),'',t=>{let j;try{j=JSON.parse(t)}catch(e){}const L=j&&(j.levels||j);if(!Array.isArray(L)||!L.length){LVL.st='error';LVL.msg='NO LEVELS ON GITHUB YET';return}
    LVL.list=L;LVL.sel=0;LVL.st='list';LVL.msg=L.length+' LEVEL'+(L.length>1?'S':'')+' ON GITHUB';const s=edSlots(),e=s.findIndex(q=>!q);LVL.slot=e<0?0:e},
   errs=>{LVL.st='error';LVL.msg='COULD NOT REACH GITHUB  ·  '+errSummary(errs)})}
-function lvlDownload(){const it=LVL.list[LVL.sel];if(!it)return;LVL.st='getting';LVL.msg='DOWNLOADING '+it.name+'…';
+var lvlDownload=function(){const it=LVL.list[LVL.sel];if(!it)return;LVL.st='getting';LVL.msg='DOWNLOADING '+it.name+'…';
  netGet(RAW('levels/'+it.file),'',t=>{let L;try{L=JSON.parse(t)}catch(e){}
    if(!edValid(L)){LVL.st='list';LVL.msg='THAT LEVEL FILE IS BROKEN';sfx('deny');return}
    const s=edSlots(),lv={w:L.w,h:L.h,theme:L.theme||'crypt',rows:L.rows,name:it.name};s[LVL.slot]=lv;
    try{localStorage.setItem(ED_SLOTS,JSON.stringify(s));LVL.st='list';LVL.msg=it.name+' IS IN SLOT '+(LVL.slot+1)+'  ·  OPEN THE LEVEL EDITOR AND LOAD SLOT '+(LVL.slot+1);sfx('fanfare')}
    catch(e){LVL.st='list';LVL.msg='COULD NOT SAVE THE LEVEL';sfx('deny')}},
-  errs=>{LVL.st='list';LVL.msg='DOWNLOAD FAILED  ·  '+errSummary(errs);sfx('deny')})}
+  errs=>{LVL.st='list';LVL.msg='DOWNLOAD FAILED  ·  '+errSummary(errs);sfx('deny')})};
 let UPK=0;
 {const _st=step;step=function(k){netTick();
  if(state=='versions'&&!fadeCb&&!(typeof PN!='undefined'&&PN.open)){UPD.t++;
@@ -8492,7 +8493,7 @@ let UPK=0;
    for(let r=0;r<Math.min(rows,LVL.list.length);r++){const i=first+r,it=LVL.list[i],on=i==LVL.sel,y=Y+28+r*9;if(on){R(X+4,y-5.5,W-8,8.5,'rgba(255,210,122,.14)');R(X+4,y-5.5,1,8.5,'#ffd27a')}
     txt(it.name,X+8,y,on?'#fff7ea':'#c8bcd8','left',3.4);txt((it.theme||'').toUpperCase(),X+W-6,y,'#6a5a78','right',2.6)}
    const it=LVL.list[LVL.sel];if(it){R(X+6,Y+84,W-12,.5,'rgba(232,220,196,.2)');txt('BY '+(it.by||'?'),X+W/2,Y+90,'#8a7a98','center',3);wrapLine(it.about||'',36).slice(0,2).forEach((l,i)=>txt(l,X+W/2,Y+96+i*5.4,'#d8ccbc','center',3))}
-   const s=edSlots(),sl=s[LVL.slot];txt('◀  SAVE INTO SLOT '+(LVL.slot+1)+'  ▶',X+W/2,Y+111,'#ffd27a','center',3.4);txt(sl?'(REPLACES '+(sl.name||'YOUR LEVEL')+')':'(EMPTY)',X+W/2,Y+116.5,sl?'#c06060':'#6a5a78','center',2.8);
+   txt('SAVED TO MY LEVELS ON THE MAIN MENU',X+W/2,Y+113,'#8a7a98','center',3);
    R(X+8,Y+120,W-16,12,busy?'#2a1e30':'#2e2240');R(X+8,Y+120,W-16,1,busy?'#5a4a68':'#ffd27a');txt(busy?'DOWNLOADING…':(padOn?'✕  ':'ENTER  ')+'DOWNLOAD THIS LEVEL',X+W/2,Y+128,'#fff7ea','center',3.4)}
   if(LVL.msg)lines(LVL.msg,LVL.st=='list'||LVL.st=='getting'?Y+138:Y+40,LVL.st=='error'?'#ff9aa8':'#e8dcc4');
   if(LVL.st=='error')txt((padOn?'✕':'ENTER')+'  TRY AGAIN',X+W/2,Y+80,'#fff7ea','center',3.4)}
@@ -8998,6 +8999,131 @@ function playMemory(id,done){const M=MEMS[id];if(!M){done();return}MEMV.id=id;ME
 // play the memory once, when the chapter it follows is finished
 {const _nc=nextChapter;nextChapter=function(){const id=CD&&!CD.mode&&!CD.edit?MEM_AFTER[CH]:null;cxHome&&cxHome();CX.mems=CX.mems||[];
  if(id&&!CX.mems.includes(id)&&state=='play'){CX.mems.push(id);saveX();playMemory(id,()=>{state='play';_nc()});return}_nc()}}
+
+// ===== four more chapters, so the story runs from Chapter I to Chapter X =====
+// They sit between the old ones as full chapters (each a long land with its own arena and two waves of guards),
+// and every chapter's number is worked out from the story's order, so the last battle is now Chapter X.
+//   II  THE WEEPING MARSH  (after the crypt)        IV  THE SILENT LIBRARY  (after the Raven Stair)
+//   VI  THE DEEP MINES     (after the Bellworks)    VIII THE FROZEN PASS    (after the Foundry)
+const STORY4=[
+ {title:'THE WEEPING MARSH',sub:'Where the drowned march still walks',theme:'marsh',music:'marsh',parent:0,seed:8111,seg:2,
+  intro:[['N','Past the crypt the ground gives way to marsh. Lanterns float on black water, and something sings under it.'],['raven','Ilse used to say the marsh remembers every drowned name.'],['hero','...You knew her?'],['raven','Keep walking, Vael.']],
+  lore:['A FISHERMAN\'S CHARM, KNOTTED FROM RED THREAD. THE SAME RED AS A SHAWL.','THE REEDS BEND TOWARDS THE SPIRE, EVEN WHEN THERE IS NO WIND.'],
+  label:'THE MARSH RISES',after:[['hero','The singing stopped when we crossed.'],['raven','It always stops for you. It never stopped for him.']]},
+ {title:'THE SILENT LIBRARY',sub:'Every book the Regent burned, still burning',theme:'library',music:'library',parent:1,seed:8227,seg:4,
+  intro:[['N','A library carved into the cliff. Its pages turn by themselves, and every one is scorched at the edges.'],['hero','My books. He kept them.'],['raven','He read every one of them. Looking for a word that would undo yours.']],
+  lore:['A MARGIN NOTE IN A BOY\'S HAND: "THERE MUST BE A WAY. FATHER IS WRONG."','A CHAPTER ON THE VEIL, TORN OUT. ONLY THE TITLE REMAINS: ON KEEPING THE DEAD.'],
+  label:'THE KEEPERS OF THE STACKS',after:[['hero','He underlined every page where I wrote the word no.'],['raven','He was eleven when he started. Did you know that?']]},
+ {title:'THE DEEP MINES',sub:'Where the key was dug for',theme:'mines',music:'mines',parent:2,seed:8341,seg:6,
+  intro:[['N','Under the drowned town, the old mines go down and down. Someone cut new tunnels here, long ago, alone.'],['raven','He dug for veilstone with his bare hands the winter Wren took ill.'],['hero','I thought he was sleeping in his room.']],
+  lore:['A SMALL PICK, WORN DOWN TO THE HANDLE. A NAME SCRATCHED ON IT: C.','CHALK MARKS ON THE WALL COUNTING DAYS. THEY STOP AT ONE HUNDRED AND TWELVE.'],
+  label:'THE MINE GUARD WAKES',after:[['hero','One hundred and twelve days.'],['raven','Then the fever won. And he stopped counting.']]},
+ {title:'THE FROZEN PASS',sub:'The road to the spire, under three hundred winters',theme:'frost',music:'frost',parent:3,seed:8459,seg:8,
+  intro:[['N','The last road to the spire climbs a pass frozen for three hundred years. Things are trapped in the ice, still moving.'],['hero','The soldiers I sent after him.'],['raven','You sent soldiers?'],['hero','When I still thought he could be stopped by force.']],
+  lore:['A GUARDSMAN\'S HELMET IN THE ICE. ALDRIC\'S CREST ON IT, BUT NOT ALDRIC\'S.','THE WIND HERE SAYS ONE WORD, OVER AND OVER. IT SOUNDS LIKE PLEASE.'],
+  label:'THE FROZEN WATCH',after:[['raven','The spire is above us now. This is the last of the road.'],['hero','Then let us end it. Together, this time.']]}];
+const STORY4_0=CHAPTERS.length;
+STORY4.forEach(d=>{const W=190;
+ const ch={num:'',main4:1,title:d.title,sub:d.sub,theme:d.theme,music:d.music,w:W,h:ARC_H,act:1,parent:d.parent,hints:[],lore:d.lore,intro:d.intro,after:d.after,arenas:[],seed:d.seed,
+  build(m){const self=this;self.arenas=[];
+   self.route=arcLay(m,self.seed,d.seg,W,{len:64,lay(m,x,gy,route,ground){
+    ground(x,W,gy);m.set(x+2,gy-1,'r');const a0=x+6,a1=x+38;
+    for(let y=gy-4;y<gy;y++){m.set(a0,y,'|');m.set(a1,y,'|')}m.fill(a0+6,gy-3,4,1,'=');m.fill(a1-10,gy-3,4,1,'=');m.set(a0+16,gy-6,'M');
+    m.set(a0-2,gy-5,'t');m.set(a1+2,gy-5,'t');m.set(a1+4,gy-1,'H');m.set(a1+8,gy-1,'>');m.fill(a1+11,0,W-a1-11,ARC_H,'#');
+    const P=['a','d','b','w','e','k',...(d.seg>=4?['z','y','c']:[]),...(d.seg>=6?['n','q']:[])],R=arcRng(d.seed+9),pk=()=>P[Math.floor(R()*P.length)];
+    const Wv=n=>Array.from({length:n},(_,i)=>{const k=pk(),fx=a0+4+Math.floor((i+.5)*(a1-a0-8)/n);return [k,fx,k=='w'||k=='y'?gy-5:gy-1]});
+    self.arenas=[{x0:a0,x1:a1,top:gy-14,bot:gy,gates:[[a0,gy-4,4],[a1,gy-4,4]],label:d.label,waves:[Wv(3+Math.floor(d.seg/3)),Wv(4+Math.floor(d.seg/3)),[...Wv(3+Math.floor(d.seg/3)),['q',a0+16,gy-1],[d.seg>=6?'q':'c',a0+10,gy-1]]]}];
+    route.push([a0+16,gy-1],[a1+8.5,gy-1])}})}};
+ for(let k=0;k<60;k++){const g=buildMap(ch);if(arcSolvable(g.map(r=>r.map(c=>c=='|'?'.':c))))break;ch.seed+=101}
+ CHAPTERS.push(ch);const i=CHAPTERS.length-1;(PARTS_AFTER[d.parent]=PARTS_AFTER[d.parent]||[]).push(i)});
+TOTAL_CHESTS=0;for(const c of CHAPTERS){if(c.edit||c.mode)continue;const mm=buildMap(c);for(const r of mm)for(const ch of r)if(ch=='H')TOTAL_CHESTS++}
+// number every chapter by the story's order: whole chapters I..X, their side parts as ·B, ·C
+const ROMAN=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+function renumberStory(){let i=0,main=0,letter=0,guard=0;
+ while(i!=null&&i<CHAPTERS.length&&guard++<60){const c=CHAPTERS[i];
+  if(!c.act||c.main4){main++;letter=0;c.num=ROMAN[main]}else{letter++;c.num=ROMAN[main]+'·'+String.fromCharCode(65+letter)}
+  if(i==MAINN-1)break;i=nextOf(i)}}
+renumberStory();
+// the memory of the Regent now plays just before the last chapter
+if(typeof MEM_AFTER!='undefined'){for(const k in MEM_AFTER)if(MEM_AFTER[k]=='regent')delete MEM_AFTER[k];const L=PARTS_AFTER[4];MEM_AFTER[L[L.length-1]]='regent'}
+
+// ===== MY LEVELS: a menu of its own for levels downloaded from GitHub =====
+// Downloaded levels live in their own list (not in the level builder's slots) and are played from here, apart from
+// the main game. Two tabs: DOWNLOADED (✕ play, □ delete) and GET MORE (the levels/ folder on GitHub; ✕ downloads).
+const MYLV_KEY='hollowveil-mylevels',MYLV={open:false,tab:0,sel:0,t:0,msg:'',del:-1,remote:[],rst:'idle'};
+function mylvList(){try{const s=JSON.parse(localStorage.getItem(MYLV_KEY));if(Array.isArray(s))return s}catch(e){}return []}
+function mylvSave(L){try{localStorage.setItem(MYLV_KEY,JSON.stringify(L));return true}catch(e){return false}}
+function mylvAdd(it,L0){const L=mylvList(),lv={file:it.file,name:it.name||L0.name||'A LEVEL',by:it.by||L0.by||'',about:it.about||L0.about||'',theme:L0.theme||it.theme||'crypt',w:L0.w,h:L0.h,rows:L0.rows,best:0};
+ const i=L.findIndex(q=>q.file==lv.file);if(i>=0){lv.best=L[i].best||0;L[i]=lv}else L.push(lv);return mylvSave(L)}
+// the downloaded level, as a playable chapter
+let DLCUR=null,DLT0=0;
+CHAPTERS.push({num:'★',title:'MY LEVEL',sub:'Downloaded from GitHub',theme:'crypt',music:'crypt',w:80,h:24,mode:'dl',hints:[],lore:[],intro:[],after:[],arenas:[],
+ build(m){const L=DLCUR||edNew();for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++){const c=L.rows[y][x];if(c!='.')m.set(x,y,c)}}});
+const DL_CH=CHAPTERS.length-1;
+function mylvPlay(i){const L=mylvList()[i];if(!L||!edValid(L))return;if(!L.rows.some(r=>r.includes('S'))){MYLV.msg='THAT LEVEL HAS NO START';sfx('deny');return}
+ DLCUR=L;MYLV.cur=i;const c=CHAPTERS[DL_CH];c.w=L.w;c.h=L.h;c.theme=THEMES[L.theme]?L.theme:'crypt';c.music=SONGS[c.theme]?c.theme:'crypt';c.title=L.name;
+ MYLV.open=false;fade(()=>{CS=newProgress();CS.shard=true;loadChapter(DL_CH);CS.shard=true;state='play';fadeIn();playSong(c.music);DLT0=tick;banner=[L.name,'MY LEVELS'+(L.by?'  ·  BY '+L.by:''),padOn?'Options, then Quit, to leave':'Esc, then Quit, to leave'];bannerT=170})}
+{const _nc=nextChapter;nextChapter=function(){if(CD&&CD.mode=='dl'){if(state!='play')return;const secs=Math.round((tick-DLT0)/60),L=mylvList(),it=L[MYLV.cur];
+  if(it&&(!it.best||secs<it.best)){it.best=secs;mylvSave(L)}sfx('fanfare');state='trans';
+  fade(()=>{state='title';sub='main';MYLV.open=true;MYLV.tab=0;MYLV.msg='CLEARED IN '+Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')+(it&&it.best==secs?'  ·  NEW BEST':'');fadeIn();playSong('title')});return}_nc()}}
+// the menu item
+{const _mi=menuItems;menuItems=function(){const r=_mi();if(sub=='main'&&state=='title'&&!r.some(q=>q[1]=='mylv')){const i=r.findIndex(q=>q[1]=='home');r.splice(i>=0?i+1:1,0,['MY LEVELS','mylv'])}return r}}
+MENUDESC.mylv='Levels you downloaded from GitHub, kept apart from the main game.';
+{const _mn=menuInput;menuInput=function(k){if(state=='title'&&sub=='main'&&k.okP){const it=menuItems()[menuSel];if(it&&it[1]=='mylv'){sfx('select');MYLV.open=true;MYLV.t=0;MYLV.tab=0;MYLV.sel=0;MYLV.msg='';return}}_mn(k)}}
+function mylvRemote(){MYLV.rst='loading';MYLV.msg='LOOKING FOR LEVELS ON GITHUB…';
+ netGet(RAW('levels/index.json'),'',t=>{let j;try{j=JSON.parse(t)}catch(e){}const L=j&&(j.levels||j);if(!Array.isArray(L)||!L.length){MYLV.rst='error';MYLV.msg='NO LEVELS ON GITHUB YET';return}MYLV.remote=L;MYLV.rst='list';MYLV.msg=L.length+' LEVELS ON GITHUB'},
+  errs=>{MYLV.rst='error';MYLV.msg='COULD NOT REACH GITHUB  ·  '+errSummary(errs)})}
+function mylvGet(it){MYLV.rst='getting';MYLV.msg='DOWNLOADING '+it.name+'…';
+ netGet(RAW('levels/'+it.file),'',t=>{let L;try{L=JSON.parse(t)}catch(e){}if(!edValid(L)){MYLV.rst='list';MYLV.msg='THAT LEVEL FILE IS BROKEN';sfx('deny');return}
+   MYLV.rst='list';if(mylvAdd(it,L)){MYLV.msg=it.name+' IS IN YOUR LEVELS';sfx('fanfare')}else{MYLV.msg='COULD NOT SAVE IT';sfx('deny')}},
+  errs=>{MYLV.rst='list';MYLV.msg='DOWNLOAD FAILED  ·  '+errSummary(errs);sfx('deny')})}
+{const _st=step;step=function(k){if(state=='title'&&MYLV.open&&!fadeCb){if(typeof netTick=='function')netTick();MYLV.t++;const busy=!!NETJ;
+  if(k.backP||k.pauseP){MYLV.open=false;sfx('menu');return}
+  if((k.tabLP||k.tabRP)&&!busy){MYLV.tab=MYLV.tab?0:1;MYLV.sel=0;MYLV.del=-1;sfx('card');if(MYLV.tab==1&&MYLV.rst!='list')mylvRemote();return}
+  const n=MYLV.tab==0?mylvList().length:MYLV.remote.length;
+  if(k.uP&&n){MYLV.sel=(MYLV.sel+n-1)%n;MYLV.del=-1;sfx('menu')}if(k.dP&&n){MYLV.sel=(MYLV.sel+1)%n;MYLV.del=-1;sfx('menu')}
+  if(MYLV.tab==0){if((k.okP||k.jumpP)&&n&&MYLV.t>6){sfx('select');const i=MYLV.sel;csOpen(true,()=>mylvPlay(i));return}
+   if(k.atkP&&n){if(MYLV.del==MYLV.sel){const L=mylvList(),nm=L[MYLV.sel].name;L.splice(MYLV.sel,1);mylvSave(L);MYLV.sel=Math.max(0,MYLV.sel-1);MYLV.del=-1;MYLV.msg=nm+' DELETED';sfx('menu')}else{MYLV.del=MYLV.sel;MYLV.msg='PRESS □ AGAIN TO DELETE IT';sfx('deny')}}}
+  else{if((k.okP||k.jumpP)&&!busy){if(MYLV.rst=='list'&&n)mylvGet(MYLV.remote[MYLV.sel]);else if(MYLV.rst!='loading')mylvRemote()}}
+  return}
+ _st(k)}}
+{const _dt=drawTitleScreen;drawTitleScreen=function(){_dt();if(state!='title'||!MYLV.open)return;const a=ease(Math.min(1,MYLV.t/10)),W=280,H=150,X=VW/2-W/2,Y=VH/2-H/2+4;
+ g.globalAlpha=a*.85;R(0,0,VW,VH,'#05030a');g.globalAlpha=a;R(X,Y,W,H,'#120c18');R(X,Y,W,1.2,'#ffd27a');R(X,Y+H-1,W,1,'#ffd27a');
+ serif('MY LEVELS',VW/2,Y+12,9,'#fff7ea');
+ ['DOWNLOADED','GET MORE FROM GITHUB'].forEach((t,i)=>{const on=MYLV.tab==i,tx=X+8+i*((W-16)/2);R(tx,Y+17,(W-16)/2-4,10,on?'#3a2a48':'#1c1422');if(on)R(tx,Y+26,(W-16)/2-4,1,'#ffd27a');txt(t,tx+((W-16)/2-4)/2,Y+24,on?'#fff7ea':'#8a7a98','center',3.6)});
+ const mine=mylvList(),list=MYLV.tab==0?mine:MYLV.remote,rows=7,first=Math.max(0,Math.min(MYLV.sel-3,list.length-rows));
+ if(!list.length){txt(MYLV.tab==0?'NO LEVELS YET  ·  GET SOME FROM THE GET MORE TAB':MYLV.rst=='loading'?'LOOKING ON GITHUB…':'NOTHING HERE YET',VW/2,Y+60,'#8a7a98','center',3.6)}
+ for(let r=0;r<Math.min(rows,list.length);r++){const i=first+r,it=list[i],on=i==MYLV.sel,y=Y+38+r*10;if(on){R(X+6,y-6.5,W-12,9.5,MYLV.del==i?'rgba(255,90,110,.2)':'rgba(255,210,122,.13)');R(X+6,y-6.5,1,9.5,'#ffd27a')}
+  txt(it.name,X+12,y,on?'#fff7ea':'#c8bcd8','left',3.8);txt((it.theme||'').toUpperCase(),X+W/2+30,y,'#6a5a78','left',2.8);
+  if(MYLV.tab==0)txt(it.best?'BEST '+Math.floor(it.best/60)+':'+String(it.best%60).padStart(2,'0'):'NOT CLEARED',X+W-10,y,it.best?'#ffd27a':'#6a5a78','right',3);
+  else txt(mine.some(q=>q.file==it.file)?'✓ DOWNLOADED':'',X+W-10,y,'#8ad8a0','right',3)}
+ const it=list[MYLV.sel];if(it){R(X+8,Y+110,W-16,.5,'rgba(232,220,196,.2)');txt((it.by?'BY '+it.by+'   ·   ':'')+(it.about||''),VW/2,Y+117,'#d8ccbc','center',3.2)}
+ if(MYLV.msg)txt(MYLV.msg,VW/2,Y+126,'#ffd27a','center',3.4);
+ const hint=MYLV.tab==0?'✕ PLAY   □ DELETE   L1 R1 TABS   ○ BACK':'✕ DOWNLOAD   L1 R1 TABS   ○ BACK';
+ txt(padOn?hint:hint.replace('✕','ENTER').replace('□','X').replace('L1 R1','Q E').replace('○','ESC'),VW/2,Y+H-6,'#9a90a8','center',3.4);g.globalAlpha=1}}
+// downloads from the version selector's LEVELS tab go here too, not into the builder's slots
+lvlDownload=function(){const it=LVL.list[LVL.sel];if(!it)return;LVL.st='getting';LVL.msg='DOWNLOADING '+it.name+'…';
+ netGet(RAW('levels/'+it.file),'',t=>{let L;try{L=JSON.parse(t)}catch(e){}if(!edValid(L)){LVL.st='list';LVL.msg='THAT LEVEL FILE IS BROKEN';sfx('deny');return}
+   LVL.st='list';if(mylvAdd(it,L)){LVL.msg=it.name+' DOWNLOADED  ·  PLAY IT FROM MY LEVELS ON THE MAIN MENU';sfx('fanfare')}else{LVL.msg='COULD NOT SAVE IT';sfx('deny')}},
+  errs=>{LVL.st='list';LVL.msg='DOWNLOAD FAILED  ·  '+errSummary(errs);sfx('deny')})};
+
+// ===== Infinite Arcade, the hard way =====
+// You have SPARKS instead of hearts: you start a run with 3 and can heal up to 5 (one comes back each stretch,
+// and mending or items work as usual). There are no second chances: if your sparks run out, or spikes, a pit or
+// anything else takes you, the run is over. Each stretch brings more foes than before.
+const ARC_SPARK_MAX=5,ARC_SPARK_START=3;
+{const _as=arcStart;arcStart=function(){_as();if(ARCS){ARCS.lives=1;ARCS.fresh=1}}}
+function arcSparks(){for(const P of (MP()?PL.filter(p=>p.ent):[CUR]))withP(P,()=>{if(!me)return;me.maxHp=ARC_SPARK_MAX;if(ARCS.fresh)me.hp=ARC_SPARK_START;me.hp=Math.min(me.hp,ARC_SPARK_MAX)});ARCS.fresh=0}
+{const _lc=loadChapter;loadChapter=function(i,keep){_lc(i,keep);if(!CD||CD.mode!='arcade'||!ARCS)return;arcSparks();
+ // more foes: a few more on every stretch, tougher kinds as the run goes on
+ const R=CD.route||[],n=Math.min(12,3+Math.floor(ARCS.seg*1.2)),kinds=['a','d','b','w',...(ARCS.seg>=2?['e','k','c']:[]),...(ARCS.seg>=4?['y','z','n']:[]),...(ARCS.seg>=6?['q']:[])];
+ for(let j=0;j<n&&R.length>8;j++){const p=R[4+Math.floor((R.length-8)*(j+.5)/n)],kd=kinds[Math.floor(rnd(ARCS.seed+ARCS.seg*13+j*3.1)*kinds.length)];if(p)spawnFoe(kd,p[0]*T+8,(p[1]+(kd=='w'||kd=='y'?-3:0))*T+16)}}}
+// spikes, pits and every other hazard end the run at once
+{const _hz=hazardHit;hazardHit=function(e){if(CD&&CD.mode=='arcade'&&ARCS&&!ARCS.over&&e!==host&&!MOD.god){me.hp=0;burst(me.x,me.y,'#ff5a7a',26,2.4,34,0,true);sfx('hurt');arcEnd();return}_hz(e)}}
+// and so does losing your last spark (no lives to fall back on)
+{const _rs=respawnAtShrine;respawnAtShrine=function(){if(CD&&CD.mode=='arcade'&&ARCS){arcEnd();return}_rs()}}
+// never more than five sparks
+{const _pu=playerUpdate;playerUpdate=function(k){_pu(k);if(CD&&CD.mode=='arcade'&&me&&me.maxHp!=ARC_SPARK_MAX){me.maxHp=ARC_SPARK_MAX;me.hp=Math.min(me.hp,ARC_SPARK_MAX)}}}
 
 // ===== feel: controller rumble, more sound effects, and the sound of each land =====
 // Rumble: every sound that means something physical (a hit taken, a slam, a landing, a guardian falling)

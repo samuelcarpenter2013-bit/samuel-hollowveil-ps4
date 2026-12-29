@@ -3,8 +3,8 @@
 // (the GitHub API, the raw file release/latest.json in the repository, and the jsDelivr mirror of that file),
 // so one blocked server is not the end of it. On PS4 the newest package is downloaded to /data/pkg and handed to
 // the system installer; on a Mac the release page opens. Every attempt is written to /data/hollowveil-updater.log.
-// LEVELS: downloads levels from the repository's levels/ folder (levels/index.json lists them) into one of the
-// level builder's three save slots. Then open the LEVEL EDITOR, load that slot, and play.
+// LEVELS: downloads levels from the repository's levels/ folder (levels/index.json lists them) into MY LEVELS
+// (a menu of its own on Infinite's main menu), not into the level builder's slots.
 const UPD_OWNER='samuelcarpenter2013-bit',UPD_REPO_N='samuel-hollowveil-ps4',UPD_REPO=UPD_OWNER+'/'+UPD_REPO_N;
 const UPD_API='https://api.github.com/repos/'+UPD_REPO+'/releases/latest',UPD_PAGE='https://github.com/'+UPD_REPO+'/releases/latest';
 const RAW=p=>['https://raw.githubusercontent.com/'+UPD_REPO+'/main/'+p,'https://cdn.jsdelivr.net/gh/'+UPD_REPO+'@main/'+p];
@@ -53,13 +53,13 @@ function lvlList(){LVL.st='loading';LVL.msg='LOOKING FOR LEVELS ON GITHUB…';
  netGet(RAW('levels/index.json'),'',t=>{let j;try{j=JSON.parse(t)}catch(e){}const L=j&&(j.levels||j);if(!Array.isArray(L)||!L.length){LVL.st='error';LVL.msg='NO LEVELS ON GITHUB YET';return}
    LVL.list=L;LVL.sel=0;LVL.st='list';LVL.msg=L.length+' LEVEL'+(L.length>1?'S':'')+' ON GITHUB';const s=edSlots(),e=s.findIndex(q=>!q);LVL.slot=e<0?0:e},
   errs=>{LVL.st='error';LVL.msg='COULD NOT REACH GITHUB  ·  '+errSummary(errs)})}
-function lvlDownload(){const it=LVL.list[LVL.sel];if(!it)return;LVL.st='getting';LVL.msg='DOWNLOADING '+it.name+'…';
+var lvlDownload=function(){const it=LVL.list[LVL.sel];if(!it)return;LVL.st='getting';LVL.msg='DOWNLOADING '+it.name+'…';
  netGet(RAW('levels/'+it.file),'',t=>{let L;try{L=JSON.parse(t)}catch(e){}
    if(!edValid(L)){LVL.st='list';LVL.msg='THAT LEVEL FILE IS BROKEN';sfx('deny');return}
    const s=edSlots(),lv={w:L.w,h:L.h,theme:L.theme||'crypt',rows:L.rows,name:it.name};s[LVL.slot]=lv;
    try{localStorage.setItem(ED_SLOTS,JSON.stringify(s));LVL.st='list';LVL.msg=it.name+' IS IN SLOT '+(LVL.slot+1)+'  ·  OPEN THE LEVEL EDITOR AND LOAD SLOT '+(LVL.slot+1);sfx('fanfare')}
    catch(e){LVL.st='list';LVL.msg='COULD NOT SAVE THE LEVEL';sfx('deny')}},
-  errs=>{LVL.st='list';LVL.msg='DOWNLOAD FAILED  ·  '+errSummary(errs);sfx('deny')})}
+  errs=>{LVL.st='list';LVL.msg='DOWNLOAD FAILED  ·  '+errSummary(errs);sfx('deny')})};
 let UPK=0;
 {const _st=step;step=function(k){netTick();
  if(state=='versions'&&!fadeCb&&!(typeof PN!='undefined'&&PN.open)){UPD.t++;
@@ -94,7 +94,7 @@ let UPK=0;
    for(let r=0;r<Math.min(rows,LVL.list.length);r++){const i=first+r,it=LVL.list[i],on=i==LVL.sel,y=Y+28+r*9;if(on){R(X+4,y-5.5,W-8,8.5,'rgba(255,210,122,.14)');R(X+4,y-5.5,1,8.5,'#ffd27a')}
     txt(it.name,X+8,y,on?'#fff7ea':'#c8bcd8','left',3.4);txt((it.theme||'').toUpperCase(),X+W-6,y,'#6a5a78','right',2.6)}
    const it=LVL.list[LVL.sel];if(it){R(X+6,Y+84,W-12,.5,'rgba(232,220,196,.2)');txt('BY '+(it.by||'?'),X+W/2,Y+90,'#8a7a98','center',3);wrapLine(it.about||'',36).slice(0,2).forEach((l,i)=>txt(l,X+W/2,Y+96+i*5.4,'#d8ccbc','center',3))}
-   const s=edSlots(),sl=s[LVL.slot];txt('◀  SAVE INTO SLOT '+(LVL.slot+1)+'  ▶',X+W/2,Y+111,'#ffd27a','center',3.4);txt(sl?'(REPLACES '+(sl.name||'YOUR LEVEL')+')':'(EMPTY)',X+W/2,Y+116.5,sl?'#c06060':'#6a5a78','center',2.8);
+   txt('SAVED TO MY LEVELS ON THE MAIN MENU',X+W/2,Y+113,'#8a7a98','center',3);
    R(X+8,Y+120,W-16,12,busy?'#2a1e30':'#2e2240');R(X+8,Y+120,W-16,1,busy?'#5a4a68':'#ffd27a');txt(busy?'DOWNLOADING…':(padOn?'✕  ':'ENTER  ')+'DOWNLOAD THIS LEVEL',X+W/2,Y+128,'#fff7ea','center',3.4)}
   if(LVL.msg)lines(LVL.msg,LVL.st=='list'||LVL.st=='getting'?Y+138:Y+40,LVL.st=='error'?'#ff9aa8':'#e8dcc4');
   if(LVL.st=='error')txt((padOn?'✕':'ENTER')+'  TRY AGAIN',X+W/2,Y+80,'#fff7ea','center',3.4)}

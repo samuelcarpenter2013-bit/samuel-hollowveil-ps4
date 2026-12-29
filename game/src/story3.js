@@ -21,7 +21,7 @@ const STORY3=[
   label:'THE CHOIR\'S LAST GUARD',after:[['raven','The Regent\'s hall is above us. This is the last of the climb.'],['hero','Then let us finish it.']]}];
 const STORY3_0=CHAPTERS.length;
 STORY3.forEach(d=>{const W=150;
- const ch={num:d.num,title:d.title,sub:d.sub,theme:d.theme,music:d.music,w:W,h:ARC_H,act:1,parent:d.parent,hints:[],lore:d.lore,intro:d.intro,after:d.after,arenas:[],seed:d.seed,
+ const ch={num:d.num,s3:1,title:d.title,sub:d.sub,theme:d.theme,music:d.music,w:W,h:ARC_H,act:1,parent:d.parent,hints:[],lore:d.lore,intro:d.intro,after:d.after,arenas:[],seed:d.seed,
   build(m){const self=this;self.arenas=[];
    self.route=arcLay(m,self.seed,d.seg,W,{len:64,lay(m,x,gy,route,ground){
     ground(x,W,gy);m.set(x+2,gy-1,'r');const a0=x+6,a1=x+36;
@@ -35,7 +35,7 @@ STORY3.forEach(d=>{const W=150;
  for(let k=0;k<40;k++){const g=buildMap(ch);const n=g.flat().filter(c=>c=='M'||c=='V'||c=='O').length;if(n>=3&&arcSolvable(g.map(r=>r.map(c=>c=='|'?'.':c))))break;ch.seed+=101}
  CHAPTERS.push(ch)});
 // the first lore stone near the start of each
-{const _b=buildMap;buildMap=function(cd){const g=_b(cd);if(cd.act&&cd.seed&&STORY3.some(s=>s.num==cd.num)){for(let y=1;y<cd.h-1;y++)if(g[y][14]=='.'&&g[y+1][14]=='#'){g[y][14]='r';break}}return g}}
+{const _b=buildMap;buildMap=function(cd){const g=_b(cd);if(cd.act&&cd.seed&&cd.s3){for(let y=1;y<cd.h-1;y++)if(g[y][14]=='.'&&g[y+1][14]=='#'){g[y][14]='r';break}}return g}}
 // the story's order: a chapter can now have several parts after it
 const PARTS_AFTER={};
 for(let p=0;p<MAINN;p++){const L=[];if(ACT_AFTER[p]!=null)L.push(ACT_AFTER[p]);STORY3.forEach((d,k)=>{if(d.parent==p)(d.parent==0?L.unshift(STORY3_0+k):L.push(STORY3_0+k))});if(L.length)PARTS_AFTER[p]=L}
