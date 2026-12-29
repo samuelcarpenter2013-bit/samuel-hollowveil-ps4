@@ -8,6 +8,7 @@
 World W; Hero me;
 int MODS[8];
 int TALKING;
+static int hurt_boss(int n, float fromX);
 static Talk* talkT; static int talkL; static float talkTyped; static void (*talkDone)(void);
 extern int inf_story_step;   /* inf_ui.c */
 
@@ -79,10 +80,17 @@ void grant_power(int f, int announce) {
 static int bonus_dmg(void) { return SV.form == 1 || SV.form == 3 || SV.form == 8; }
 
 /* ---------------- items ---------------- */
-const char* ITEM_NAME[IT_COUNT] = { "", "MENDING DRAUGHT", "MANA PHIAL", "VEIL ASH", "EMBER BOMB" };
-const char* ITEM_DESC[IT_COUNT] = { "", "Mends two wounds.", "Fills your mana.", "The Veil is ready again at once.", "A flask of fire. Thrown ahead, it bursts on the first thing it meets." };
-const u32 ITEM_COL[IT_COUNT] = { 0, 0xFFFF6A8A, 0xFF7FF6FF, 0xFFC9A0FF, 0xFFFF8A3A };
+const char* ITEM_NAME[IT_COUNT] = { "", "HEALING DRAUGHT", "MANA VIAL", "VEIL INCENSE", "EMBER BOMB", "GREATER ELIXIR", "EMBER TONIC", "SWIFT FEATHER", "WARD CHARM", "THUNDER FLASK", "STILLWATER SAND", "PHOENIX PLUME" };
+const char* ITEM_DESC[IT_COUNT] = { "", "Mends two hearts.", "Fills your mana for bolts and specials.", "Your veil is ready again at once.", "A flask of fire. Thrown ahead, it bursts on the first thing it meets.",
+    "Mends every heart and fills your mana.", "Your strikes deal double damage for 20 seconds.", "Run much faster for 20 seconds.", "A shield that stops the next three hits.",
+    "Lightning strikes every foe near you.", "Freezes nearby foes for 5 seconds (a guardian for 2).", "Carry it lit: the next blow that would end you, you rise again." };
+const u32 ITEM_COL[IT_COUNT] = { 0, 0xFFFF5A6A, 0xFF5AA8FF, 0xFFC070FF, 0xFFFF8A3A, 0xFFFFD27A, 0xFFFF8A3A, 0xFFE8F4FF, 0xFF7FF6FF, 0xFFFFF08A, 0xFFD8C080, 0xFFFF6A3A };
+int g_hero_hit;
+#ifdef HV_PLUS
+int bag_add(int item) { return plus_bag_add(item); }
+#else
 int bag_add(int item) { for(int i = 0; i < 12; i++) if(!SV.bag[i]) { SV.bag[i] = (u8)item; return 1; } return 0; }
+#endif
 void use_item(int slot) {
     if(slot < 0 || slot >= 12 || !SV.bag[slot] || W.deadT || TALKING) return;
     int it = SV.bag[slot];
@@ -90,7 +98,20 @@ void use_item(int slot) {
     else if(it == IT_PHIAL) { me.mana = 99; snd_sfx("heal"); burst(me.x, me.y, 0xFF7FF6FF, 20, 1.8f, 30, 0, 1, 1.5f); }
     else if(it == IT_ASH) { W.cool = 0; snd_sfx("veil"); burst(me.x, me.y, 0xFFC9A0FF, 20, 1.8f, 30, 0, 1, 1.5f); say("THE VEIL IS READY", 70); }
     else if(it == IT_BOMB) { Shot* s = shot(SH_BOMB, me.x + me.face * 10, me.y - 6, me.face * 4.2f, -2.6f, 5, 6, 1, 120, 0xFFFF8A3A); s->g = .16f; snd_sfx("throw"); }
+    else if(it == IT_ELIXIR) { if(me.hp >= me.maxHp && me.mana >= 99) { say("YOU ARE ALREADY WHOLE", 60); snd_sfx("deny"); return; } me.hp = me.maxHp; me.mana = 99; snd_sfx("heal"); burst(me.x, me.y, 0xFFFFE0A0, 26, 2.4f, 30, 0, 1, 1.5f); }
+    else if(it == IT_TONIC) { me.bTonic = 1200; snd_sfx("flare"); burst(me.x, me.y, 0xFFFFB060, 22, 2.4f, 26, 0, 1, 1.5f); }
+    else if(it == IT_FEATHER) { me.bSwift = 1200; snd_sfx("swoop"); burst(me.x, me.y, 0xFFFFFFFF, 16, 2, 22, 0, 1, 1.5f); }
+    else if(it == IT_WARD) { me.bWard = 3; snd_sfx("parry"); burst(me.x, me.y, 0xFF7FF6FF, 22, 2.2f, 26, 0, 1, 1.5f); }
+    else if(it == IT_THUNDER) { int n = 0; for(int i = 0; i < MAXFOE; i++) { Foe* f = &W.foes[i]; if(f->used && i != W.host && fabsf(f->x - me.x) < 200 && fabsf(f->y - me.y) < 120) { burst(f->x, f->y - 30, 0xFFFFF08A, 12, 2, 16, 0, 1, 1.5f); hurt_foe(f, 6, me.x, 1, 1); n++; } }
+        if(W.boss.on && !W.boss.dead && !W.boss.intro && fabsf(W.boss.x - me.x) < 220) { hurt_boss(10, me.x); n++; } add_shake(10); snd_sfx("bolt"); if(!n) { say("NOTHING TO STRIKE NEAR YOU", 70); return; } }
+    else if(it == IT_SAND) { int n = 0; for(int i = 0; i < MAXFOE; i++) { Foe* f = &W.foes[i]; if(f->used && i != W.host && fabsf(f->x - me.x) < 240) { f->frz = 300; n++; } } if(W.boss.on && !W.boss.dead && !W.boss.intro) { W.boss.frz = 120; n++; } snd_sfx("tele"); if(!n) { say("NOTHING HERE TO FREEZE", 70); return; } }
+    else if(it == IT_PLUME) { if(me.bPlume) { say("A PLUME ALREADY BURNS", 70); snd_sfx("deny"); return; } me.bPlume = 1; snd_sfx("shrine"); burst(me.x, me.y, 0xFFFF8A3A, 26, 2.4f, 30, 0, 1, 1.5f); }
+    { char b[64]; snprintf(b, 64, "%s", ITEM_NAME[it]); say(b, 80); }
+#ifdef HV_PLUS
+    if(!MODS[MOD_ITEMS]) plus_bag_take(slot);
+#else
     if(!MODS[MOD_ITEMS]) SV.bag[slot] = 0;
+#endif
     save_write();
 }
 
@@ -120,6 +141,8 @@ float body_y(void) { return W.host >= 0 ? W.foes[W.host].y : me.y; }
 
 void hero_hurt(int n, float fromX) {
     if(TALKING || me.inv > 0 || me.dash > 3 || W.deadT || MODS[MOD_GOD]) return;
+    if(me.bWard > 0) { me.bWard--; me.inv = 50; snd_sfx("parry"); burst(me.x, me.y, 0xFF7FF6FF, 16, 2, 22, 0, 1, 1.5f); say(me.bWard ? "THE WARD HOLDS" : "THE WARD BREAKS", 80); return; }
+    if(me.bPlume && me.hp - n <= 0) { me.bPlume = 0; me.hp = me.maxHp; me.inv = 150; add_shake(16); snd_sfx("shrine"); burst(me.x, me.y, 0xFFFF8A3A, 40, 3, 40, 0, 1, 1.5f); snprintf(W.card[0], 64, "THE PLUME BURNS"); snprintf(W.card[1], 64, "You rise again"); W.cardT = 180; return; }
     me.hp -= n; me.inv = 75; me.heal = 0; me.vx = (sgnf(me.x - fromX) ? sgnf(me.x - fromX) : -me.face) * 3.2f; me.vy = -3.4f; me.lock = 10; me.hurtT = 18;
     hit_stop(7); add_shake(12); W.hurtFlash = 14; burst(me.x, me.y, 0xFFFF3050, 14, 2.2f, 24, .05f, 1, 1.5f); snd_sfx("hurt");
     if(me.hp <= 0) { W.deadT = 1; me.hp = 0; snd_sfx("death"); hit_stop(12); SV.deaths++; }
@@ -141,7 +164,13 @@ void kill_foe(Foe* f) {
     if(slot == W.host) {
         W.host = -1; W.exposed = 0; W.cool = COOL_T; me.x = f->x; me.y = fminf(f->y, f->y + f->hh - me.hh); me.vx = 0; me.vy = -3; me.inv = 60;
         if(blocked(me.x, me.y, me.hw, me.hh)) me.y -= 8; say("YOUR HOST FELL", 150);
-    } else { me.mana = fminf(99, me.mana + 4); drop_loot(f); }
+    } else {
+#ifdef HV_PLUS
+        plus_on_kill(f);
+#else
+        me.mana = fminf(99, me.mana + 4);
+#endif
+        drop_loot(f); }
 }
 int hurt_foe(Foe* f, int n, float fromX, int bolt, int above) {
     if(!f->used || f->spawnT > 0) return 0;
@@ -151,6 +180,11 @@ int hurt_foe(Foe* f, int n, float fromX, int bolt, int above) {
         sparks(f->x + f->face * 8, f->y - 2, f->face > 0 ? 0 : 3.14159f, 0xFFDFE6FF, 10); snd_sfx("clang");
         if(!bolt) { me.vx = sgnf(me.x - f->x) * 2.8f; me.lock = 6; }
         return 0;
+    }
+    if(g_hero_hit && !host) { if(me.bTonic > 0) n *= 2;
+#ifdef HV_PLUS
+        n = plus_crit(n, f->x, f->y - f->hh);
+#endif
     }
     if(MODS[MOD_ONEHIT] && !host) n = 999;
     f->hp -= n; f->flash = 10; sparks(f->x, f->y, fromX < f->x ? 0 : 3.14159f, 0xFFFFF4C0, 8);
@@ -164,6 +198,11 @@ static void boss_defeat(void);
 static void boss_phase_check(void);
 static int hurt_boss(int n, float fromX) {
     Boss* b = &W.boss; if(!b->on || b->dead || b->intro || b->ghost > 0) return 0;
+    if(g_hero_hit) { if(me.bTonic > 0) n *= 2;
+#ifdef HV_PLUS
+        n = plus_crit(n, b->x, b->y - b->hh);
+#endif
+    }
     if(MODS[MOD_ONEHIT]) n = b->hp;
     b->hp -= n; b->flash = 10; sparks(b->x + sgnf(fromX - b->x) * b->hw * .6f, b->y - b->hh * .3f, fromX < b->x ? 0 : 3.14159f, 0xFFFFF4C0, 10); snd_sfx("hitBoss");
     if(b->hp <= 0) boss_defeat(); else boss_phase_check();
@@ -196,7 +235,11 @@ static void foe_update(Foe* f) {
     if(f->kb) { f->kb--; move_x(&f->x, f->y, f->hw, f->hh, f->kbv * (f->kb / 7.f)); return; }
     if(f->stun) { f->stun--; return; }
     if(f->spawnT) return;
-    float tx = 0, ty = 0, thw, thh; int has = foe_target(&tx, &ty, &thw, &thh), seen = has && can_see(f, tx, ty);
+    float tx = 0, ty = 0, thw, thh; int has = foe_target(&tx, &ty, &thw, &thh);
+#ifdef HV_PLUS
+    if(!has && W.host < 0 && plus_seer_hunts(f)) { tx = me.x; ty = me.y; thw = me.hw; thh = me.hh; has = 1; }
+#endif
+    int seen = has && can_see(f, tx, ty);
     if(seen) { if(f->alert <= 0 && f->st == ST_PATROL) { f->st = ST_NOTICE; f->at = 0; snd_sfx("alert"); } f->alert = 260; f->lx = tx; f->ly = ty; }
     else if(f->alert > 0) f->alert -= has ? 1 : 4;
     if(W.host >= 0 && !W.exposed && seen) f->alert = 0;
@@ -386,10 +429,11 @@ static void do_swing(void) {
     fx(0, hx, hy, f, 10, K, 0);
     int landed = 0, bounce = 0;
     for(int i = 0; i < MAXFOE; i++) { Foe* e = &W.foes[i]; if(!e->used || i == W.host) continue;
-        if(in_rect(e->x, e->y, e->hw, e->hh, hx, hy, w, h) && hurt_foe(e, dmg, me.x, 0, K == 5)) { landed = bounce = 1;
+        g_hero_hit = 1; int hitok = in_rect(e->x, e->y, e->hw, e->hh, hx, hy, w, h) && hurt_foe(e, dmg, me.x, 0, K == 5); g_hero_hit = 0;
+        if(hitok) { landed = bounce = 1;
             if(e->used && SV.form == 4) e->frz = 50; if(e->used && SV.form == 1) e->burn = 120;
             if(SV.form == 5) { static int bn; if(++bn % 4 == 0 && me.hp < me.maxHp) { me.hp++; burst(me.x, me.y - 4, 0xFFFF3A5A, 14, 1.4f, 26, -.02f, 1, 1.5f); snd_sfx("healTick"); } } } }
-    if(W.boss.on && !W.boss.dead && in_rect(W.boss.x, W.boss.y, W.boss.hw, W.boss.hh, hx, hy, w, h) && hurt_boss(dmg, me.x)) landed = bounce = 1;
+    g_hero_hit = 1; if(W.boss.on && !W.boss.dead && in_rect(W.boss.x, W.boss.y, W.boss.hw, W.boss.hh, hx, hy, w, h) && hurt_boss(dmg, me.x)) landed = bounce = 1; g_hero_hit = 0;
     for(int i = 0; i < MAXSHOT; i++) { Shot* s = &W.shots[i]; if(!s->used || s->me || !s->parry) continue;
         if(fabsf(s->x - hx) < w / 2 + s->r && fabsf(s->y - hy) < h / 2 + s->r) { s->used = 0; sparks(s->x, s->y, 0, 0xFF9FFCFF, 10); snd_sfx("parry"); me.mana = fminf(99, me.mana + 6); bounce = 1; hit_stop(3); } }
     for(int i = 0; i < W.nchest; i++) { Chest* c = &W.chests[i]; if(!c->open && fabsf(c->x - hx) < w / 2 + 8 && fabsf(c->y - 8 - hy) < h / 2 + 8) { extern void open_chest(Chest*); open_chest(c); } }
@@ -426,6 +470,7 @@ static void hero_update(Keys* k) {
     Hero* p = &me; float v = W.veil > 0 ? 1.5f : 1;
     if(p->inv) p->inv--; if(p->dcd) p->dcd--; if(p->acd) p->acd--; if(p->comboT) p->comboT--; if(p->hurtT) p->hurtT--; if(p->cast) p->cast--; if(p->land) p->land--; if(p->drop) p->drop--;
     if(MODS[MOD_MANA]) p->mana = 99;
+    if(p->bTonic > 0) p->bTonic--; if(p->bSwift > 0) p->bSwift--;
     int dir = (k->r ? 1 : 0) - (k->l ? 1 : 0);
     if(k->heal && p->on && (p->mana >= 33 || MODS[MOD_MANA]) && p->hp < p->maxHp && !p->atk && !p->dash) {
         p->heal++; p->vx *= .6f; if(p->heal % 12 == 1) snd_sfx("healTick"); if(W.tick % 3 == 0) part(p->x + (rnd(W.tick) - .5f) * 16, p->y + 8, 0, -.6f, 0, 30, 0xFF9FFCFF, 1, 1);
@@ -455,6 +500,11 @@ static void hero_update(Keys* k) {
         if(!solid_p(p->x + dir * 8, p->y - p->hh - 1) && solid_p(p->x + dir * 8, p->y - p->hh + 6) && p->vy >= -1) { p->vy = -4.2f; p->wall = 0; }
     }
     if(!move_x(&p->x, p->y, p->hw, p->hh, p->vx)) { p->vx = 0; p->dash = 0; }
+    { float bonus = (p->bSwift > 0 ? .4f : 0)
+#ifdef HV_PLUS
+        + plus_soles() * .12f
+#endif
+        ; if(bonus > 0 && fabsf(p->vx) > .2f && !p->dash) move_x(&p->x, p->y, p->hw, p->hh, p->vx * bonus); }
     int wasOn = p->on; float vy0 = p->vy;
     if(p->ride >= 0) { /* standing on a moving platform: the platform carries us; only jumping leaves it */ }
     else if(!move_y(p->x, &p->y, p->hw, p->hh, p->vy, p->drop > 0)) { if(p->vy < 0) p->vy = 0; }
@@ -512,13 +562,13 @@ static void shots_update(void) {
                 if(fabsf(e->x - s->x) < e->hw + s->r && fabsf(e->y - s->y) < e->hh + s->r) {
                     if(s->k == SH_BOMB) { bomb_burst(s->x, s->y); s->used = 0; break; }
                     if(s->k == SH_ORB) continue;
-                    hurt_foe(e, s->dmg, s->x - s->vx * 3, s->k == SH_BOLT, 0);
+                    g_hero_hit = W.host < 0; hurt_foe(e, s->dmg, s->x - s->vx * 3, s->k == SH_BOLT, 0); g_hero_hit = 0;
                     if(e->used && s->k == SH_ICE) e->frz = 110; if(e->used && s->k == SH_FIRE) e->burn = 120;
                     if(pierces(s)) shot_hit_add(s, id); else { s->used = 0; break; } }
             }
             if(s->used && W.boss.on && !W.boss.dead && fabsf(W.boss.x - s->x) < W.boss.hw + s->r && fabsf(W.boss.y - s->y) < W.boss.hh + s->r && !shot_hit_has(s, 9999) && s->k != SH_ORB) {
                 if(s->k == SH_BOMB) { bomb_burst(s->x, s->y); s->used = 0; continue; }
-                hurt_boss(s->dmg, s->x - s->vx * 3); if(pierces(s)) shot_hit_add(s, 9999); else s->used = 0; }
+                g_hero_hit = W.host < 0; hurt_boss(s->dmg, s->x - s->vx * 3); g_hero_hit = 0; if(pierces(s)) shot_hit_add(s, 9999); else s->used = 0; }
         } else {
             float tx, ty, thw, thh;
             if(foe_target(&tx, &ty, &thw, &thh) && !(s->from >= 0 && s->from == W.host) && fabsf(tx - s->x) < thw + s->r - 1 && fabsf(ty - s->y) < thh + s->r - 1) { hurt_target(s->dmg, s->x - s->vx * 4); s->used = 0; }
@@ -545,6 +595,9 @@ static void boss_defeat(void) {
     Boss* b = &W.boss; b->dead = 1; b->hp = 0; b->st = 99; b->at = 0; hit_stop(30); add_shake(30); snd_sfx("bossDown"); burst(b->x, b->y, 0xFFFFFFFF, 40, 3, 50, .02f, 1, 1.5f);
     for(int i = 0; i < MAXSHOT; i++) if(W.shots[i].used && !W.shots[i].me) W.shots[i].used = 0;
     for(int i = 0; i < MAXFOE; i++) if(W.foes[i].used && i != W.host) kill_foe(&W.foes[i]);
+#ifdef HV_PLUS
+    plus_glim(40, b->x, b->y - 20);
+#endif
     if(!strcmp(b->id, "warden")) grant_power(1, 1); else if(!strcmp(b->id, "colossus")) { grant_power(5, 1); if(SV.masks < 10) { SV.masks++; me.maxHp = 5 + SV.masks; me.hp = me.maxHp; } } else grant_power(8, 1);
 }
 static void p2_done(void) { W.boss.st = 0; W.boss.at = 0; ArenaDef* a = AR(); say(a && a->card[0][0] ? "THE REGENT RISES AGAIN" : "THE REGENT RISES AGAIN", 100); }
@@ -558,7 +611,7 @@ static void boss_phase_check(void) {
 enum { B_IDLE, B_ROAR, B_TRANS, B_SWW, B_SW, B_CROUCH, B_AIR, B_SLAM, B_THW, B_REC, B_SLW, B_SL, B_SPEW, B_CHW, B_CH, B_STAG, B_FAN, B_RAIN, B_HOMING, B_SUMMON, B_TOUT, B_TIN, B_DASHW, B_DASH };
 static void boss_hit(float x, float y, float w, float h, int d) { float tx, ty, thw, thh; if(foe_target(&tx, &ty, &thw, &thh) && in_rect(tx, ty, thw, thh, x, y, w, h)) hurt_target(d, W.boss.x); }
 static void boss_update(void) {
-    Boss* b = &W.boss; ArenaDef* A = AR(); b->at++; if(b->flash) b->flash--;
+    Boss* b = &W.boss; ArenaDef* A = AR(); if(b->frz > 0 && !b->dead) { b->frz--; return; } b->at++; if(b->flash) b->flash--;
     float tx, ty, thw, thh; if(!foe_target(&tx, &ty, &thw, &thh)) { tx = body_x(); ty = body_y(); }
     float dx = tx - b->x, adx = fabsf(dx), fast = b->phase == 2 ? .92f : 1.25f;
     if(!b->fly) { b->vy = fminf(b->vy + GRAV, 7); if(!move_y(b->x, &b->y, b->hw, b->hh, b->vy, 0)) b->vy = 0; b->onG = grounded(b->x, b->y, b->hw, b->hh, 0); if(b->onG && b->vy > 0) b->vy = 0; }
@@ -669,7 +722,10 @@ static void arena_clamp(void) {
 
 /* ---------------- chests, shrines, stones, shard, gate ---------------- */
 void open_chest(Chest* c) {
-    if(c->open) return; c->open = 1; snd_sfx("open"); burst(c->x, c->y - 8, 0xFFFFD27A, 24, 2, 34, 0, 1, 1.5f);
+    if(c->open) return; c->open = 1; snd_sfx("open");
+#ifdef HV_PLUS
+    plus_glim(10, c->x, c->y - 14);
+#endif burst(c->x, c->y - 8, 0xFFFFD27A, 24, 2, 34, 0, 1, 1.5f);
     if(W.cd->idx >= 0 && W.cd->idx < 64) SV.chests[W.cd->idx] |= (u8)(1 << c->id);
     int idx = W.cd->idx; int power = -1;
     if(idx == 2 && c->id == 0) power = 2; else if(idx == 6 && c->id == 0) power = 4; else if(idx == 7 && c->id == 0) power = 6; else if(idx == 8 && c->id == 0) power = 7;
@@ -830,6 +886,9 @@ void world_update(void) {
     if(W.boss.on) boss_update();
     shots_update(); parts_update(); gates_tick();
     { extern void specials_update(void); specials_update(); }
+#ifdef HV_PLUS
+    plus_update();
+#endif
     if(W.host < 0 && !W.deadT) {
         if(hazard_at(me.x, me.y, me.hw, me.hh) || me.y > W.MH * T + 30) {
             if(W.mode == 2 && !MODS[MOD_GOD]) { burst(me.x, me.y, 0xFFFF5A7A, 26, 2.4f, 34, 0, 1, 1.5f); snd_sfx("hurt"); me.hp = 0; arc_end(); return; }
@@ -856,9 +915,18 @@ static int sp_hit(Spec* s, float x, float y, float w, float h, int dmg, int stat
     int n = 0;
     for(int i = 0; i < MAXFOE; i++) { Foe* f = &W.foes[i]; if(!f->used || i == W.host || f->spawnT > 0) continue; int id = i * 64 + (f->gen & 63);
         if(fabsf(f->x - x) < w / 2 + f->hw && fabsf(f->y - y) < h / 2 + f->hh && !sp_has(s, id)) { if(s->nhit < 16) s->hit[s->nhit++] = id; n++;
-            hurt_foe(f, dmg, x, 1, 1); if(f->used) { if(status == 1 && f->stun < stunT) f->stun = stunT; if(status == 2) f->burn = 180; } } }
+            int d2 = dmg;
+#ifdef HV_PLUS
+            d2 = (int)(dmg * 1.5f + .5f);
+#endif
+            g_hero_hit = 1; hurt_foe(f, d2, x, 1, 1); g_hero_hit = 0;
+            if(f->used) { if(status == 1 && f->stun < stunT) f->stun = stunT; if(status == 2) f->burn = 180;
+#ifdef HV_PLUS
+                plus_element(f, SV.form);
+#endif
+            } } }
     Boss* b = &W.boss;
-    if(b->on && !b->dead && !b->intro && !sp_has(s, 9999) && fabsf(b->x - x) < w / 2 + b->hw && fabsf(b->y - y) < h / 2 + b->hh) { if(s->nhit < 16) s->hit[s->nhit++] = 9999; n++; hurt_boss(dmg, x); }
+    if(b->on && !b->dead && !b->intro && !sp_has(s, 9999) && fabsf(b->x - x) < w / 2 + b->hw && fabsf(b->y - y) < h / 2 + b->hh) { if(s->nhit < 16) s->hit[s->nhit++] = 9999; n++; g_hero_hit = 1; hurt_boss(dmg, x); g_hero_hit = 0; }
     return n;
 }
 static float sp_ground(float x, float y) { for(int k = 0; k < 24; k++) { int ty = (int)floorf(y / T) + k; if(solid_t((int)floorf(x / T), ty) || tile_at((int)floorf(x / T), ty) == '=') return ty * T; } return y + 40; }

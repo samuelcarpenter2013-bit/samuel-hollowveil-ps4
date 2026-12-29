@@ -49,7 +49,7 @@ typedef struct {
     int used, gen; char kind; const EKind* k;
     float x, y, vx, vy, hw, hh; int face, on;
     int hp, max, st, at; float home, homeY; int alert, flash, kb; float kbv; int stun, cd, walk; float lx, ly; int idle; float phase;
-    int spawnT, moved, arena, frz, atkT, burn; float aim; int origin_x, origin_y; int ride;
+    int spawnT, moved, arena, frz, atkT, burn, seeT; float aim; int origin_x, origin_y; int ride;
 } Foe;
 typedef struct {
     float x, y, vx, vy, hw, hh; int face, on, wall, coy, buf, dj, airDash, dash, dcd, lock, atk, atkHit, combo, comboT, acd;
@@ -57,6 +57,7 @@ typedef struct {
     int inv, hp, maxHp, heal, cast, hurtT, land, walk, drop, lookT, lookDir, glide, ride;
     float mana, safex, safey;
     int spc, spcd, spT;   /* special charges (3), cooldown, refill timer */
+    int bTonic, bSwift, bWard, bPlume;   /* item buffs */
 } Hero;
 enum { SH_BOLT, SH_ARROW, SH_WAVE, SH_FIRE, SH_LANCE, SH_ICE, SH_SOUL, SH_CRESCENT, SH_SCYTHE, SH_SPARK, SH_ORB, SH_SHARDFALL, SH_PILLAR, SH_ROCK, SH_GLOB, SH_LOCK, SH_STAR, SH_BOMB };
 typedef struct { int used, k; float x, y, vx, vy, r, g; int dmg, me, life, parry, ground, tele, home, seek, ret; u32 c; int hit[6], nhit; int from; } Shot;
@@ -64,7 +65,7 @@ typedef struct { float x, y, vx, vy, g; int t, m; u32 c; u8 glow; float s; } Par
 typedef struct { int k; float x, y; int face, t, K; u32 c; } Fx;   /* k: 0 slash, 1 hero ghost, 2 boss ghost */
 typedef struct {
     int on; char id[12]; float x, y, vx, vy, hw, hh, ground; int face, hp, max, st, at, flash, phase, dead, intro, onG, walk, dashes; float ghost, dy;
-    float p2; int fly;
+    float p2; int fly, frz;
 } Boss;
 typedef struct { int state, wave, waitT; } ArenaRT;
 typedef struct { float x, y; int i, lit; } Shrine;
@@ -104,7 +105,7 @@ typedef struct {
     int shrine, shard; u32 lit, cleared, met;
     /* arcade */
     int arc_seg, arc_kills, arc_over, arc_t, arc_base;
-} World;
+} World;   /* mode: 0 story, 1 bonus, 2 arcade, 3 home island */
 extern World W;
 extern Hero me;
 
@@ -131,7 +132,7 @@ void next_chapter(void);
 void inf_respawn(void);
 float body_x(void); float body_y(void);
 /* items */
-enum { IT_NONE, IT_DRAUGHT, IT_PHIAL, IT_ASH, IT_BOMB, IT_COUNT };
+enum { IT_NONE, IT_DRAUGHT, IT_PHIAL, IT_ASH, IT_BOMB, IT_ELIXIR, IT_TONIC, IT_FEATHER, IT_WARD, IT_THUNDER, IT_SAND, IT_PLUME, IT_COUNT };
 extern const char* ITEM_NAME[IT_COUNT]; extern const char* ITEM_DESC[IT_COUNT]; extern const u32 ITEM_COL[IT_COUNT];
 int  bag_add(int item);
 void use_item(int slot);
@@ -145,4 +146,8 @@ void hud_draw(void);
 void stone_draw(int theme, int v, float x, float y);
 extern int MODS[8];
 enum { MOD_GOD, MOD_MANA, MOD_ITEMS, MOD_VEIL, MOD_ONEHIT, MOD_SPECIAL, MOD_COUNT };
+extern int g_hero_hit;   /* set while the hero's own attack is landing (for crits) */
+#ifdef HV_PLUS
+#include "plus.h"
+#endif
 #endif

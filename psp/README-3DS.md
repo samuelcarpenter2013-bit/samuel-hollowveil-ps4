@@ -37,3 +37,16 @@ Your save and log live in `sd:/3ds/HollowVeil/`.
 | START / SELECT | Pause / mod menu |
 
 The bottom screen shows your forms, masks, bag and these controls.
+
+## New 3DS extras (not in the PSP version)
+
+- **Home Island** (Infinite menu, once you've started a journey): sand and sea, five villagers who tell
+  the story (walk up to them and press Up), the practice range, and three merchants. Each shop has a
+  **STOCK** tab that never runs out and a **SPECIALS** tab: three deals that change every 2 real hours,
+  at most 3 buys per restock, and X to force a restock (10 glimmer, +10 each time, back to 10 at the real restock).
+- **Glimmer**: coins burst from foes (and chests, guardians, chapters, the range) and fly into your sack.
+- **Combat**: mana orbs fly to you from every kill (more on combos), 15% critical hits, specials hit
+  1.5× harder with an element effect per form, and **Veil Seers** in the Infinite Arcade that can spot you
+  through the Veil if you stay in your presence circle too long (moving and dashing make it bigger).
+- **Touch screen**: MAP (the whole level, you, the gate, candles, chests and foes), BAG (tap an item to
+  use it; items stack to 5) and KEYS.

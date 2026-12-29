@@ -280,6 +280,9 @@ void world_draw(void) {
     draw_bg();
     draw_tiles();
     draw_objects();
+#ifdef HV_PLUS
+    plus_draw_world(CX, CY);
+#endif
     for(int i = 0; i < MAXFOE; i++) if(W.foes[i].used && i != W.host) draw_foe(&W.foes[i]);
     draw_boss();
     if(W.host >= 0) draw_foe(&W.foes[W.host]);
@@ -290,6 +293,9 @@ void world_draw(void) {
     draw_parts(0); draw_parts(1);
     draw_lighting();
     draw_weather();
+#ifdef HV_PLUS
+    plus_draw_top(CX, CY);
+#endif
     gfx_img(T_VIG, 0, 0, 64, 64, 0, 0, SW, SH, 0xFFFFFFFF, 0);
     if(W.veil) { gfx_rect(0, 0, SW, SH, 0x40706878, 0); gfx_rect(0, 0, SW, SH, 0x1F3C286E, 0); }
     if(W.hurtFlash) gfx_rect(0, 0, SW, SH, alpha(0xFFFF1E3C, W.hurtFlash / 40.f), 0);

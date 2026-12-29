@@ -123,6 +123,7 @@ void plat_pad(Pad* p) {
     /* New 3DS extras: ZL mends (like holding the circle pad down), C-stick up fires the bolt */
     if(k & KEY_ZL) p->ay = 1;
     if(k & KEY_CSTICK_UP) p->ay = -1;
+    if(k & KEY_TOUCH) { touchPosition t; hidTouchRead(&t); p->touch = 1; p->tx = t.px; p->ty = t.py; } else p->touch = 0;
 }
 
 /* ---------------- audio (needs the DSP firmware dump; without it the game runs silent) ---------------- */

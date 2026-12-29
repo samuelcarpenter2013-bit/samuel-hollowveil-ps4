@@ -9,7 +9,7 @@ static int vsel, boot_t, tips;
 void go_select(void) { g_mode = MODE_SELECT; snd_music("title"); }
 
 static void read_input(void) {
-    Pad p; plat_pad(&p); IN.prev = IN.now; IN.now = p.btn; IN.ax = p.ax; IN.ay = p.ay;
+    Pad p; memset(&p, 0, sizeof p); plat_pad(&p); IN.prev = IN.now; IN.now = p.btn; IN.ax = p.ax; IN.ay = p.ay; IN.ptouch = IN.touch; IN.touch = p.touch; IN.tx = p.tx; IN.ty = p.ty;
 }
 static const char* TIPS[] = {
     "KEEP IT SMOOTH",
@@ -46,7 +46,11 @@ static void tick(void) {
         if(PRESSED(B_TRI)) tips = !tips;
         if(PRESSED(B_X)) { snd_sfx("select"); tips = 0; if(vsel) { g_mode = MODE_INF; inf_enter(); } else { g_mode = MODE_CLASSIC; cl_enter(); } }
         break;
-    case MODE_INF: inf_tick(); break;
+    case MODE_INF: inf_tick();
+#ifdef HV_PLUS
+        plus_touch_tick();
+#endif
+        break;
     case MODE_CLASSIC: cl_tick(); break;
     }
 }
@@ -57,7 +61,9 @@ static void draw(void) {
     else if(g_mode == MODE_SELECT) draw_select();
     else if(g_mode == MODE_INF) inf_draw();
     else cl_draw();
-#ifdef __3DS__
+#if defined(HV_PLUS)
+    plus_bottom();
+#elif defined(__3DS__)
     { extern void draw_bottom(void); draw_bottom(); }
 #endif
     if(SV.fps_show) { char b[16]; snprintf(b, 16, "%.0f FPS", fps_v); text_sh(F_PIX9, b, SW - 4, SH - 4, 9, 0xFF8AFFC8, 1); }
@@ -85,6 +91,9 @@ int main(int argc, char** argv) {
     if(!plat_init(argc, argv)) return 1;
     if(!dat_open(plat_data_file())) { plat_log("HOLLOWVEIL.DAT not found next to the game"); return 1; }
     save_load();
+#ifdef HV_PLUS
+    plus_load();
+#endif
     for(int i = 0; i < MOD_COUNT; i++) MODS[i] = SV.mods[i];
     plat_set_cpu(SV.cpu ? SV.cpu : 333);
     gfx_init(); inf_data_load(); snd_init(); snd_vol(SV.music_vol / 10.f, SV.sfx_vol / 10.f);

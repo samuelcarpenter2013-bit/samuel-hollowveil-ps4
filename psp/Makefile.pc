@@ -6,3 +6,7 @@ hv-pc: $(SRC) src/hv.h src/inf.h
 	$(CC) $(CFLAGS) -o $@ $(SRC) -lm -lz
 clean:
 	rm -f hv-pc
+
+# the New 3DS "plus" features, tested on the PC (renders the bottom screen too: <shot>_bot.png)
+hv-pc-plus: $(SRC) src/plus.c src/plus.h src/hv.h src/inf.h
+	$(CC) $(CFLAGS) -DHV_PLUS -o $@ $(SRC) src/plus.c -lm -lz

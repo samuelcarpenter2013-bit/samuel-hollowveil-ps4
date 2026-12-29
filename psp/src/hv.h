@@ -39,7 +39,7 @@ void gfx_clip(int x, int y, int w, int h);   /* w<=0 turns clipping off */
 /* buttons (PSP layout) */
 enum { B_UP = 1, B_DOWN = 2, B_LEFT = 4, B_RIGHT = 8, B_X = 16, B_O = 32, B_SQ = 64, B_TRI = 128,
        B_L = 256, B_R = 512, B_START = 1024, B_SELECT = 2048 };
-typedef struct { u32 btn; float ax, ay; } Pad;   /* analog nub, -1..1 */
+typedef struct { u32 btn; float ax, ay; int touch, tx, ty; } Pad;   /* analog nub -1..1; touch screen (3DS) */
 void plat_pad(Pad* p);
 
 /* audio: the callback fills interleaved stereo s16 at 44100 Hz; it runs on another thread */
@@ -107,6 +107,7 @@ typedef struct {
     u32 now, prev;          /* buttons this frame / last frame */
     float ax, ay;
     int nub_dash, nub_bolt, nub_heal;   /* the circle-pad gestures */
+    int touch, ptouch, tx, ty;
 } Input;
 extern Input IN;
 #define HELD(b) (IN.now & (b))

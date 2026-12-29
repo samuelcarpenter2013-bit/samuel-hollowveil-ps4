@@ -38,7 +38,11 @@ static void story_go(int step, int keep) {
 }
 static void bonus_go(int idx) { ChapDef* c = chap_by_idx(idx); if(!c) return; W.mode = 1; W.shrine = -1; W.lit = W.cleared = W.met = 0; W.shard = 0; world_load(c, 0); show_banner(c); ui = UI_PLAY; }
 void next_chapter(void) {
+    if(W.mode == 3) { inf_enter(); return; }
     if(W.mode == 2) { arc_next(); return; }
+#ifdef HV_PLUS
+    if(W.mode == 0) plus_glim(15, me.x, me.y - 14);
+#endif
     if(W.mode == 1) { for(int i = 0; i < nbonus; i++) if(bonus_ids[i] == W.cd->idx) SV.bonus_done |= 1u << i; save_write(); ui = UI_BONUS; snd_music("title"); return; }
     if(W.cd->idx == 4) grant_power(3, 1);
     if(inf_story_step + 1 >= NORDER) return;
@@ -66,6 +70,9 @@ static void arc_load(int seg) {
     snprintf(W.banner[0], 64, "STRETCH %d", seg + 1); snprintf(W.banner[1], 64, "%s", THM[c->theme].name); for(char* p = W.banner[1]; *p; p++) if(*p >= 'a' && *p <= 'z') *p -= 32;
     snprintf(W.banner[2], 64, "%s", seg == 0 ? "Three sparks. Heal to five. One life." : seg % 4 == 3 ? "The land grows angry" : ""); W.bannerT = 200;
     snd_music("gauntlet");
+#ifdef HV_PLUS
+    plus_arcade_seers(seg);
+#endif
 }
 void arc_start(void) { W.arc_seg = 0; W.arc_kills = 0; W.arc_base = 0; W.arc_t = 0; W.arc_over = 0; arc_over_t = 0; me.hp = ARC_START; arc_load(0); ui = UI_PLAY; }
 void arc_next(void) { W.arc_base += W.MW - 10; int seg = W.arc_seg + 1; int k = W.arc_kills, b = W.arc_base, t = W.arc_t; arc_load(seg); W.arc_kills = k; W.arc_base = b; W.arc_t = t; snd_sfx("select"); }
@@ -87,10 +94,14 @@ static void backdrop_title(void) {
     for(int j = 1; j <= 2; j++) { char n[24]; snprintf(n, 24, "bg_crypt_%d", j); Tex* L = dat_tex(n); float off = fmodf(g_frame * (j * .15f), SW); if(L) { gfx_img(L, 0, 0, 480, 256, -off, 0, SW, SH, 0xFFFFFFFF, 0); gfx_img(L, 0, 0, 480, 256, SW - off, 0, SW, SH, 0xFFFFFFFF, 0); } }
     gfx_rect(0, 0, SW, SH, 0x8C05030C, 0);
 }
-static const char* MENU_ITEMS[8]; static int menu_n;
+static const char* MENU_ITEMS[10]; static int menu_n;
 static void build_menu(void) {
     menu_n = 0; if(SV.started && SV.chapter >= 0) MENU_ITEMS[menu_n++] = "CONTINUE";
-    MENU_ITEMS[menu_n++] = "NEW JOURNEY"; MENU_ITEMS[menu_n++] = "CHAPTERS"; MENU_ITEMS[menu_n++] = "BONUS TRIALS"; MENU_ITEMS[menu_n++] = "INFINITE ARCADE";
+    MENU_ITEMS[menu_n++] = "NEW JOURNEY";
+#ifdef HV_PLUS
+    if(SV.started) MENU_ITEMS[menu_n++] = "HOME ISLAND";
+#endif
+    MENU_ITEMS[menu_n++] = "CHAPTERS"; MENU_ITEMS[menu_n++] = "BONUS TRIALS"; MENU_ITEMS[menu_n++] = "INFINITE ARCADE";
     MENU_ITEMS[menu_n++] = "CONTROLS"; MENU_ITEMS[menu_n++] = "SETTINGS"; MENU_ITEMS[menu_n++] = "BACK TO VERSIONS";
 }
 void inf_enter(void) {
@@ -243,6 +254,11 @@ static void who_of(const char* w, const char** name, u32* col, const char** spr,
     else if(!strcmp(w, "warden")) { *name = "MAREN"; *col = 0xFFFFD27A; *spr = "warden"; }
     else if(!strcmp(w, "guard")) { *name = "GUARD"; *col = 0xFFFF9AA8; *spr = "sword"; }
     else if(!strcmp(w, "echo")) { *name = "ECHO STONE"; *col = 0xFF9FB4FF; }
+    else if(!strcmp(w, "hob")) { *name = "OLD HOB"; *col = 0xFF6A8AA8; }
+    else if(!strcmp(w, "edda")) { *name = "GRAN EDDA"; *col = 0xFFC8B8E8; }
+    else if(!strcmp(w, "nell")) { *name = "NELL"; *col = 0xFFE8A0B0; }
+    else if(!strcmp(w, "pip")) { *name = "PIP"; *col = 0xFFFFD27A; }
+    else if(!strcmp(w, "marek")) { *name = "MAREK"; *col = 0xFF8AD8A0; }
     else if(!strcmp(w, "N")) { *name = ""; *col = 0xFFA8A0C0; }
     else { static char up[16]; int i = 0; for(; w[i] && i < 15; i++) up[i] = (w[i] >= 'a' && w[i] <= 'z') ? w[i] - 32 : w[i]; up[i] = 0; *name = up; *col = 0xFFE8DCC8; }
 }
@@ -279,6 +295,10 @@ void inf_tick(void) {
             if(!strcmp(m, "CONTINUE")) story_go(SV.chapter, 1);
             else if(!strcmp(m, "NEW JOURNEY")) { SV.chapter = 0; story_go(0, 0); }
             else if(!strcmp(m, "CHAPTERS")) { ui = UI_CHAPTERS; sel = 0; }
+#ifdef HV_PLUS
+            else if(!strcmp(m, "HOME ISLAND")) { extern ChapDef* plus_home_cd(void); W.mode = 3; W.shrine = -1; W.lit = W.cleared = W.met = 0; W.shard = 1; world_load(plus_home_cd(), 0);
+                snprintf(W.banner[0], 64, "HOME ISLAND"); snprintf(W.banner[1], 64, "Merchants  ·  rest  ·  your bag"); snprintf(W.banner[2], 64, "%d GLIMMER", plus_glimmer()); W.bannerT = 220; ui = UI_PLAY; }
+#endif
             else if(!strcmp(m, "BONUS TRIALS")) { ui = UI_BONUS; sel = 0; }
             else if(!strcmp(m, "INFINITE ARCADE")) arc_start();
             else if(!strcmp(m, "CONTROLS")) { ret_ui = UI_MENU; ui = UI_CONTROLS; }
@@ -313,6 +333,9 @@ void inf_tick(void) {
         if(W.arc_over) { arc_over_t++; W.arc_t++; if(arc_over_t > 220 || (arc_over_t > 60 && PRESSED(B_X))) inf_enter(); else { int st = W.tick; world_update(); (void)st; } break; }
         if(!TALKING && !wheel_open && PRESSED(B_START)) { ui = UI_PAUSE; sel = 0; snd_muffle(1); break; }
         if(!TALKING && !wheel_open && PRESSED(B_SELECT)) { ui = UI_MODS; sel = 0; snd_muffle(1); break; }
+#ifdef HV_PLUS
+        if(!wheel_open && plus_play_tick()) { inf_keys(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); break; }
+#endif
         if(!TALKING) wheel_tick();
         play_input();
         if(wheel_open) { if(g_frame % 4 == 0) world_update(); }
@@ -346,8 +369,14 @@ void inf_draw(void) {
     }
     world_draw();
     hud_draw();
+#ifdef HV_PLUS
+    plus_hud();
+#endif
     draw_wheel();
     draw_talk();
+#ifdef HV_PLUS
+    plus_ui_draw();
+#endif
     if(ui == UI_PAUSE) { gfx_rect(0, 0, SW, SH, 0xB0000000, 0); text_sh(F_SER22, "Paused", SW / 2, 70, 26, C_CYAN, 0);
         static const char* P[5] = { "RESUME", "CONTROLS", "SETTINGS", "RESTART FROM THE CANDLE", "QUIT TO MENU" }; static const char* PA[5] = { "RESUME", "CONTROLS", "SETTINGS", "START A NEW RUN", "QUIT TO MENU" };
         menu_list(W.mode == 2 ? PA : P, 5, 112, 20);
@@ -360,5 +389,10 @@ void inf_draw(void) {
 /* test hook: start a story step, a bonus trial (100+n) or the arcade (-1) directly */
 void inf_debug_start(int what) {
     inf_enter();
+#ifdef HV_PLUS
+    if(what == 200) { extern ChapDef* plus_home_cd(void); W.mode = 3; W.shrine = -1; W.shard = 1; world_load(plus_home_cd(), 0); ui = UI_PLAY; return; }
+#endif
     if(what < 0) arc_start(); else if(what >= 100) { if(what - 100 < nbonus) bonus_go(bonus_ids[what - 100]); } else story_go(what < NORDER ? what : 0, 0);
 }
+
+int inf_in_play(void) { return ui == UI_PLAY || ui == UI_PAUSE || ui == UI_MODS; }

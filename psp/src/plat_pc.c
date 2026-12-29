@@ -9,7 +9,7 @@
 
 struct Tex { int w, h, t8; u32* px; const u8* src; };
 void pc_wav(const char* path);
-static u32 fb[SW * SH];
+static u32 fb[SW * SH], fb2[320 * 240]; static u32* tgt = fb; static int TW = SW, TH = SH, bot_used;
 static int clipx0 = 0, clipy0 = 0, clipx1 = SW, clipy1 = SH;
 int pc_frames = 600, pc_frame = 0;
 const char* pc_shots[64]; int pc_shot_at[64], pc_nshots;
@@ -32,10 +32,10 @@ Tex* tex_rgba(int w, int h, const u8* px) { Tex* t = calloc(1, sizeof *t); t->w 
 void tex_update(Tex* t) { for(int i = 0; i < t->w * t->h; i++) { const u8* p = t->src + i * 4; t->px[i] = ARGB(p[3], p[0], p[1], p[2]); } }
 int tex_w(Tex* t) { return t->w; } int tex_h(Tex* t) { return t->h; }
 
-void gfx_begin(u32 clear) { for(int i = 0; i < SW * SH; i++) fb[i] = clear; gfx_clip(0, 0, 0, 0); }
+void gfx_begin(u32 clear) { for(int i = 0; i < SW * SH; i++) fb[i] = clear; for(int i = 0; i < 320 * 240; i++) fb2[i] = 0xFF05030A; tgt = fb; TW = SW; TH = SH; gfx_clip(0, 0, 0, 0); }
 static void put(int x, int y, u32 c, int add) {
     u32 a = c >> 24; if(!a) return;
-    u32* d = &fb[y * SW + x];
+    u32* d = &tgt[y * TW + x];
     u32 dr = (*d >> 16) & 255, dg = (*d >> 8) & 255, db = *d & 255, sr = (c >> 16) & 255, sg = (c >> 8) & 255, sb = c & 255;
     if(add) { dr += sr * a / 255; dg += sg * a / 255; db += sb * a / 255; if(dr > 255) dr = 255; if(dg > 255) dg = 255; if(db > 255) db = 255; }
     else { dr = (sr * a + dr * (255 - a)) / 255; dg = (sg * a + dg * (255 - a)) / 255; db = (sb * a + db * (255 - a)) / 255; }
@@ -71,16 +71,18 @@ void gfx_grad(float x, float y, float w, float h, u32 top, u32 bot, int fl) {
     int y0 = (int)floorf(y + .5f), y1 = (int)floorf(y + h + .5f);
     for(int yy = y0; yy < y1; yy++) { float k = h > 1 ? (yy - y) / h : 0; u32 c = mixc(top, bot, k); c = (c & 0xFFFFFF) | ((u32)lerpf(top >> 24, bot >> 24, k) << 24); gfx_rect(x, yy, w, 1, c, fl); }
 }
-void gfx_clip(int x, int y, int w, int h) { if(w <= 0) { clipx0 = 0; clipy0 = 0; clipx1 = SW; clipy1 = SH; return; } clipx0 = x < 0 ? 0 : x; clipy0 = y < 0 ? 0 : y; clipx1 = x + w > SW ? SW : x + w; clipy1 = y + h > SH ? SH : y + h; }
+void gfx_clip(int x, int y, int w, int h) { if(w <= 0) { clipx0 = 0; clipy0 = 0; clipx1 = TW; clipy1 = TH; return; } clipx0 = x < 0 ? 0 : x; clipy0 = y < 0 ? 0 : y; clipx1 = x + w > TW ? TW : x + w; clipy1 = y + h > TH ? TH : y + h; }
 
-static void png(const char* path) {
-    uLong raw = (SW * 3 + 1) * SH; u8* r = malloc(raw); u8* z = malloc(compressBound(raw)); uLongf zl = compressBound(raw);
-    for(int y = 0; y < SH; y++) { r[y * (SW * 3 + 1)] = 0; for(int x = 0; x < SW; x++) { u32 c = fb[y * SW + x]; u8* p = r + y * (SW * 3 + 1) + 1 + x * 3; p[0] = c >> 16; p[1] = c >> 8; p[2] = c; } }
+static void png_buf(const char* path, const u32* buf, int SW_, int SH_);
+static void png(const char* path) { png_buf(path, fb, SW, SH); if(bot_used) { char b[512]; snprintf(b, 512, "%s_bot.png", path); png_buf(b, fb2, 320, 240); } }
+static void png_buf(const char* path, const u32* fbuf, int W_, int H_) {
+    uLong raw = (W_ * 3 + 1) * H_; u8* r = malloc(raw); u8* z = malloc(compressBound(raw)); uLongf zl = compressBound(raw);
+    for(int y = 0; y < H_; y++) { r[y * (W_ * 3 + 1)] = 0; for(int x = 0; x < W_; x++) { u32 c = fbuf[y * W_ + x]; u8* p = r + y * (W_ * 3 + 1) + 1 + x * 3; p[0] = c >> 16; p[1] = c >> 8; p[2] = c; } }
     compress(z, &zl, r, raw);
     FILE* f = fopen(path, "wb"); if(!f) return;
     static const u8 sig[8] = { 137, 80, 78, 71, 13, 10, 26, 10 }; fwrite(sig, 1, 8, f);
     #define CHUNK(type, data, len) do { u8 l[4] = { (len) >> 24, (len) >> 16, (len) >> 8, (len) }; fwrite(l, 1, 4, f); uLong crc = crc32(0, (const u8*)type, 4); crc = crc32(crc, data, len); fwrite(type, 1, 4, f); fwrite(data, 1, len, f); u8 c[4] = { crc >> 24, crc >> 16, crc >> 8, crc }; fwrite(c, 1, 4, f); } while(0)
-    u8 ih[13] = { 0, 0, SW >> 8, SW & 255, 0, 0, SH >> 8, SH & 255, 8, 2, 0, 0, 0 };
+    u8 ih[13] = { 0, 0, W_ >> 8, W_ & 255, 0, 0, H_ >> 8, H_ & 255, 8, 2, 0, 0, 0 };
     CHUNK("IHDR", ih, 13); CHUNK("IDAT", z, (u32)zl); CHUNK("IEND", ih, 0);
     fclose(f); free(r); free(z);
 }
@@ -128,4 +130,4 @@ static void wav_close(void) {
 void pc_wav(const char* path) { wavf = fopen(path, "wb"); if(wavf) { u8 z[44] = { 0 }; fwrite(z, 1, 44, wavf); atexit(wav_close); } }
 
 const char* plat_data_file(void) { return "HOLLOWVEIL.DAT"; }
-void gfx_screen(int bottom) { (void)bottom; }
+void gfx_screen(int bottom) { if(bottom) { tgt = fb2; TW = 320; TH = 240; bot_used = 1; } else { tgt = fb; TW = SW; TH = SH; } gfx_clip(0, 0, 0, 0); }
