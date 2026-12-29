@@ -1,0 +1,34 @@
+# HollowVeil Portable for the Nintendo 3DS (devkitARM + libctru + citro2d):  make -f Makefile.3ds
+# Makes HollowVeil.3dsx (Homebrew Launcher) and HollowVeil.elf; the CI job turns the elf into a .cia for the HOME Menu.
+ifeq ($(strip $(DEVKITARM)),)
+$(error "Please set DEVKITARM in your environment")
+endif
+include $(DEVKITARM)/3ds_rules
+ARCH    := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
+CFLAGS  := -O2 -Wall -Wno-unused -Wno-misleading-indentation -Wno-unused-but-set-variable -mword-relocations -ffunction-sections -ffast-math $(ARCH) -D__3DS__ -I$(CTRULIB)/include -Isrc
+LDFLAGS := -specs=3dsx.specs $(ARCH)
+LIBS    := -L$(CTRULIB)/lib -lcitro2d -lcitro3d -lctru -lm
+SRC     := core audio inf_data inf_sim inf_draw inf_ui classic main plat_3ds
+OBJ     := $(SRC:%=build3ds/%.o)
+
+all: HollowVeil.3dsx
+
+build3ds/%.o: src/%.c src/hv.h src/inf.h
+	@mkdir -p build3ds
+	$(CC) $(CFLAGS) -c $< -o $@
+
+HollowVeil.elf: $(OBJ)
+	$(CC) $(LDFLAGS) $^ $(LIBS) -o $@
+
+HollowVeil.smdh: 3ds/icon.png
+	smdhtool --create "HollowVeil Portable" "Original + Infinite" "Samuel" $< $@
+
+romfs3ds/HOLLOWVEIL.DAT: data/HOLLOWVEIL.DAT
+	@mkdir -p romfs3ds
+	cp $< $@
+
+HollowVeil.3dsx: HollowVeil.elf HollowVeil.smdh romfs3ds/HOLLOWVEIL.DAT
+	3dsxtool $< $@ --smdh=HollowVeil.smdh --romfs=romfs3ds
+
+clean:
+	rm -rf build3ds romfs3ds HollowVeil.elf HollowVeil.smdh HollowVeil.3dsx

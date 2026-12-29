@@ -1,0 +1,39 @@
+# HollowVeil Portable (Nintendo 3DS)
+
+The native edition of HollowVeil with **Original** and **Infinite** (no Remastered, no network features).
+Made for a New 3DS / New 3DS XL running Luma3DS; it also runs on older 3DS models, more slowly.
+
+## Install to the HOME Menu (CIA)
+
+1. Copy `HollowVeil.cia` to your SD card (for example `sd:/cias/`).
+2. On the 3DS open **FBI** → SD → the folder → `HollowVeil.cia` → **Install CIA**.
+3. Close FBI. **HollowVeil Portable** is now on your HOME Menu.
+
+To update later, install the new `.cia` the same way; your save is kept.
+
+The `.3dsx` is the same game for the Homebrew Launcher (put it in `sd:/3ds/`), if you ever want it.
+
+### Sound
+
+3DS homebrew needs a dump of the sound firmware. If you've never made one, run **DSP1** once
+(it creates `sd:/3ds/dspfirm.cdc`). Without it the game still runs, just silently.
+
+Your save and log live in `sd:/3ds/HollowVeil/`.
+
+## Controls (same positions as on the PSP / PS4)
+
+| 3DS | Action |
+|---|---|
+| D-pad | Move (Down + B drops through a beam; Up reads stones / opens chests) |
+| B | Jump (again in the air: double jump; hold: glide) |
+| Y | Strike |
+| X | Wear the Veil |
+| A | Possess a foe / leave it |
+| R or ZR | Dash (also: flick the circle pad left / right) |
+| Circle pad up or C-stick up | Arcane bolt |
+| ZL, or hold the circle pad down | Mend a wound |
+| Hold L | Form wheel; R cycles; let go of L to take the form |
+| Hold L + X | Swap the wheel to your bag; R cycles; B uses the item |
+| START / SELECT | Pause / mod menu |
+
+The bottom screen shows your forms, masks, bag and these controls.

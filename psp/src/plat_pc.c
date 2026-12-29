@@ -126,3 +126,6 @@ static void wav_close(void) {
     fwrite(h, 1, 44, wavf); fclose(wavf); wavf = NULL;
 }
 void pc_wav(const char* path) { wavf = fopen(path, "wb"); if(wavf) { u8 z[44] = { 0 }; fwrite(z, 1, 44, wavf); atexit(wav_close); } }
+
+const char* plat_data_file(void) { return "HOLLOWVEIL.DAT"; }
+void gfx_screen(int bottom) { (void)bottom; }

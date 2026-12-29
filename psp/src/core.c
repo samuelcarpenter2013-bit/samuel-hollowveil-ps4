@@ -85,7 +85,14 @@ static int utf8(const char** s) {
     else if(c >= 0xC0) { c = ((c & 31) << 6) | (p[0] & 63); p += 1; }
     *s = (const char*)p; return c;
 }
-static int glyph(Font* F, int c) { for(int i = 0; i < F->n; i++) if(F->code[i] == c) return i; return -1; }
+#ifdef __3DS__
+/* the 3DS shows its own button letters where the game says ✕ ○ □ △ (same positions) */
+static int remap(int c) { return c == 0x2715 ? 'B' : c == 0x25CB ? 'A' : c == 0x25A1 ? 'Y' : c == 0x25B3 ? 'X' : c; }
+#else
+static int remap(int c) { return c; }
+#endif
+static int glyph(Font* F, int c) {
+    c = remap(c); for(int i = 0; i < F->n; i++) if(F->code[i] == c) return i; return -1; }
 float text_w(int font, const char* s, float size) {
     Font* F = &FN[font]; float k = size / F->size, w = 0;
     while(*s) { int c = utf8(&s), g = glyph(F, c); w += g >= 0 ? F->adv[g] * k : F->size * .5f * k; }

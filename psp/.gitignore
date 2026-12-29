@@ -7,3 +7,10 @@ HOLLOWVEIL.LOG
 *.prx
 PARAM.SFO
 EBOOT.PBP
+build3ds/
+romfs3ds/
+*.3dsx
+*.smdh
+*.cia
+*.bnr
+*.icn

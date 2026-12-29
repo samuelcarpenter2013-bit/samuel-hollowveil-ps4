@@ -171,3 +171,6 @@ int plat_write(const char* name, const void* p, int n) { FILE* f = fopen(name, "
 float plat_ms(void) { return sceKernelGetSystemTimeLow() / 1000.f; }
 int plat_running(void) { return running; }
 void plat_quit(void) { sceGuTerm(); sceKernelExitGame(); }
+
+const char* plat_data_file(void) { return "HOLLOWVEIL.DAT"; }
+void gfx_screen(int bottom) { (void)bottom; }

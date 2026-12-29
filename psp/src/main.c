@@ -57,14 +57,33 @@ static void draw(void) {
     else if(g_mode == MODE_SELECT) draw_select();
     else if(g_mode == MODE_INF) inf_draw();
     else cl_draw();
+#ifdef __3DS__
+    { extern void draw_bottom(void); draw_bottom(); }
+#endif
     if(SV.fps_show) { char b[16]; snprintf(b, 16, "%.0f FPS", fps_v); text_sh(F_PIX9, b, SW - 4, SH - 4, 9, 0xFF8AFFC8, 1); }
     gfx_end();
     fps_n++; float now = plat_ms(); if(now - fps_t0 >= 1000) { fps_v = fps_n * 1000.f / (now - fps_t0); fps_n = 0; fps_t0 = now; }
 }
 
+#ifdef __3DS__
+/* bottom screen: who you are and what the buttons do */
+void draw_bottom(void) {
+    gfx_screen(1);
+    gfx_grad(0, 0, 320, 240, 0xFF120C1E, 0xFF05030A, 0);
+    text_sh(F_SER22, "HollowVeil", 160, 30, 24, 0xFFFFF7EA, 0);
+    if(g_mode == MODE_INF && SV.started) {
+        extern Hero me; char b[64]; snprintf(b, 64, "FORMS %d / 9    MASKS %d    BAG %d / 12", __builtin_popcount(SV.powers), SV.masks, 0); int n = 0; for(int i = 0; i < 12; i++) n += SV.bag[i] != 0;
+        snprintf(b, 64, "FORMS %d / 9    MASKS %d    BAG %d / 12", __builtin_popcount(SV.powers), SV.masks, n); text_sh(F_PIX9, b, 160, 50, 9, 0xFFFFD27A, 0);
+    }
+    static const char* L[] = { "B  JUMP  ·  HOLD TO GLIDE", "Y  STRIKE", "X  WEAR THE VEIL", "A  POSSESS  /  LEAVE", "R / ZR  DASH", "CIRCLE PAD UP / C-STICK UP  BOLT", "ZL / HOLD CIRCLE PAD DOWN  MEND",
+        "HOLD L  FORM WHEEL  ·  R CYCLES", "HOLD L + X  BAG  ·  R CYCLES  ·  B USES", "START  PAUSE      SELECT  MODS" };
+    for(int i = 0; i < 10; i++) text_sh(F_PIX9, L[i], 16, 74 + i * 16, 9, i % 2 ? 0xFFE8DCC8 : 0xFFF3EAD8, -1);
+    gfx_screen(0);
+}
+#endif
 int main(int argc, char** argv) {
     if(!plat_init(argc, argv)) return 1;
-    if(!dat_open("HOLLOWVEIL.DAT")) { plat_log("HOLLOWVEIL.DAT not found next to the game"); return 1; }
+    if(!dat_open(plat_data_file())) { plat_log("HOLLOWVEIL.DAT not found next to the game"); return 1; }
     save_load();
     for(int i = 0; i < MOD_COUNT; i++) MODS[i] = SV.mods[i];
     plat_set_cpu(SV.cpu ? SV.cpu : 333);

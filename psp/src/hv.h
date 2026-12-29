@@ -51,6 +51,8 @@ void* plat_read(const char* name, int* size);       /* whole file, malloc'd; NUL
 int  plat_write(const char* name, const void* p, int n);
 float plat_ms(void);
 int  plat_running(void);
+const char* plat_data_file(void);  /* where HOLLOWVEIL.DAT lives */
+void gfx_screen(int bottom);        /* 3DS: draw on the bottom screen (320x240, 1:1); elsewhere a no-op */
 void plat_quit(void);
 void plat_log(const char* fmt, ...);
 int  plat_init(int argc, char** argv);

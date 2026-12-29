@@ -87,13 +87,47 @@ jobs:
           name: HollowVeil-Portable-PSP
           path: out
 
+  n3ds:
+    name: 3DS CIA (HollowVeil Portable)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the 3dsx and elf with devkitARM
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src/psp devkitpro/devkitarm:latest sh -c "make -f Makefile.3ds" 2>&1 | tee 3ds-build.log
+          grep -E ": (error|undefined reference)" 3ds-build.log | sed -E 's#^([^:]+):([0-9]+):([0-9]+): error: (.*)#::error file=psp/\1,line=\2::\4#; s#^(.*undefined reference.*)#::error::\1#' || true
+          test -s psp/HollowVeil.3dsx
+      - name: Get makerom and bannertool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ctrtools
+          curl -sSL https://github.com/Epicpkmn11/bannertool/releases/latest/download/bannertool.zip -o bt.zip
+          unzip -j -o bt.zip linux-x86_64/bannertool -d ctrtools
+          URL=$(curl -sSL -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/3DSGuy/Project_CTR/releases | python3 -c "import json,sys;print(next(a['browser_download_url'] for r in json.load(sys.stdin) for a in r['assets'] if a['name'].startswith('makerom') and 'ubuntu' in a['name']))")
+          echo "makerom: $URL"
+          curl -sSL "$URL" -o mr.zip && unzip -j -o mr.zip -d ctrtools
+          chmod +x ctrtools/*
+      - name: Make the CIA (installs to the HOME Menu)
+        run: |
+          cd psp
+          ../ctrtools/bannertool makebanner -i 3ds/banner.png -a 3ds/banner.wav -o banner.bnr
+          ../ctrtools/bannertool makesmdh -s "HollowVeil Portable" -l "HollowVeil Portable: Original + Infinite" -p "Samuel" -i 3ds/icon.png -o icon.icn
+          ../ctrtools/makerom -f cia -o HollowVeil.cia -target t -exefslogo -elf HollowVeil.elf -rsf 3ds/hollowveil.rsf -icon icon.icn -banner banner.bnr -DAPP_ROMFS=romfs3ds -major 0 -minor 1 -micro 0
+          ls -la HollowVeil.cia HollowVeil.3dsx
+          mkdir -p ../out3ds && cp HollowVeil.cia HollowVeil.3dsx ../out3ds/ && cp README-3DS.md ../out3ds/README-3DS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HollowVeil-Portable-3DS
+          path: out3ds
+
   # Pushing a version tag (for example v1.05), or running this workflow by hand with a release tag filled in,
   # publishes a GitHub Release: the PS4 package from the job above,
   # the Mac app, the cover, icon and screenshots in release/media, and the notes in release/notes/<tag>.md.
   release:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != '')
-    needs: [test-engine, ps4, psp]
+    needs: [test-engine, ps4, psp, n3ds]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -107,6 +141,10 @@ jobs:
         with:
           name: HollowVeil-Portable-PSP
           path: dist-psp
+      - uses: actions/download-artifact@v4
+        with:
+          name: HollowVeil-Portable-3DS
+          path: dist-3ds
       - name: Gather the files
         env:
           INPUT_TAG: ${{ github.event.inputs.release_tag }}
@@ -116,6 +154,8 @@ jobs:
           cp dist-pkg/*.pkg "dist/HollowVeil-Collection-${TAG}-PS4.pkg"
           cp game/HollowVeil.html mac/HollowVeil.app/Contents/Resources/game.html
           (cd mac && zip -qr "../dist/HollowVeil-Collection-${TAG}-Mac.zip" HollowVeil.app)
+          cp dist-3ds/HollowVeil.cia "dist/HollowVeil-Portable-${TAG}-3DS.cia"
+          cp dist-3ds/HollowVeil.3dsx "dist/HollowVeil-Portable-${TAG}-3DS.3dsx"
           (cd dist-psp && zip -qr "../dist/HollowVeil-Portable-${TAG}-PSP.zip" .)
           cp release/media/* dist/
           (cd dist && sha256sum *.pkg *.zip > SHA256SUMS.txt)
