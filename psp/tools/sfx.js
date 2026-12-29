@@ -1,0 +1,4 @@
+const NAMES=['alert','arrow','bark','bash','bolt','bossDown','bruteWind','card','chain','charge','clang','crumble','dash','dashBoss','death','deny','djump','fall','flare','gate','glob','heal','healTick','hit','hitBoss','hurt','jump','kill','land','lantern','leap','menu','open','orb','parry','pillar','possess','rain','read','release','roar','select','shard','shrine','slam','slamBig','slash','slash3','step','summon','swing','swoop','tele','throw','unveil','veil','walljump'];let st=0;
+__testFrame=f=>{if(f==2){try{OPT.amb=0}catch(e){}}
+ if(f==20){playSong=()=>{};try{if(songGain)songGain.gain.value=0}catch(e){}songName='';st=AC.currentTime;console.log('@@ST '+st.toFixed(4))}
+ if(f>=40){const i=Math.floor((f-40)/60);if((f-40)%60==0&&i<NAMES.length){lastSfx={};sfx(NAMES[i]);console.log('@@SFX '+NAMES[i]+' '+AC.currentTime.toFixed(4))}if(i>=NAMES.length+1)N.quit()}};

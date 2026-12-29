@@ -60,13 +60,40 @@ jobs:
           name: HollowVeil-Collection-PS4
           path: IV0000-HLWV00006_00-HOLLOWVEILCOLL00.pkg
 
+  psp:
+    name: PSP EBOOT (HollowVeil Portable)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the game on the PC build first (bots play Infinite, the Arcade and Classic)
+        run: |
+          sudo apt-get install -y --no-install-recommends zlib1g-dev >/dev/null
+          cd psp && make -f Makefile.pc && ln -sf data/HOLLOWVEIL.DAT HOLLOWVEIL.DAT
+          for b in step0 step3 step17 arcade classic bonus0; do rm -f HOLLOWVEIL.SAV; ./hv-pc --bot $b --frames 1500 || { echo "::error::bot $b crashed"; exit 1; }; done
+      - name: Build EBOOT.PBP with the pspdev toolchain
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src/psp ghcr.io/pspdev/pspdev:latest sh -c "make -f Makefile.psp" 2>&1 | tee psp-build.log
+          # compiler errors become annotations on the run
+          grep -E ": (error|undefined reference)" psp-build.log | sed -E 's#^([^:]+):([0-9]+):([0-9]+): error: (.*)#::error file=psp/\1,line=\2::\4#; s#^(.*undefined reference.*)#::error::\1#' || true
+          test -s psp/EBOOT.PBP
+      - name: Package the Memory Stick folder
+        run: |
+          mkdir -p out/PSP/GAME/HollowVeil
+          cp psp/EBOOT.PBP psp/data/HOLLOWVEIL.DAT out/PSP/GAME/HollowVeil/
+          cp psp/README-PSP.md out/README-PSP.txt
+          ls -la out/PSP/GAME/HollowVeil
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HollowVeil-Portable-PSP
+          path: out
+
   # Pushing a version tag (for example v1.05), or running this workflow by hand with a release tag filled in,
   # publishes a GitHub Release: the PS4 package from the job above,
   # the Mac app, the cover, icon and screenshots in release/media, and the notes in release/notes/<tag>.md.
   release:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != '')
-    needs: [test-engine, ps4]
+    needs: [test-engine, ps4, psp]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -76,6 +103,10 @@ jobs:
         with:
           name: HollowVeil-Collection-PS4
           path: dist-pkg
+      - uses: actions/download-artifact@v4
+        with:
+          name: HollowVeil-Portable-PSP
+          path: dist-psp
       - name: Gather the files
         env:
           INPUT_TAG: ${{ github.event.inputs.release_tag }}
@@ -85,6 +116,7 @@ jobs:
           cp dist-pkg/*.pkg "dist/HollowVeil-Collection-${TAG}-PS4.pkg"
           cp game/HollowVeil.html mac/HollowVeil.app/Contents/Resources/game.html
           (cd mac && zip -qr "../dist/HollowVeil-Collection-${TAG}-Mac.zip" HollowVeil.app)
+          (cd dist-psp && zip -qr "../dist/HollowVeil-Portable-${TAG}-PSP.zip" .)
           cp release/media/* dist/
           (cd dist && sha256sum *.pkg *.zip > SHA256SUMS.txt)
           ls -la dist

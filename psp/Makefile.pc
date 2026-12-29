@@ -1,0 +1,8 @@
+# PC test build of HollowVeil Portable (software renderer, headless)
+CC ?= gcc
+CFLAGS ?= -O2 -g -Wall -Wno-unused-function -Wno-misleading-indentation -Wno-unused-variable -Wno-unused-but-set-variable
+SRC = src/core.c src/audio.c src/inf_data.c src/inf_sim.c src/inf_draw.c src/inf_ui.c src/classic.c src/main.c src/plat_pc.c src/pc_bot.c
+hv-pc: $(SRC) src/hv.h src/inf.h
+	$(CC) $(CFLAGS) -o $@ $(SRC) -lm -lz
+clean:
+	rm -f hv-pc
