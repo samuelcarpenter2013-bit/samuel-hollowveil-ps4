@@ -17,6 +17,10 @@ u32 (*pc_input_hook)(int frame, float* ax, float* ay);
 static FILE* wavf; static long wav_n;
 static void (*afill)(s16*, int);
 
+static u32* capb; static int capw, caph;
+void gfx_capture(u32* b, int w, int h) { capb = b; capw = w; caph = h; }
+void gfx_capture_end(void) { capb = NULL; }
+const u32* tex_cpu(Tex* t) { return t ? t->px : NULL; }
 static u32 abgr2argb(u32 c) { return (c & 0xFF00FF00u) | ((c >> 16) & 0xFF) | ((c & 0xFF) << 16); }
 
 Tex* tex_t8(int w, int h, const u8* pal, const u8* idx) {
@@ -48,6 +52,7 @@ static u32 modc(u32 t, u32 c) {
 void gfx_img(Tex* t, float sx, float sy, float sw, float sh, float dx, float dy, float dw, float dh, u32 col, int fl) {
     if(!t || dw == 0 || dh == 0) return;
     if(dw < 0) { dx += dw; dw = -dw; fl ^= D_FLIPX; }
+    if(capb) { soft_img(capb, capw, caph, t->px, t->w, t->h, sx, sy, sw, sh, dx, dy, dw, dh, col, fl); return; }
     int x0 = (int)floorf(dx + .5f), y0 = (int)floorf(dy + .5f), x1 = (int)floorf(dx + dw + .5f), y1 = (int)floorf(dy + dh + .5f);
     if(x0 < clipx0) x0 = clipx0; if(y0 < clipy0) y0 = clipy0; if(x1 > clipx1) x1 = clipx1; if(y1 > clipy1) y1 = clipy1;
     for(int y = y0; y < y1; y++) {
@@ -62,6 +67,7 @@ void gfx_img(Tex* t, float sx, float sy, float sw, float sh, float dx, float dy,
     }
 }
 void gfx_rect(float x, float y, float w, float h, u32 col, int fl) {
+    if(capb) { soft_rect(capb, capw, caph, x, y, w, h, col); return; }
     int x0 = (int)floorf(x + .5f), y0 = (int)floorf(y + .5f), x1 = (int)floorf(x + w + .5f), y1 = (int)floorf(y + h + .5f);
     if(x1 == x0 && w > .2f) x1 = x0 + 1; if(y1 == y0 && h > .2f) y1 = y0 + 1;
     if(x0 < clipx0) x0 = clipx0; if(y0 < clipy0) y0 = clipy0; if(x1 > clipx1) x1 = clipx1; if(y1 > clipy1) y1 = clipy1;

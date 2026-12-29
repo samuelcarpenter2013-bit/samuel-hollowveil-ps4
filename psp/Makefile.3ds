@@ -5,10 +5,10 @@ $(error "Please set DEVKITARM in your environment")
 endif
 include $(DEVKITARM)/3ds_rules
 ARCH    := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
-CFLAGS  := -O2 -Wall -Wno-unused -Wno-misleading-indentation -Wno-unused-but-set-variable -mword-relocations -ffunction-sections -ffast-math $(ARCH) -D__3DS__ -DHV_PLUS -I$(CTRULIB)/include -Isrc
+CFLAGS  := -O2 -Wall -Wno-unused -Wno-misleading-indentation -Wno-unused-but-set-variable -mword-relocations -ffunction-sections -ffast-math $(ARCH) -D__3DS__ -DHV_PLUS -DHV_SMALL -DHV_TILECACHE -I$(CTRULIB)/include -Isrc
 LDFLAGS := -specs=3dsx.specs $(ARCH)
 LIBS    := -L$(CTRULIB)/lib -lcitro2d -lcitro3d -lctru -lm
-SRC     := core audio inf_data inf_sim inf_draw inf_ui classic main plat_3ds plus
+SRC     := core audio inf_data inf_sim inf_draw inf_ui classic main plat_3ds plus soft
 OBJ     := $(SRC:%=build3ds/%.o)
 
 all: HollowVeil.3dsx

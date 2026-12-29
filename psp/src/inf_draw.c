@@ -30,9 +30,9 @@ static int pgate_type(int tx, int ty) { for(int i = 0; i < W.npg; i++) if(W.pg[i
 static int pgate_t(int tx, int ty) { for(int i = 0; i < W.npg; i++) if(W.pg[i].type && W.pg[i].x == tx && W.pg[i].y == ty) return W.pg[i].t; return 0; }
 static int sol(int tx, int ty) { return solid_t(tx, ty); }
 
-static void draw_tiles(void) {
+/* pass: 1 = the parts that never move (cached on the 3DS), 2 = the moving parts, 3 = everything */
+static void draw_tiles_area(int pass, int x0, int x1, int y0, int y1) {
     Theme* th = W.th; int ti = (int)(th - THM);
-    int x0 = (int)floorf(CX / T) - 1, x1 = (int)floorf((CX + SW) / T) + 1, y0 = (int)floorf(CY / T) - 1, y1 = (int)floorf((CY + SH) / T) + 1;
     u32 topEdge = alpha(mixc(th->top, 0xFFFFFFFF, .15f), .4f), lip = mixc(th->top, th->stone, .35f), lipHi = mixc(th->top, 0xFFFFFFFF, .35f), mossTip = mixc(th->top, 0xFFFFFFFF, .2f), drip = mixc(th->moss, 0xFF000000, .2f);
     int iron = !strcmp(th->name, "foundry") || !strcmp(th->name, "spire");
     u32 liq = !strcmp(th->liquid, "lava") ? 0xFFFF6A20 : !strcmp(th->liquid, "veil") ? 0xFF8B4FE0 : 0xFF2A6A8A, liqTop = !strcmp(th->liquid, "lava") ? 0xFFFFD27A : !strcmp(th->liquid, "veil") ? 0xFFD8B8FF : 0xFF9FE8FF;
@@ -41,13 +41,14 @@ static void draw_tiles(void) {
         char c = tile_at(tx, ty); float X = SX(tx * T), Y = SY(ty * T);
         if(c == '#' || c == 'x') {
             int pt = c == 'x' ? pgate_type(tx, ty) : 0;
-            if(pt) {
+            if(pt) { if(!(pass & 2)) continue;
                 float b = pgate_t(tx, ty) / 24.f;
                 if(pt == 'v') { gfx_rect(X, Y, T, T, alpha(0xFF3A1A10, 1 - b), 0); for(int i = 0; i < 5; i++) gfx_rect(X + 1 + i * 3, Y + 2 + (i % 2) * 4, 2, 11, alpha(i % 2 ? 0xFFFF8A3A : 0xFF8A3A1A, 1 - b), 0); }
                 else if(pt == 'G') { gfx_rect(X, Y, T, T, alpha(0xFF123A32, .75f - b * .6f), 0); for(int i = 0; i < 3; i++) { float yy = Y + fmodf(W.tick * .4f + i * 6 + tx * 5, 16); gfx_rect(X + 2 + i * 5, yy, 2, 3, 0xFF8AFFC8, 0); } }
                 else { gfx_rect(X, Y, T, T, 0xFF2A2832, 0); gfx_rect(X, Y, T, 1, 0xFF5A5868, 0); gfx_rect(X + 7, Y, 2, T, 0xFF1A1820, 0); int on = 0; for(int i = 0; i < W.ncrys; i++) on |= W.crys[i].on; gfx_rect(X + 6, Y + 6, 4, 4, on ? 0xFFE8D8FF : 0xFF4A4070, 0); }
                 continue;
             }
+            if(!(pass & 1)) continue;
             int up = sol(tx, ty - 1) || tile_at(tx, ty - 1) == '|', dn = sol(tx, ty + 1), lf = sol(tx - 1, ty), rt = sol(tx + 1, ty);
             stone_draw(ti, (tx * 7 + ty * 13) % 9, X, Y);
             if(!lf) gfx_rect(X, Y, 1, 16, topEdge, 0);
@@ -61,29 +62,71 @@ static void draw_tiles(void) {
                 int ice = 0; if(tile_at(tx, ty - 1) != '~' && 0) ice = 1;
                 for(int i = 0; i < 10; i++) gfx_rect(X + cr[i][0], Y + cr[i][1], 1.5f, 2, ice ? 0x99BFF4FF : 0x99FFB347, 0);
             }
-        } else if(c == '^') {
+        } else if(c == '^') { if(!(pass & 1)) continue;
             gfx_rect(X, Y + 13, 16, 3, 0xFF120C1A, 0);
             for(int i = 0; i < 4; i++) { float h = 9 + (i % 2) * 3, bx = X + i * 4;
                 gfx_rect(bx + .5f, Y + 16 - h * .45f, 1.5f, h * .45f, 0xFFE8ECFF, 0); gfx_rect(bx + 1.5f, Y + 16 - h, 1, h, 0xFFE8ECFF, 0);
                 gfx_rect(bx + 2.5f, Y + 16 - h * .5f, 1.2f, h * .5f, 0xFF6A6F94, 0); gfx_rect(bx + 2, Y + 16 - h * .8f, .7f, h * .3f, 0xFF6A6F94, 0); }
-        } else if(c == '=') {
+        } else if(c == '=') { if(!(pass & 1)) continue;
             u32 w = iron ? 0xFF4A4250 : 0xFF5E3C24, wl = iron ? 0xFF7A7086 : 0xFF8A5A35;
             gfx_rect(X, Y, 16, 5, 0xFF0A0612, 0); gfx_rect(X, Y + .5f, 16, 4, w, 0); gfx_rect(X, Y + .5f, 16, 1, wl, 0); gfx_rect(X + (tx % 2 ? 11 : 3), Y + 1, 1, 3.5f, 0x66000000, 0);
             if(tile_at(tx - 1, ty) != '=' || tile_at(tx + 1, ty) != '=') { float sx = tile_at(tx - 1, ty) != '=' ? X + 1 : X + 13; gfx_rect(sx, Y + 4, 2, 5, w, 0); gfx_rect(sx - 1, Y + 8, 4, 1.5f, w, 0); }
         } else if(c == '~') {
             int surf = tile_at(tx, ty - 1) != '~';
-            gfx_rect(X, Y + (surf ? 3 : 0), 16, surf ? 13 : 16, alpha(liq, .72f), 0);
-            if(surf) { float w = sinf(W.tick / 14.f + tx) * 1.2f; gfx_rect(X, Y + 2 + w, 16, 1.5f, alpha(liqTop, .85f), 0); if(!strcmp(th->liquid, "lava")) glow(X + 8, Y + 4, 14, 0xFFFF8A3A, .25f); }
-        } else if(c == '|' && W.gates[ty * W.MW + tx]) {
+            if(pass & 1) gfx_rect(X, Y + (surf ? 3 : 0), 16, surf ? 13 : 16, alpha(liq, .72f), 0);
+            if(surf && (pass & 2)) { float w = sinf(W.tick / 14.f + tx) * 1.2f; gfx_rect(X, Y + 2 + w, 16, 1.5f, alpha(liqTop, .85f), 0); if(!strcmp(th->liquid, "lava")) glow(X + 8, Y + 4, 14, 0xFFFF8A3A, .25f); }
+        } else if(c == '|' && W.gates[ty * W.MW + tx]) { if(!(pass & 2)) continue;
             gfx_rect(X + 2, Y, 12, 16, 0xFF1A1424, 0); for(int i = 0; i < 3; i++) gfx_rect(X + 3 + i * 4, Y, 2, 16, mixc(th->accent, 0xFF000000, .3f), 0);
             gfx_rect(X + 2, Y + 7, 12, 2, th->accent, 0);
-        } else if(c == '*') {
+        } else if(c == '*') { if(!(pass & 2)) continue;
             float x = X + 8, y = Y + 8 + sinf(W.tick / 12.f) * 2; glow(x, y, 26, 0xFF9FFCFF, .7f);
             for(int k = 0; k < 6; k++) { float a = W.tick / 40.f + k * 1.047f; gfx_rect(x + cosf(a) * 11, y + sinf(a) * 5, 1, 1, 0xFFD9FFFF, 0); }
             for(int i = 0; i < 14; i++) { float w = i < 8 ? i * .9f : (14 - i) * 1.2f; gfx_rect(x - w / 2, y - 8 + i, w / 2, 1, 0xFFB8FFFF, 0); gfx_rect(x, y - 8 + i, w / 2, 1, 0xFF2F9FB8, 0); }
         }
     }
 }
+
+static void draw_tiles(int pass) { draw_tiles_area(pass, (int)floorf(CX / T) - 1, (int)floorf((CX + SW) / T) + 1, (int)floorf(CY / T) - 1, (int)floorf((CY + SH) / T) + 1); }
+
+/* ---- the 3DS keeps the still parts of the level painted in 256-pixel chunks: a few big pictures a frame
+   instead of thousands of little ones. A chunk is repainted when a tile in or next to it changes. ---- */
+#ifdef HV_TILECACHE
+#define CK 256
+#define NCK 10
+typedef struct { int cx, cy, valid, used; const char* lvl; Tex* t; u32* argb; u8* rgba; } Chunk;
+static Chunk CKS[NCK]; static int ck_clock;
+void tiles_changed(int tx, int ty) {
+    for(int i = 0; i < NCK; i++) { Chunk* c = &CKS[i]; if(!c->valid) continue;
+        int x0 = c->cx * 16 - 1, x1 = c->cx * 16 + 16, y0 = c->cy * 16 - 1, y1 = c->cy * 16 + 16;
+        if(tx >= x0 && tx <= x1 && ty >= y0 && ty <= y1) c->valid = 0; }
+}
+static void chunk_paint(Chunk* c) {
+    if(!c->argb) { c->argb = malloc(CK * CK * 4); c->rgba = hv_alloc(CK * CK * 4); }
+    memset(c->argb, 0, CK * CK * 4);
+    float sx = CX, sy = CY; CX = c->cx * CK; CY = c->cy * CK;
+    gfx_capture(c->argb, CK, CK);
+    draw_tiles_area(1, c->cx * 16 - 1, c->cx * 16 + 16, c->cy * 16 - 1, c->cy * 16 + 16);
+    gfx_capture_end();
+    CX = sx; CY = sy;
+    for(int i = 0; i < CK * CK; i++) { u32 v = c->argb[i]; u8* p = c->rgba + i * 4; p[0] = (v >> 16) & 255; p[1] = (v >> 8) & 255; p[2] = v & 255; p[3] = v >> 24; }
+    if(!c->t) c->t = tex_rgba(CK, CK, c->rgba); else tex_update(c->t);
+    c->valid = 1; c->lvl = W.map;
+}
+static void draw_chunks(void) {
+    int cx0 = (int)floorf(CX / CK), cx1 = (int)floorf((CX + SW - 1) / CK), cy0 = (int)floorf(CY / CK), cy1 = (int)floorf((CY + SH - 1) / CK);
+    for(int cy = cy0; cy <= cy1; cy++) for(int cx = cx0; cx <= cx1; cx++) {
+        if(cx < 0 || cy < 0 || cx * CK >= W.MW * T || cy * CK >= W.MH * T) continue;
+        Chunk* c = NULL;
+        for(int i = 0; i < NCK; i++) if(CKS[i].valid && CKS[i].lvl == W.map && CKS[i].cx == cx && CKS[i].cy == cy) c = &CKS[i];
+        if(!c) { int best = 0; for(int i = 0; i < NCK; i++) { if(!CKS[i].valid || CKS[i].lvl != W.map) { best = i; break; } if(CKS[i].used < CKS[best].used) best = i; }
+            c = &CKS[best]; c->cx = cx; c->cy = cy; chunk_paint(c); }
+        c->used = ++ck_clock;
+        gfx_img(c->t, 0, 0, CK, CK, cx * CK - CX, cy * CK - CY, CK, CK, 0xFFFFFFFF, 0);
+    }
+}
+#else
+void tiles_changed(int tx, int ty) { (void)tx; (void)ty; }
+#endif
 
 static void draw_objects(void) {
     Theme* th = W.th;
@@ -218,14 +261,16 @@ static void draw_fx(void) {
     }
 }
 /* ---- lighting: a coarse map of darkness, holes cut by every light, stretched over the screen ---- */
+#define LW ((SW + 7) / 8)
+#define LH ((SH + 7) / 8)
 static void light_hole(float* D, float x, float y, float r, float a) {
-    x = SX(x) / 8; y = SY(y) / 8; r /= 8; if(x < -r || x > 60 + r || y < -r || y > 34 + r) return;
-    int x0 = (int)fmaxf(0, x - r), x1 = (int)fminf(59, x + r), y0 = (int)fmaxf(0, y - r), y1 = (int)fminf(33, y + r);
-    for(int j = y0; j <= y1; j++) for(int i = x0; i <= x1; i++) { float d = hypotf(i + .5f - x, j + .5f - y) / r; if(d >= 1) continue; float L = d < .45f ? lerpf(1, .55f, d / .45f) : lerpf(.55f, 0, (d - .45f) / .55f); D[j * 60 + i] *= 1 - a * L; }
+    x = SX(x) / 8; y = SY(y) / 8; r /= 8; if(x < -r || x > LW + r || y < -r || y > LH + r) return;
+    int x0 = (int)fmaxf(0, x - r), x1 = (int)fminf(LW - 1, x + r), y0 = (int)fmaxf(0, y - r), y1 = (int)fminf(LH - 1, y + r);
+    for(int j = y0; j <= y1; j++) for(int i = x0; i <= x1; i++) { float d = hypotf(i + .5f - x, j + .5f - y) / r; if(d >= 1) continue; float L = d < .45f ? lerpf(1, .55f, d / .45f) : lerpf(.55f, 0, (d - .45f) / .55f); D[j * LW + i] *= 1 - a * L; }
 }
 static void draw_lighting(void) {
     static float D[60 * 34]; float amb = W.th->amb; if(!strcmp(W.th->name, "spire") && W.boss.on && W.boss.phase == 2) amb += .12f;
-    for(int i = 0; i < 60 * 34; i++) D[i] = amb;
+    for(int i = 0; i < LW * LH; i++) D[i] = amb;
     light_hole(D, body_x(), body_y() - 4, W.host >= 0 ? 60 : W.veil ? 50 : 84, .95f);
     for(int i = 0; i < W.ntorch; i++) light_hole(D, W.torches[i][0], W.torches[i][1], 64, .9f);
     for(int i = 0; i < W.nshrine; i++) light_hole(D, W.shrines[i].x, W.shrines[i].y, W.shrines[i].lit ? 70 : 30, W.shrines[i].lit ? .9f : .4f);
@@ -240,12 +285,12 @@ static void draw_lighting(void) {
         if(c == '*') light_hole(D, tx * T + 8, ty * T + 8, 60, .9f);
         else if(c == '~' && tile_at(tx, ty - 1) != '~' && !strcmp(W.th->liquid, "lava") && tx % 2 == 0) light_hole(D, tx * T + 8, ty * T, 46, .6f); }
     u32 c = W.th->amc;
-    for(int j = 0; j < 34; j++) for(int i = 0; i < 60; i++) { u8* p = LPX + (j * 64 + i) * 4; p[0] = (c >> 16) & 255; p[1] = (c >> 8) & 255; p[2] = c & 255; p[3] = (u8)(clampf(D[j * 60 + i], 0, 1) * 255); }
+    for(int j = 0; j < LH; j++) for(int i = 0; i < LW; i++) { u8* p = LPX + (j * 64 + i) * 4; p[0] = (c >> 16) & 255; p[1] = (c >> 8) & 255; p[2] = c & 255; p[3] = (u8)(clampf(D[j * LW + i], 0, 1) * 255); }
     /* repeat the last row/column so filtering does not bleed in transparent texels */
-    for(int j = 0; j < 34; j++) memcpy(LPX + (j * 64 + 60) * 4, LPX + (j * 64 + 59) * 4, 4);
-    memcpy(LPX + 34 * 64 * 4, LPX + 33 * 64 * 4, 64 * 4);
+    for(int j = 0; j < LH; j++) memcpy(LPX + (j * 64 + LW) * 4, LPX + (j * 64 + LW - 1) * 4, 4);
+    memcpy(LPX + LH * 64 * 4, LPX + (LH - 1) * 64 * 4, 64 * 4);
     tex_update(T_LIGHT);
-    gfx_img(T_LIGHT, 0, 0, 60, 34, -4, -4, SW + 8, SH + 8, 0xFFFFFFFF, 0);
+    gfx_img(T_LIGHT, 0, 0, LW, LH, -4, -4, LW * 8 + 8, LH * 8 + 8, 0xFFFFFFFF, 0);
     for(int i = 0; i < W.ntorch; i++) glow(SX(W.torches[i][0]), SY(W.torches[i][1]), 30, 0xFFFF8A3A, .45f);
     for(int i = 0; i < W.nshrine; i++) if(W.shrines[i].lit) glow(SX(W.shrines[i].x), SY(W.shrines[i].y), 30, 0xFFFFD27A, .4f);
 }
@@ -278,7 +323,11 @@ void world_draw(void) {
     CX = roundf(W.camx); CY = roundf(W.camy);
     if(W.shake) { W.shake--; CX += roundf((rnd(W.tick) - .5f) * W.shake * .35f); CY += roundf((rnd(W.tick + 9) - .5f) * W.shake * .35f); }
     draw_bg();
-    draw_tiles();
+#ifdef HV_TILECACHE
+    draw_chunks(); draw_tiles(2);
+#else
+    draw_tiles(3);
+#endif
     draw_objects();
 #ifdef HV_PLUS
     plus_draw_world(CX, CY);

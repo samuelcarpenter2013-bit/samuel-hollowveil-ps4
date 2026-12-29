@@ -85,9 +85,9 @@ static int utf8(const char** s) {
     else if(c >= 0xC0) { c = ((c & 31) << 6) | (p[0] & 63); p += 1; }
     *s = (const char*)p; return c;
 }
-#ifdef __3DS__
-/* the 3DS shows its own button letters where the game says ✕ ○ □ △ (same positions) */
-static int remap(int c) { return c == 0x2715 ? 'B' : c == 0x25CB ? 'A' : c == 0x25A1 ? 'Y' : c == 0x25B3 ? 'X' : c; }
+#if defined(__3DS__) || defined(HV_NINTENDO)
+/* the 3DS shows its own button letters where the game says ✕ ○ □ △ (A confirms and jumps, B goes back) */
+static int remap(int c) { return c == 0x2715 ? 'A' : c == 0x25CB ? 'B' : c == 0x25A1 ? 'Y' : c == 0x25B3 ? 'X' : c; }
 #else
 static int remap(int c) { return c; }
 #endif

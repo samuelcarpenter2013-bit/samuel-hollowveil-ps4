@@ -1,6 +1,6 @@
 # HollowVeil Portable for the PSP. Build with the pspdev toolchain:  make -f Makefile.psp
 TARGET = hollowveil
-OBJS = src/core.o src/audio.o src/inf_data.o src/inf_sim.o src/inf_draw.o src/inf_ui.o src/classic.o src/main.o src/plat_psp.o
+OBJS = src/soft.o src/core.o src/audio.o src/inf_data.o src/inf_sim.o src/inf_draw.o src/inf_ui.o src/classic.o src/main.o src/plat_psp.o
 INCDIR = src
 CFLAGS = -O2 -G0 -Wall -Wno-unused -Wno-misleading-indentation -fsingle-precision-constant -ffast-math
 CXXFLAGS = $(CFLAGS)

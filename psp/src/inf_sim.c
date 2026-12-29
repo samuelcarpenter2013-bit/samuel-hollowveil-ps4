@@ -14,7 +14,8 @@ extern int inf_story_step;   /* inf_ui.c */
 
 /* ---------------- tiles ---------------- */
 char tile_at(int tx, int ty) { if(tx < 0 || tx >= W.MW) return '#'; if(ty < 0 || ty >= W.MH) return '.'; return W.map[ty * W.MW + tx]; }
-static void set_tile(int tx, int ty, char c) { if(tx >= 0 && tx < W.MW && ty >= 0 && ty < W.MH) W.map[ty * W.MW + tx] = c; }
+void tiles_changed(int tx, int ty);
+static void set_tile(int tx, int ty, char c) { if(tx >= 0 && tx < W.MW && ty >= 0 && ty < W.MH) { W.map[ty * W.MW + tx] = c; tiles_changed(tx, ty); } }
 int solid_t(int tx, int ty) { char c = tile_at(tx, ty); return c == '#' || c == 'x' || (c == '|' && tx >= 0 && tx < W.MW && ty >= 0 && ty < W.MH && W.gates[ty * W.MW + tx]); }
 int solid_p(float x, float y) { return solid_t((int)floorf(x / T), (int)floorf(y / T)); }
 char tile_p(float x, float y) { return tile_at((int)floorf(x / T), (int)floorf(y / T)); }
@@ -747,6 +748,7 @@ static void interact(Keys* k) {
     }
     for(int i = 0; i < W.nshrine; i++) { Shrine* s = &W.shrines[i];
         if(fabsf(me.x - s->x) < 14 && fabsf(me.y - s->y) < 16 && me.on) {
+            if(W.mode == 2) continue;   /* the Arcade: candles do not mend; sparks come back once a stretch */
             if(!s->lit || W.shrine != s->i) { s->lit = 1; W.lit |= 1u << s->i; W.shrine = s->i; me.hp = me.maxHp; snd_sfx("shrine"); burst(s->x, s->y - 6, 0xFFFFD27A, 26, 1.6f, 40, -.01f, 1, 1.5f); say("THE CANDLE REMEMBERS YOU", 110);
                 extern void inf_save_progress(void); inf_save_progress(); }
             else if(me.hp < me.maxHp && W.tick % 30 == 0) { me.hp++; snd_sfx("healTick"); }

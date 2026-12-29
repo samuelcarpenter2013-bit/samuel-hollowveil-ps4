@@ -8,8 +8,8 @@
 #define ROWS 16
 #define CVEIL (30 * 60)
 #define CCOOL (3 * 60)
-static const float K = 272.f / 192.f;
-#define VWC (SW / (272.f / 192.f))
+#define K (SH / 192.f)
+#define VWC (SW / (SH / 192.f))
 
 typedef struct { char who[12]; char* text; } CLine;
 typedef struct { int w; u32 col[4]; char name[48]; char* rows; CLine story[12]; int ns; CLine after[8]; int na; } CLevel;
@@ -143,7 +143,7 @@ static void update(CK* k) {
         else if(veil) { int best = -1; float bd = 28; for(int i = 0; i < 16; i++) if(foes[i].used && foes[i].kind != 'k') { float d = dist(&foes[i], &me); if(d < bd) { bd = d; best = i; } }
             if(best >= 0) { CB* f = &foes[best]; burst(me.x, me.y, 0xFF7FF6FF, 12); burst(f->x, f->y, 0xFFC9A0FF, 20); host = best; f->stun = 0; f->alert = 0; f->atk = 0; f->lock = 0; f->vx = 0; veil = 0; exposed = 0;
                 say(f->kind == 'a' ? "YOU WEAR THE SWORDSMAN" : f->kind == 'b' ? "YOU WEAR THE ARCHER" : "YOU WEAR THE BRUTE"); beep(500, .25f, 1); } else say("GET CLOSER"); }
-        else say("VEIL FIRST (TRIANGLE)"); }
+        else say("VEIL FIRST  ·  △"); }
     CB* b = body(); if(b->atk) b->atk--;
     control(b, k);
     if(k->atkP && !b->atk) { if(veil) { veil = 0; cool = CCOOL; } swing(b, k->d && !b->on); }

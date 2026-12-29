@@ -174,3 +174,6 @@ void plat_quit(void) { sceGuTerm(); sceKernelExitGame(); }
 
 const char* plat_data_file(void) { return "HOLLOWVEIL.DAT"; }
 void gfx_screen(int bottom) { (void)bottom; }
+void gfx_capture(u32* b, int w, int h) { (void)b; (void)w; (void)h; }
+void gfx_capture_end(void) {}
+const u32* tex_cpu(Tex* t) { (void)t; return NULL; }

@@ -88,6 +88,7 @@ static void menu_list(const char** items, int n, float y, float gap) {
     for(int i = 0; i < n; i++) { int on = i == sel; float sz = on ? 15.5f : 14; text_sh(F_SER14, items[i], SW / 2, y + i * gap, sz, on ? 0xFFFFFFFF : 0xFFC9B9B0, 0);
         if(on) { float w = text_w(F_SER14, items[i], sz) / 2 + 12, p = sinf(g_frame / 10.f) * 2; gfx_rect(SW / 2 - w - p - 6, y + i * gap - 6, 6, 2, 0xFFFF4560, 0); gfx_rect(SW / 2 + w + p, y + i * gap - 6, 6, 2, 0xFFFF4560, 0); } }
 }
+#define VROWS ((SH - 120) / 17)
 static int nav(int n) { if(PRESSED(B_UP)) { sel = (sel + n - 1) % n; snd_sfx("menu"); } if(PRESSED(B_DOWN)) { sel = (sel + 1) % n; snd_sfx("menu"); } return PRESSED(B_X); }
 static void backdrop_title(void) {
     Tex* t = dat_tex("bg_crypt_0"); if(t) gfx_img(t, 0, 0, 480, 256, 0, 0, SW, SH, 0xFFFFFFFF, 0);
@@ -113,7 +114,7 @@ static const char* CONTROL_LINES[] = {
     "D-PAD  ·  MOVE   (DOWN + ✕ DROPS THROUGH A BEAM,  UP READS STONES / OPENS CHESTS)",
     "✕  JUMP   (AGAIN IN THE AIR: DOUBLE JUMP,  HOLD: GLIDE)",
     "□  STRIKE   (UP + □ / DOWN + □ IN THE AIR: BOUNCE)",
-    "△  WEAR THE VEIL    ○  SPECIAL (3 CHARGES)  ·  WHILE VEILED: POSSESS / LEAVE",
+    "△  WEAR THE VEIL     ○  SPECIAL (3 CHARGES)  ·  VEILED: POSSESS / LEAVE",
     "R  ·  DASH  (OR FLICK THE CIRCLE PAD)   ·   CIRCLE PAD UP: ARCANE BOLT",
     "CIRCLE PAD  ·  HOLD DOWN WHILE STANDING: MEND A WOUND (33 MANA)",
     "HOLD L  ·  FORM WHEEL,  R CYCLES,  LET GO OF L TO TAKE THE FORM",
@@ -122,8 +123,8 @@ static const char* CONTROL_LINES[] = {
 };
 static void draw_controls(void) {
     gfx_rect(0, 0, SW, SH, 0xE6080610, 0);
-    text_sh(F_SER22, "Controls", SW / 2, 34, 22, C_GOLD, 0);
-    for(int i = 0; i < 9; i++) text_sh(F_PIX9, CONTROL_LINES[i], SW / 2, 64 + i * 19, 9, i % 2 ? C_TEXT : 0xFFE8DCC8, 0);
+    text_sh(F_SER22, "Controls", SW / 2, 30, 22, C_GOLD, 0);
+    for(int i = 0; i < 9; i++) { float sz = 9; while(sz > 6 && text_w(F_PIX9, CONTROL_LINES[i], sz) > SW - 12) sz -= .5f; text_sh(F_PIX9, CONTROL_LINES[i], SW / 2, 54 + i * (SH - 80) / 9.f, sz, i % 2 ? C_TEXT : 0xFFE8DCC8, 0); }
     text_sh(F_PIX9, "○  BACK", SW / 2, SH - 16, 9, C_DIM, 0);
 }
 static const char* SET_NAMES[5] = { "MUSIC", "SOUND EFFECTS", "SCREEN SHAKE", "CPU SPEED", "FPS COUNTER" };
@@ -140,8 +141,8 @@ static void draw_settings(void) {
     for(int i = 0; i < 5; i++) { char v[32];
         if(i == 0) snprintf(v, 32, "%d / 10", SV.music_vol); else if(i == 1) snprintf(v, 32, "%d / 10", SV.sfx_vol); else if(i == 2) snprintf(v, 32, "%s", SV.shake ? "ON" : "OFF");
         else if(i == 3) snprintf(v, 32, "%d MHZ%s", SV.cpu, SV.cpu == 333 ? "  (SMOOTHEST)" : SV.cpu == 222 ? "  (SAVES BATTERY)" : ""); else snprintf(v, 32, "%s", SV.fps_show ? "ON" : "OFF");
-        u32 c = i == sel ? 0xFFFFFFFF : 0xFFC9B9B0; text_sh(F_PIX9, SET_NAMES[i], 110, 80 + i * 24, 9, c, -1); text_sh(F_PIX9, v, 370, 80 + i * 24, 9, i == sel ? C_GOLD : c, 1);
-        if(i == sel) gfx_rect(96, 80 + i * 24 - 4, 4, 2, 0xFFFF4560, 0); }
+        u32 c = i == sel ? 0xFFFFFFFF : 0xFFC9B9B0; text_sh(F_PIX9, SET_NAMES[i], SW * .14f, 80 + i * 24, 9, c, -1); text_sh(F_PIX9, v, SW * .86f, 80 + i * 24, 9, i == sel ? C_GOLD : c, 1);
+        if(i == sel) gfx_rect(SW * .14f - 12, 80 + i * 24 - 4, 4, 2, 0xFFFF4560, 0); }
     text_sh(F_PIX9, "◀ ▶ CHANGE     ○ BACK", SW / 2, SH - 16, 9, C_DIM, 0);
 }
 
@@ -162,9 +163,9 @@ static void mods_tick(void) {
 }
 static void draw_mods(void) {
     gfx_rect(0, 0, SW, SH, 0xD8060410, 0); text_sh(F_SER22, "Mod Menu", SW / 2, 34, 22, 0xFFFF7A9A, 0);
-    for(int i = 0; i < NMODS; i++) { u32 c = i == sel ? 0xFFFFFFFF : 0xFFC9B9B0; float y = 58 + i * 18; text_sh(F_PIX9, MOD_NAMES[i], 120, y, 9, c, -1);
-        if(i < MOD_COUNT) text_sh(F_PIX9, MODS[i] ? "ON" : "OFF", 360, y, 9, MODS[i] ? 0xFF8AFFC8 : 0xFF7A7088, 1); else text_sh(F_PIX9, "✕", 360, y, 9, C_DIM, 1);
-        if(i == sel) gfx_rect(106, y - 4, 4, 2, 0xFFFF4560, 0); }
+    for(int i = 0; i < NMODS; i++) { u32 c = i == sel ? 0xFFFFFFFF : 0xFFC9B9B0; float y = 52 + i * (SH - 72) / (float)NMODS; text_sh(F_PIX9, MOD_NAMES[i], SW * .22f, y, 9, c, -1);
+        if(i < MOD_COUNT) text_sh(F_PIX9, MODS[i] ? "ON" : "OFF", SW * .78f, y, 9, MODS[i] ? 0xFF8AFFC8 : 0xFF7A7088, 1); else text_sh(F_PIX9, "✕", SW * .78f, y, 9, C_DIM, 1);
+        if(i == sel) gfx_rect(SW * .22f - 14, y - 4, 4, 2, 0xFFFF4560, 0); }
     text_sh(F_PIX9, "✕ TOGGLE / DO     SELECT CLOSE", SW / 2, SH - 14, 9, C_DIM, 0);
 }
 
@@ -186,7 +187,7 @@ static void wheel_tick(void) {
 }
 static void draw_wheel(void) {
     if(!wheel_open) return;
-    float cx = body_x() - W.camx, cy = body_y() - W.camy - 6; cx = clampf(cx, 90, SW - 90); cy = clampf(cy, 80, SH - 70);
+    float cx = body_x() - W.camx, cy = body_y() - W.camy - 6; cx = clampf(cx, 90, SW - 90); cy = clampf(cy, 80, SH - 110);
     gfx_rect(0, 0, SW, SH, 0x66000000, 0);
     glow(cx, cy, 70, wheel_inv ? 0xFFFFD27A : 0xFFC9A0FF, .35f);
     if(!wheel_inv) {
@@ -236,7 +237,7 @@ void hud_draw(void) {
         gfx_rect(SW / 2 - 110, 4, 220, 16, 0xBF06030A, 0); gfx_rect(SW / 2 - 110, 19, 220, 1, 0x99C9A46A, 0); text_sh(F_PIX9, s, SW / 2, 15, 9, 0xFFFFD27A, 0); }
     /* boss bar */
     if(W.boss.on && !W.boss.intro) { Boss* b = &W.boss; const char* nm = !strcmp(b->id, "warden") ? "THE WARDEN" : !strcmp(b->id, "colossus") ? "THE CROWNFORGED" : "REGENT CORVIN";
-        gfx_rect(90, SH - 22, 300, 6, 0xFF300010, 0); gfx_rect(90, SH - 22, 300 * fmaxf(0, b->hp) / b->max, 6, 0xFFFF4060, 0); text_sh(F_SER14, nm, SW / 2, SH - 27, 13, 0xFFFFFFFF, 0); }
+        gfx_rect(SW / 2 - 150, SH - 22, 300, 6, 0xFF300010, 0); gfx_rect(SW / 2 - 150, SH - 22, 300 * fmaxf(0, b->hp) / b->max, 6, 0xFFFF4060, 0); text_sh(F_SER14, nm, SW / 2, SH - 27, 13, 0xFFFFFFFF, 0); }
     if(W.toastT) { float a = fminf(1, W.toastT / 20.f); float w = text_w(F_PIX9, W.toast, 9) / 2 + 10; gfx_rect(SW / 2 - w, SH - 46, w * 2, 16, alpha(0xFF05030C, .7f * a), 0); text_sh(F_PIX9, W.toast, SW / 2, SH - 35, 9, alpha(0xFFFFFFFF, a), 0); }
     if(W.bannerT) { float a = W.bannerT > 200 ? (240 - W.bannerT) / 40.f : fminf(1, W.bannerT / 40.f);
         text_sh(F_SER14, W.banner[0], SW / 2, 90, 15, alpha(0xFFE9B9A8, a), 0); text_sh(F_SER22, W.banner[1], SW / 2, 118, 26, alpha(0xFFFFF7EA, a), 0);
@@ -308,12 +309,12 @@ void inf_tick(void) {
         break;
     case UI_CHAPTERS: { int n = SV.reached + 1; if(n > NORDER) n = NORDER;
         if(PRESSED(B_UP)) sel = (sel + n - 1) % n; if(PRESSED(B_DOWN)) sel = (sel + 1) % n;
-        if(sel < scroll) scroll = sel; if(sel >= scroll + 9) scroll = sel - 8;
+        if(sel < scroll) scroll = sel; if(sel >= scroll + VROWS) scroll = sel - VROWS + 1;
         if(PRESSED(B_X)) { snd_sfx("select"); story_go(sel, 0); } if(PRESSED(B_O)) { ui = UI_MENU; sel = 0; } break; }
     case UI_BONUS: { int n = nbonus; if(!n) { ui = UI_MENU; break; }
         int open = SV.reached + 1 >= 4 ? n : (SV.reached + 1) * 2; if(open > n) open = n; if(open < 2) open = 2;
         if(PRESSED(B_UP)) sel = (sel + n - 1) % n; if(PRESSED(B_DOWN)) sel = (sel + 1) % n;
-        if(sel < scroll) scroll = sel; if(sel >= scroll + 9) scroll = sel - 8;
+        if(sel < scroll) scroll = sel; if(sel >= scroll + VROWS) scroll = sel - VROWS + 1;
         if(PRESSED(B_X)) { if(sel < open) { snd_sfx("select"); bonus_go(bonus_ids[sel]); } else { snd_sfx("deny"); } }
         if(PRESSED(B_O)) { ui = UI_MENU; sel = 0; snd_music("title"); } break; }
     case UI_CONTROLS: if(PRESSED(B_O) || PRESSED(B_X) || PRESSED(B_START)) { ui = ret_ui; sel = 0; } break;
@@ -347,14 +348,14 @@ void inf_tick(void) {
 void inf_draw(void) {
     if(ui == UI_MENU || ui == UI_CHAPTERS || ui == UI_BONUS || ((ui == UI_CONTROLS || ui == UI_SETTINGS) && ret_ui == UI_MENU)) {
         backdrop_title();
-        text_sh(F_SER22, "HollowVeil", SW / 2, 54, 32, 0xFFFFF7EA, 0); text_sh(F_SER14, "INFINITE", SW / 2, 76, 14, 0xFFE9B9A8, 0);
-        if(ui == UI_MENU) { build_menu(); menu_list(MENU_ITEMS, menu_n, 112, 19); text_sh(F_PIX9, "✕ SELECT     ○ BACK", SW / 2, SH - 10, 9, C_DIM, 0); }
+        text_sh(F_SER22, "HollowVeil", SW / 2, SH * .2f, 32, 0xFFFFF7EA, 0); text_sh(F_SER14, "INFINITE", SW / 2, SH * .28f, 14, 0xFFE9B9A8, 0);
+        if(ui == UI_MENU) { build_menu(); float my = SH * .4f; menu_list(MENU_ITEMS, menu_n, my, fminf(19, (SH - 22 - my) / menu_n)); text_sh(F_PIX9, "✕ SELECT     ○ BACK", SW / 2, SH - 10, 9, C_DIM, 0); }
         else if(ui == UI_CHAPTERS) { int n = SV.reached + 1; if(n > NORDER) n = NORDER;
-            for(int i = scroll; i < n && i < scroll + 9; i++) { ChapDef* c = chap_by_idx(ORDER[i]); char b[96]; snprintf(b, 96, "%s   %s", c ? c->num : "?", c ? c->title : "?"); text_sh(F_SER14, b, SW / 2, 104 + (i - scroll) * 17, i == sel ? 15 : 13, i == sel ? 0xFFFFFFFF : 0xFFC9B9B0, 0); }
+            for(int i = scroll; i < n && i < scroll + VROWS; i++) { ChapDef* c = chap_by_idx(ORDER[i]); char b[96]; snprintf(b, 96, "%s   %s", c ? c->num : "?", c ? c->title : "?"); text_sh(F_SER14, b, SW / 2, SH * .4f + (i - scroll) * 17, i == sel ? 15 : 13, i == sel ? 0xFFFFFFFF : 0xFFC9B9B0, 0); }
             text_sh(F_PIX9, "✕ PLAY FROM THE START OF THE CHAPTER     ○ BACK", SW / 2, SH - 10, 9, C_DIM, 0); }
         else if(ui == UI_BONUS) { int open = SV.reached + 1 >= 4 ? nbonus : (SV.reached + 1) * 2; if(open < 2) open = 2;
-            for(int i = scroll; i < nbonus && i < scroll + 9; i++) { ChapDef* c = chap_by_idx(bonus_ids[i]); char b[96]; snprintf(b, 96, "%s%s", i < open ? c->title : "LOCKED  ·  GO FURTHER IN THE STORY", (SV.bonus_done >> i) & 1 ? "   ✦" : "");
-                text_sh(F_SER14, b, SW / 2, 104 + (i - scroll) * 17, i == sel ? 15 : 13, i >= open ? 0xFF6A6070 : i == sel ? 0xFFFFFFFF : 0xFFC9B9B0, 0); }
+            for(int i = scroll; i < nbonus && i < scroll + VROWS; i++) { ChapDef* c = chap_by_idx(bonus_ids[i]); char b[96]; snprintf(b, 96, "%s%s", i < open ? c->title : "LOCKED  ·  GO FURTHER IN THE STORY", (SV.bonus_done >> i) & 1 ? "   ✦" : "");
+                text_sh(F_SER14, b, SW / 2, SH * .4f + (i - scroll) * 17, i == sel ? 15 : 13, i >= open ? 0xFF6A6070 : i == sel ? 0xFFFFFFFF : 0xFFC9B9B0, 0); }
             text_sh(F_PIX9, "✕ ENTER     ○ BACK", SW / 2, SH - 10, 9, C_DIM, 0); }
         else if(ui == UI_CONTROLS) draw_controls(); else draw_settings();
         return;
@@ -362,7 +363,7 @@ void inf_draw(void) {
     if(ui == UI_ENDING) {
         gfx_rect(0, 0, SW, SH, 0xFF05030A, 0); float a = fminf(1, ending_t / 120.f);
         text_sh(F_SER22, "The world is freed", SW / 2, 100, 26, alpha(0xFFFFE6C0, a), 0);
-        text_sh(F_SERI14, "The Regent falls. The door closes. A candle burns at the foot of the tower.", SW / 2, 130, 14, alpha(0xFFE8DCC8, a), 0);
+        { char el[3][160]; int n = text_wrap(F_SERI14, "The Regent falls. The door closes. A candle burns at the foot of the tower.", 14, SW - 40, el, 3); for(int i = 0; i < n; i++) text_sh(F_SERI14, el[i], SW / 2, 128 + i * 16, 14, alpha(0xFFE8DCC8, a), 0); }
         text_sh(F_SER14, "THE END", SW / 2, 170, 16, alpha(0xFFFFD27A, a), 0);
         if(ending_t > 120) text_sh(F_PIX9, "✕ CONTINUE", SW / 2, SH - 14, 9, C_DIM, 0);
         return;
@@ -379,7 +380,7 @@ void inf_draw(void) {
 #endif
     if(ui == UI_PAUSE) { gfx_rect(0, 0, SW, SH, 0xB0000000, 0); text_sh(F_SER22, "Paused", SW / 2, 70, 26, C_CYAN, 0);
         static const char* P[5] = { "RESUME", "CONTROLS", "SETTINGS", "RESTART FROM THE CANDLE", "QUIT TO MENU" }; static const char* PA[5] = { "RESUME", "CONTROLS", "SETTINGS", "START A NEW RUN", "QUIT TO MENU" };
-        menu_list(W.mode == 2 ? PA : P, 5, 112, 20);
+        menu_list(W.mode == 2 ? PA : P, 5, SH * .4f, 20);
         char st[96]; snprintf(st, 96, "%s  %s   ·   FORMS %d / 9   ·   MASKS %d", W.cd->num, W.cd->title, __builtin_popcount(SV.powers), SV.masks); text_sh(F_PIX9, st, SW / 2, SH - 12, 9, C_DIM, 0); }
     else if(ui == UI_MODS) draw_mods();
     else if(ui == UI_CONTROLS) draw_controls();

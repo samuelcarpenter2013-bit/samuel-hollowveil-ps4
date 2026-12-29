@@ -1,7 +1,7 @@
 # PC test build of HollowVeil Portable (software renderer, headless)
 CC ?= gcc
 CFLAGS ?= -O2 -g -Wall -Wno-unused-function -Wno-misleading-indentation -Wno-unused-variable -Wno-unused-but-set-variable
-SRC = src/core.c src/audio.c src/inf_data.c src/inf_sim.c src/inf_draw.c src/inf_ui.c src/classic.c src/main.c src/plat_pc.c src/pc_bot.c
+SRC = src/soft.c src/core.c src/audio.c src/inf_data.c src/inf_sim.c src/inf_draw.c src/inf_ui.c src/classic.c src/main.c src/plat_pc.c src/pc_bot.c
 hv-pc: $(SRC) src/hv.h src/inf.h
 	$(CC) $(CFLAGS) -o $@ $(SRC) -lm -lz
 clean:
@@ -10,3 +10,7 @@ clean:
 # the New 3DS "plus" features, tested on the PC (renders the bottom screen too: <shot>_bot.png)
 hv-pc-plus: $(SRC) src/plus.c src/plus.h src/hv.h src/inf.h
 	$(CC) $(CFLAGS) -DHV_PLUS -o $@ $(SRC) src/plus.c -lm -lz
+
+# the 3DS build's game code on the PC: 400x240, tile cache, Nintendo button letters, plus features
+hv-pc-3ds: $(SRC) src/plus.c src/soft.c src/plus.h src/hv.h src/inf.h
+	$(CC) $(CFLAGS) -DHV_PLUS -DHV_SMALL -DHV_TILECACHE -DHV_NINTENDO -o $@ $(SRC) src/plus.c -lm -lz

@@ -94,7 +94,7 @@ ChapDef* plus_home_cd(void) {
     C->rows[17 * 92 + 13] = 'S'; C->rows[17 * 92 + 16] = 'C'; C->rows[17 * 92 + 11] = 'r'; C->rows[13 * 92 + 72] = 'r';
     int tx[4] = { 20, 28, 38, 48 }; for(int i = 0; i < 4; i++) C->rows[14 * 92 + tx[i]] = 't';
     #undef FILL
-    C->lore[0] = "YOUR BAG: HOLD L FOR THE FORM WHEEL, THEN PRESS X TO SWAP TO YOUR BAG. R PICKS THE NEXT SLOT, B USES IT. OR TAP THE BAG ON THE BOTTOM SCREEN.";
+    C->lore[0] = "YOUR BAG: HOLD L FOR THE FORM WHEEL, THEN PRESS X TO SWAP TO YOUR BAG. R PICKS THE NEXT SLOT, A USES IT. OR TAP THE BAG ON THE BOTTOM SCREEN.";
     C->lore[1] = "THE MERCHANTS TAKE GLIMMER. FOES, CHESTS, GUARDIANS AND EVERY CHAPTER YOU CLEAR WILL GIVE YOU SOME. COME HOME TO SPEND IT.";
     C->nl = 2;
     return C;
@@ -336,44 +336,46 @@ static void up_icon(int u, float x, float y, float s) {
     else if(u == 2) { gfx_rect(x - 4 * s, y - 4 * s, 8 * s, 7 * s, c, 0); gfx_rect(x - 3 * s, y + 3 * s, 6 * s, 2 * s, c, 0); }
     else { gfx_rect(x - 4 * s, y - 3 * s, 8 * s, 6 * s, c, 0); gfx_rect(x - 2 * s, y - 5 * s, 4 * s, 2 * s, c, 0); }
 }
+static void fit_text(const char* t, float x, float y, float size, float maxw, u32 c, int al) { float sz = size; while(sz > 5.5f && text_w(F_PIX9, t, sz) > maxw) sz -= .5f; text(F_PIX9, t, x, y, sz, c, al); }
 void plus_ui_draw(void) {
     if(shop_m < 0) return;
     Merch* M = &MER[shop_m]; float a = fminf(1, shop_t / 10.f);
     gfx_rect(0, 0, SW, SH, alpha(0xFF05030A, .78f * a), 0);
-    float X = 10, Y = 10, Wd = SW - 20, H = SH - 30; gfx_rect(X, Y, Wd, H, 0xFF120C16, 0); gfx_rect(X, Y, Wd, 2, M->col, 0); gfx_rect(X, Y + H - 1, Wd, 1, M->col, 0);
-    /* the seller under their awning */
-    float sx = X + 62; for(int i = 0; i < 6; i++) gfx_rect(X + 4 + i * 20, Y + 3, 20, 13, i % 2 ? M->col : 0xFFEFE4CC, 0);
-    glow(sx, Y + 100, 60, M->col, .28f); gfx_rect(X + 8, Y + 150, 108, 3, 0xFF4A3424, 0); figure(sx, Y + 150, M->robe, M->col, 5, 1, 0, 0, 0, 0, M->hood);
-    text_sh(F_SER14, M->name, sx, Y + 168, 16, 0xFFFFF7EA, 0); text_sh(F_PIX9, M->role, sx, Y + 180, 8, M->col, 0);
-    char ls[4][160]; int nl = text_wrap(F_PIX9, shop_tab ? "Fresh in today. Only three to a customer, mind." : M->hello, 8.5f, 100, ls, 4);
-    gfx_rect(X + 8, Y + 186, 108, 8 + nl * 10, 0xE6FAF4E6, 0); for(int i = 0; i < nl; i++) text(F_PIX9, ls[i], sx, Y + 196 + i * 10, 8.5f, 0xFF2A1A20, 0);
+    float X = 6, Y = 6, Wd = SW - 12, H = SH - 22; gfx_rect(X, Y, Wd, H, 0xFF120C16, 0); gfx_rect(X, Y, Wd, 2, M->col, 0); gfx_rect(X, Y + H - 1, Wd, 1, M->col, 0);
+    float LC = SW < 450 ? 104 : 124, fs = SW < 450 ? 4 : 5;            /* left column: the seller */
+    float sx = X + LC / 2 + 2; for(int i = 0; i < 6; i++) gfx_rect(X + 3 + i * (LC / 6), Y + 3, LC / 6, 11, i % 2 ? M->col : 0xFFEFE4CC, 0);
+    float fyy = Y + 22 + 17 * fs; glow(sx, fyy - 40, 50, M->col, .28f); gfx_rect(X + 6, fyy, LC - 8, 3, 0xFF4A3424, 0); figure(sx, fyy, M->robe, M->col, fs, 1, 0, 0, 0, 0, M->hood);
+    text_sh(F_SER14, M->name, sx, fyy + 16, 15, 0xFFFFF7EA, 0); text_sh(F_PIX9, M->role, sx, fyy + 27, 7.5f, M->col, 0);
+    char ls[5][160]; int nl = text_wrap(F_PIX9, shop_tab ? "Fresh in today. Only three to a customer, mind." : M->hello, 7.5f, LC - 14, ls, 5);
+    gfx_rect(X + 5, fyy + 32, LC - 6, 6 + nl * 9, 0xE6FAF4E6, 0); for(int i = 0; i < nl; i++) text(F_PIX9, ls[i], sx, fyy + 41 + i * 9, 7.5f, 0xFF2A1A20, 0);
     /* tabs */
-    float gx = X + 132;
-    for(int i = 0; i < 2; i++) { int on = i == shop_tab; float tx = gx + i * 150; gfx_rect(tx, Y + 4, 144, 16, on ? mixc(M->col, 0xFF000000, .55f) : 0xFF1C1422, 0); if(on) gfx_rect(tx, Y + 19, 144, 1, M->col, 0);
-        text(F_PIX9, i ? "SPECIALS" : "STOCK", tx + 6, Y + 15, 9, on ? 0xFFFFF7EA : 0xFF8A7A98, -1);
-        char r[40]; if(i) { rot_state(shop_m); int left = ROT_S - (int)(time(NULL) % ROT_S); snprintf(r, 40, "%dH %02dM  ·  %d/3", left / 3600, (left / 60) % 60, PX.rot[shop_m].n); } else snprintf(r, 40, "ALWAYS HERE");
-        text(F_PIX9, r, tx + 138, Y + 15, 7.5f, on ? 0xFFFFD27A : 0xFF6A5A78, 1); }
+    float gx = X + LC + 6, gw = Wd - LC - 10, tw = (gw - 6) / 2;
+    for(int i = 0; i < 2; i++) { int on = i == shop_tab; float tx = gx + i * (tw + 6); gfx_rect(tx, Y + 4, tw, 15, on ? mixc(M->col, 0xFF000000, .55f) : 0xFF1C1422, 0); if(on) gfx_rect(tx, Y + 18, tw, 1, M->col, 0);
+        text(F_PIX9, i ? "SPECIALS" : "STOCK", tx + 5, Y + 14, 8.5f, on ? 0xFFFFF7EA : 0xFF8A7A98, -1);
+        char r[40]; if(i) { rot_state(shop_m); int left = ROT_S - (int)(time(NULL) % ROT_S); snprintf(r, 40, "%dH %02dM · %d/3", left / 3600, (left / 60) % 60, PX.rot[shop_m].n); } else snprintf(r, 40, "ALWAYS HERE");
+        text(F_PIX9, r, tx + tw - 4, Y + 14, 6.5f, on ? 0xFFFFD27A : 0xFF6A5A78, 1); }
     /* cards */
-    Good G[8]; int n = shop_list(shop_m, G); float cw = 96, ch = 62, gy = Y + 24;
-    for(int i = 0; i < n; i++) { Good* g = &G[i]; float cx = gx + (i % 3) * (cw + 5), cy = gy + (i / 3) * (ch + 5) - (i == shop_sel ? 1.5f : 0); int on = i == shop_sel;
-        if(on) glow(cx + cw / 2, cy + ch / 2, 50, M->col, .3f);
+    Good G[8]; int n = shop_list(shop_m, G); float cw = (gw - 8) / 3, ch = SH < 250 ? 50 : 62, gy = Y + 23;
+    for(int i = 0; i < n; i++) { Good* g = &G[i]; float cx = gx + (i % 3) * (cw + 4), cy = gy + (i / 3) * (ch + 4) - (i == shop_sel ? 1.5f : 0); int on = i == shop_sel;
+        if(on) glow(cx + cw / 2, cy + ch / 2, 44, M->col, .3f);
         gfx_rect(cx, cy, cw, ch, on ? 0xFF2A1E30 : 0xFF1C1422, 0); gfx_rect(cx, cy, cw, 1.5f, on ? M->col : mixc(M->col, 0xFF000000, .5f), 0);
-        float ix = cx + cw / 2, iy = cy + 20; glow(ix, iy, 16, g->icon ? ITEM_COL[g->icon] : M->col, on ? .55f : .3f);
-        if(g->up) up_icon(g->up, ix, iy, on ? 2.2f : 1.8f); else if(g->qty > 1) { item_icon(g->items[0], ix - 7, iy, 1.6f); item_icon(g->items[1], ix + 7, iy, 1.6f); char q[8]; snprintf(q, 8, "x%d", g->qty); text(F_PIX9, q, ix + 16, iy + 8, 8, 0xFFFFF7EA, -1); }
-        else item_icon(g->icon, ix, iy, on ? 2.2f : 1.8f);
-        text(F_PIX9, g->name, ix, cy + 44, strlen(g->name) > 16 ? 7 : 8, on ? 0xFFFFF7EA : g->ok ? 0xFFC8BCD8 : 0xFF5A5068, 0);
+        float ix = cx + cw / 2, iy = cy + ch * .3f, is = SH < 250 ? 1.6f : 2; glow(ix, iy, 14, g->icon ? ITEM_COL[g->icon] : M->col, on ? .55f : .3f);
+        if(g->up) up_icon(g->up, ix, iy, on ? is * 1.15f : is); else if(g->qty > 1) { item_icon(g->items[0], ix - 6, iy, is * .8f); item_icon(g->items[1], ix + 6, iy, is * .8f); char q[8]; snprintf(q, 8, "x%d", g->qty); text(F_PIX9, q, ix + 13, iy + 6, 7, 0xFFFFF7EA, -1); }
+        else item_icon(g->icon, ix, iy, on ? is * 1.15f : is);
+        fit_text(g->name, ix, cy + ch * .7f, 7.5f, cw - 4, on ? 0xFFFFF7EA : g->ok ? 0xFFC8BCD8 : 0xFF5A5068, 0);
         char pr[24]; if(g->got) snprintf(pr, 24, "BOUGHT"); else if(!g->ok) snprintf(pr, 24, "SOLD OUT"); else if(g->price) snprintf(pr, 24, "✦ %d", g->price); else snprintf(pr, 24, "FREE");
-        text(F_PIX9, pr, ix + (g->was && g->ok ? 10 : 0), cy + 56, 8.5f, !g->ok ? 0xFF5A5068 : PX.glim >= g->price ? 0xFFFFD27A : 0xFFC06060, 0);
-        if(g->was && g->ok) { char w[12]; snprintf(w, 12, "%d", g->was); text(F_PIX9, w, ix - 18, cy + 56, 7.5f, 0xFF7A6A88, 0); gfx_rect(ix - 26, cy + 53, 16, 1, 0xFFC06060, 0); } }
-    if(shop_tab == 1) { int c = rot_cost(shop_m); char b[96]; snprintf(b, 96, "△  RESTOCK NOW  ·  ✦ %d   (+10 EACH TIME UNTIL THE REAL RESTOCK)", c); text(F_PIX9, b, gx + 2, gy + ch + 5 + ch + 7, 7, PX.glim >= c ? 0xFFFFD27A : 0xFFA06060, -1); }
+        text(F_PIX9, pr, ix + (g->was && g->ok ? 8 : 0), cy + ch - 4, 8, !g->ok ? 0xFF5A5068 : PX.glim >= g->price ? 0xFFFFD27A : 0xFFC06060, 0);
+        if(g->was && g->ok) { char w[12]; snprintf(w, 12, "%d", g->was); text(F_PIX9, w, ix - 16, cy + ch - 4, 7, 0xFF7A6A88, 0); gfx_rect(ix - 23, cy + ch - 7, 14, 1, 0xFFC06060, 0); } }
+    float dy = gy + 2 * (ch + 4) + 2;
+    if(shop_tab == 1) { int c = rot_cost(shop_m); char b[96]; snprintf(b, 96, "△  RESTOCK NOW  ·  ✦ %d   (+10 EACH TIME UNTIL THE REAL RESTOCK)", c); fit_text(b, gx + 2, dy + 6, 7, gw - 4, PX.glim >= c ? 0xFFFFD27A : 0xFFA06060, -1); dy += 10; }
     /* the chosen one, in depth */
-    if(shop_sel < n) { Good* g = &G[shop_sel]; float dy = gy + 2 * (ch + 5) + 10, dw = Wd - (gx - X) - 6;
-        gfx_rect(gx, dy, dw, Y + H - dy - 4, 0xFF1A1220, 0);
-        text_sh(F_SER14, g->name, gx + 8, dy + 15, 14, 0xFFFFF7EA, -1); text(F_PIX9, g->desc, gx + 8, dy + 27, 8, M->col, -1);
-        char ll[3][160]; int k = text_wrap(F_PIX9, g->lore ? g->lore : "", 7.5f, dw - 16, ll, 3); for(int i = 0; i < k; i++) text(F_PIX9, ll[i], gx + 8, dy + 38 + i * 9, 7.5f, 0xFFD8CCBC, -1);
-        if(shop_msg[0]) text_sh(F_PIX9, shop_msg, gx + dw - 6, Y + H - 8, 8, 0xFFFFD27A, 1); }
-    sack_draw(X + 14, SH - 8, PX.glim, 1);
-    text_sh(F_PIX9, "D-PAD CHOOSE    ✕ BUY    L / R TAB    ○ LEAVE", SW / 2 + 30, SH - 6, 8.5f, 0xFF9A90A8, 0);
+    if(shop_sel < n) { Good* g = &G[shop_sel]; gfx_rect(gx, dy, gw, Y + H - dy - 3, 0xFF1A1220, 0);
+        text_sh(F_SER14, g->name, gx + 6, dy + 14, 13, 0xFFFFF7EA, -1); fit_text(g->desc, gx + 6, dy + 24, 7.5f, gw - 10, M->col, -1);
+        char ll[4][160]; int k = text_wrap(F_PIX9, g->lore ? g->lore : "", 7, gw - 12, ll, 4); int maxl = (int)((Y + H - dy - 32) / 8.5f); if(k > maxl) k = maxl;
+        for(int i = 0; i < k; i++) text(F_PIX9, ll[i], gx + 6, dy + 34 + i * 8.5f, 7, 0xFFD8CCBC, -1); }
+    if(shop_msg[0]) fit_text(shop_msg, X + Wd - 4, SH - 6, 7.5f, Wd - 140, 0xFFFFD27A, 1);
+    sack_draw(X + 12, SH - 5, PX.glim, 1);
+    if(!shop_msg[0]) text_sh(F_PIX9, "D-PAD CHOOSE   ✕ BUY   L / R TAB   ○ LEAVE", SW / 2 + 30, SH - 5, 7.5f, 0xFF9A90A8, 0);
 }
 
 /* ---------------- 3DS bottom screen: map, bag, keys (touch the tabs) ---------------- */
@@ -425,8 +427,8 @@ void plus_bottom(void) {
         char b[80]; snprintf(b, 80, "✦ %d GLIMMER    FORMS %d / 9    MASKS %d", PX.glim, __builtin_popcount(SV.powers), SV.masks); text_sh(F_PIX9, b, 160, 38, 8, 0xFFFFD27A, 0);
         text(F_PIX9, play ? "TAP AN ITEM TO USE IT" : "ITEMS CAN BE USED WHILE YOU PLAY", 160, 232, 8, 0xFFA99AA8, 0);
     } else {
-        static const char* L[] = { "B  JUMP  ·  HOLD TO GLIDE", "Y  STRIKE", "X  WEAR THE VEIL", "A  SPECIAL  ·  VEILED: POSSESS / LEAVE", "R / ZR  DASH", "CIRCLE PAD UP / C-STICK UP  BOLT", "ZL / HOLD CIRCLE PAD DOWN  MEND",
-            "HOLD L  FORM WHEEL  ·  R CYCLES", "HOLD L + X  BAG  ·  R CYCLES  ·  B USES", "UP  TALK / SHOP / READ", "START  PAUSE      SELECT  MODS" };
+        static const char* L[] = { "A  JUMP  ·  HOLD TO GLIDE", "Y  STRIKE", "X  WEAR THE VEIL", "B  SPECIAL  ·  VEILED: POSSESS / LEAVE", "R / ZR  DASH", "CIRCLE PAD UP / C-STICK UP  BOLT", "ZL / HOLD CIRCLE PAD DOWN  MEND",
+            "HOLD L  FORM WHEEL  ·  R CYCLES", "HOLD L + X  BAG  ·  R CYCLES  ·  A USES", "UP  TALK / SHOP / READ", "START  PAUSE      SELECT  MODS" };
         for(int i = 0; i < 11; i++) text_sh(F_PIX9, L[i], 14, 44 + i * 17, 8.5f, i % 2 ? 0xFFE8DCC8 : 0xFFF3EAD8, -1);
     }
     gfx_screen(0);

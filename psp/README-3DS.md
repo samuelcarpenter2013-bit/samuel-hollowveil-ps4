@@ -18,22 +18,24 @@ The `.3dsx` is the same game for the Homebrew Launcher (put it in `sd:/3ds/`), i
 3DS homebrew needs a dump of the sound firmware. If you've never made one, run **DSP1** once
 (it creates `sd:/3ds/dspfirm.cdc`). Without it the game still runs, just silently.
 
+The 3DS version draws natively at the top screen's 400×240, so the pixel art is sharp.
+
 Your save and log live in `sd:/3ds/HollowVeil/`.
 
-## Controls (same positions as on the PSP / PS4)
+## Controls (the usual Nintendo layout: A confirms, B goes back)
 
 | 3DS | Action |
 |---|---|
-| D-pad | Move (Down + B drops through a beam; Up reads stones / opens chests) |
-| B | Jump (again in the air: double jump; hold: glide) |
+| D-pad | Move (Down + A drops through a beam; Up talks, shops, reads stones, opens chests) |
+| A | Jump (again in the air: double jump; hold: glide) · confirm in menus |
+| B | Your form's special (3 charges, one returns every 3 seconds) · while veiled: possess / leave · back in menus |
 | Y | Strike |
 | X | Wear the Veil |
-| A | Your form's special (3 charges, one returns every 3 seconds). While veiled: possess a foe / leave it |
 | R or ZR | Dash (also: flick the circle pad left / right) |
 | Circle pad up or C-stick up | Arcane bolt |
 | ZL, or hold the circle pad down | Mend a wound |
 | Hold L | Form wheel; R cycles; let go of L to take the form |
-| Hold L + X | Swap the wheel to your bag; R cycles; B uses the item |
+| Hold L + X | Swap the wheel to your bag; R cycles; A uses the item |
 | START / SELECT | Pause / mod menu |
 
 The bottom screen shows your forms, masks, bag and these controls.

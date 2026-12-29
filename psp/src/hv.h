@@ -10,8 +10,13 @@
 
 typedef uint32_t u32; typedef uint16_t u16; typedef uint8_t u8; typedef int16_t s16;
 
+#ifdef HV_SMALL          /* the 3DS draws natively at its 400x240 top screen */
+#define SW 400
+#define SH 240
+#else
 #define SW 480
 #define SH 272
+#endif
 #define HV_VERSION "0.1"
 
 /* ---------------- platform ---------------- */
@@ -35,6 +40,12 @@ void gfx_img(Tex* t, float sx, float sy, float sw, float sh, float dx, float dy,
 void gfx_rect(float x, float y, float w, float h, u32 col, int fl);
 void gfx_grad(float x, float y, float w, float h, u32 top, u32 bot, int fl);
 void gfx_clip(int x, int y, int w, int h);   /* w<=0 turns clipping off */
+/* capture: until gfx_capture_end, gfx_img/gfx_rect paint into this ARGB buffer (software, with alpha) */
+void gfx_capture(u32* argb, int w, int h);
+void gfx_capture_end(void);
+const u32* tex_cpu(Tex* t);   /* ARGB copy of a texture's pixels, for capture painting */
+void soft_img(u32* dst, int W, int H, const u32* src, int tw, int th, float sx, float sy, float sw, float sh, float dx, float dy, float dw, float dh, u32 col, int fl);
+void soft_rect(u32* dst, int W, int H, float x, float y, float w, float h, u32 col);
 
 /* buttons (PSP layout) */
 enum { B_UP = 1, B_DOWN = 2, B_LEFT = 4, B_RIGHT = 8, B_X = 16, B_O = 32, B_SQ = 64, B_TRI = 128,
