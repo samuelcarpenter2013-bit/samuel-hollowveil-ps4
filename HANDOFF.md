@@ -81,3 +81,7 @@ Branch `wip-editor-and-story`. `main` is unchanged and still has the last PS4 fi
 - PC test build: cd psp && make -f Makefile.pc && ln -sf data/HOLLOWVEIL.DAT . && ./hv-pc --bot step0|stepN|bonusN|arcade|classic --frames N --shot F:path.png
 - PSP build: CI job "PSP EBOOT" (docker ghcr.io/pspdev/pspdev) -> artifact HollowVeil-Portable-PSP (PSP/GAME/HollowVeil/EBOOT.PBP + DAT); included in releases.
 - Controls: face buttons as PS4; circle pad flick L/R dash, up bolt, hold down mend; hold L wheel + R cycle; L+△ bag, ✕ use; START pause; SELECT mods.
+
+## HollowVeil Portable (3DS), psp/ too
+- plat_3ds.c (citro2d; game space 480x272 scaled to the 400x240 top screen; bottom screen panel). Buttons by position: B=✕ A=○ Y=□ X=△, R/ZR dash, ZL mend, C-stick up bolt.
+- Makefile.3ds (devkitARM docker) -> HollowVeil.3dsx/.elf; CI job "3DS CIA" runs bannertool + makerom with psp/3ds/hollowveil.rsf (UniqueId 0xF7A35) -> artifact HollowVeil-Portable-3DS. Data in romfs; save/log in sdmc:/3ds/HollowVeil/.
